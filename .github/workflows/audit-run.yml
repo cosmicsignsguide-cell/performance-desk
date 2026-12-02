@@ -1,0 +1,21 @@
+name: desk-oneoff
+on:
+  push:
+    branches: [audit-run]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: access check, sept + claritymentor, full hourly
+        env:
+          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
+          API: https://desk-api-si2w.onrender.com
+        run: |
+          sleep 200
+          curl -sS --max-time 90 "$API/health" || true; echo
+          H="Authorization: Bearer $DESK_SYNC_KEY"
+          curl -sS --max-time 300 -X POST -H "$H" "$API/sync?mode=access&q=1559004472080406" | tail -c 300; echo
+          curl -sS --max-time 300 -X POST -H "$H" "$API/sync?mode=access&q=2014063572593494" | tail -c 300; echo
+          for c in sept claritymentor; do curl -sS -w " $c %{http_code}\n" --max-time 60 -X POST -H "$H" "$API/run?mode=daily&client=$c&days=30"; sleep 5; done
+          curl -sS -w " hourly %{http_code}\n" --max-time 60 -X POST -H "$H" "$API/run?mode=hourly"
