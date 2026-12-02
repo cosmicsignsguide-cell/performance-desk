@@ -9,7 +9,7 @@ export function dateStr(d) { return d.toLocaleDateString('en-CA', { timeZone: co
 export function addDays(str, n) { const d = new Date(str + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 export function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 export function nowIso() { return new Date().toISOString(); }
-export function tzOffset(date = new Date()) { const s = date.toLocaleString('en-US', { timeZone: config.tz, timeZoneName: 'longOffset' }); const m = s.match(/GMT([+-]\d{2}:\d{2})?/); return m && m[1] ? m[1] : '+00:00'; }
+export function tzOffset(date = new Date(), tz = config.tz) { const s = date.toLocaleString('en-US', { timeZone: tz, timeZoneName: 'longOffset' }); const m = s.match(/GMT([+-]\d{2}:\d{2})?/); return m && m[1] ? m[1] : '+00:00'; }
 
 export const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 export const round = (v, p = 2) => Math.round(v * 10 ** p) / 10 ** p;

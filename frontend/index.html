@@ -2080,8 +2080,15 @@ const TAB_SLUG={campaigns:'campaigns',creatives:'ads',products:'products',source
 function readHash(){ if(SHARE&&D&&D.clients[0]){ const t=location.hash.match(/^#c\/[a-z0-9-]+\/([a-z]+)/); state.view='client'; state.clientId=D.clients[0].id; if(t&&TAB_SLUG[t[1]]) state.tab=TAB_SLUG[t[1]]; return; } const tm=location.hash.match(/^#targets(?:\/(\d{4}-\d{2}))?/); if(tm&&!SHARE){ state.view='targets'; state.clientId=null; if(tm[1]) state.tMonth=tm[1]; return; }
   const m=location.hash.match(/^#c\/([a-z0-9-]+)(?:\/([a-z]+))?/); if(m&&D&&D.clients.some(c=>c.id===m[1])){state.view='client';state.clientId=m[1]; if(m[2]&&TAB_SLUG[m[2]]) state.tab=TAB_SLUG[m[2]];} else {state.view='overview';state.clientId=null} }
 function go(id){ if(id){location.hash='#c/'+id} else { try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){location.hash=''} readHash(); render(); window.scrollTo(0,0); } }
-window.addEventListener('hashchange',()=>{readHash();render();window.scrollTo(0,0);});
-function computeAll(){ S={}; D.clients.forEach(c=>S[c.id]=summarize(D,c,state.range)); }
+window.addEventListener('hashchange',()=>{ if(!D) return; readHash();render();window.scrollTo(0,0);});
+// A client whose Meta ad account runs on another timezone (US accounts for TankhaPay, Marble Lotus)
+// has its own "today": Meta dates its numbers by the account's day, so Today and Yesterday must
+// be that account's days, not India's. clients.json "tz" overrides; otherwise the Meta account's
+// timezone from the synced tree. Everything for that client is worked out with D.today set to it.
+function clientTz(c){ const e=c&&D&&D._raw&&D._raw.entities&&D._raw.entities[c.id]; return (c&&c.tz)||(e&&e.account&&e.account.timezone)||TZ; }
+function todayFor(c){ const tz=clientTz(c), base=D._today||D.today; if(!tz||tz===TZ) return base; try{ return new Date().toLocaleDateString('en-CA',{timeZone:tz}); }catch(e){ return base; } }
+function withClientDay(c,fn){ if(!D._today) D._today=D.today; const t=D.today; D.today=todayFor(c); try{ return fn(); } finally { D.today=t; } }
+function computeAll(){ if(!D) return; S={}; D.clients.forEach(c=>S[c.id]=withClientDay(c,()=>summarize(D,c,state.range))); }
 let animateNext=true;   // first paint, and every render the user asked for. Never a poll.
 /* ============================== MONTHLY TARGETS ========================== */
 // One form per client per month (Monthly targets page, #targets/<YYYY-MM>). A filled form is the
@@ -2202,7 +2209,7 @@ function render(){
   applySeg();
   computeAll();
   const anim=animateNext; animateNext=true; METRICS={}; METRIC_N=0;
-  root.innerHTML='<div class="app-shell'+(anim?' intro':'')+'">'+topRail()+'<main class="main'+(state.view==='client'?' main-client':' main-wall')+'">'+(state.view==='client'?clientView(S[state.clientId]):state.view==='targets'?targetsView():overviewView())+'</main></div>'; if(window.__plRefresh) window.__plRefresh();
+  root.innerHTML='<div class="app-shell'+(anim?' intro':'')+'">'+topRail()+'<main class="main'+(state.view==='client'?' main-client':' main-wall')+'">'+(state.view==='client'?withClientDay(S[state.clientId].c,()=>clientView(S[state.clientId])):state.view==='targets'?targetsView():overviewView())+'</main></div>'; if(window.__plRefresh) window.__plRefresh();
   const lgEl=root.querySelector('#lg-mount'); if(lgEl&&window.GarudaLeadGen){ const cid=lgEl.dataset.client; try{
     // Rendered inside its own shadow root, so the dashboard's styles (a global .tw, *, .seg, .legend...) cannot reach it.
     const sh=lgEl.attachShadow({mode:'open'}); const css=(document.getElementById('lg-style')||{}).textContent||'';
@@ -3088,7 +3095,7 @@ function spark(vals,delta){ const v=vals.map(x=>isFinite(x)?x:null).filter(x=>x!
 const CLIENT_LOGO={};
 function clientHead(x){ const c=x.c, acct=(x.ent||{}).account;
   let h='<button class="detail-back" data-act="nav" data-client="">'+ICONS.back+'Command Center</button>';
-  h+='<div class="page-head"><div>'+(CLIENT_LOGO[c.id]?'<img class="client-logo" src="'+CLIENT_LOGO[c.id]+'" alt="'+esc(c.name)+' logo">':'')+'<h1 class="disp">'+esc(c.name)+'</h1><p class="subtitle">'+typeLabel(c)+' · '+esc(pfLabel(c))+(c.budget?' · '+fmtMoney(c.budget,c)+' per month':'')+(kpiTarget(c)?' · target '+kpiFmt(c,kpiTarget(c))+' '+kpiLabel(c):' · <span class="faint">no target set</span>')+(c.am?' · AM '+esc(c.am):'')+(acct&&acct.statusCode&&acct.statusCode!==1?' <span class="chip bad">Meta account: '+esc(acct.status)+'</span>':'')+'</p></div><div class="meta">'+niceDate(D.today)+'<br>'+syncChips(x)+'</div></div>';
+  h+='<div class="page-head"><div>'+(CLIENT_LOGO[c.id]?'<img class="client-logo" src="'+CLIENT_LOGO[c.id]+'" alt="'+esc(c.name)+' logo">':'')+'<h1 class="disp">'+esc(c.name)+'</h1><p class="subtitle">'+typeLabel(c)+' · '+esc(pfLabel(c))+(c.budget?' · '+fmtMoney(c.budget,c)+' per month':'')+(kpiTarget(c)?' · target '+kpiFmt(c,kpiTarget(c))+' '+kpiLabel(c):' · <span class="faint">no target set</span>')+(c.am?' · AM '+esc(c.am):'')+(clientTz(c)!==TZ?' · <span class="chip">days in '+esc(clientTz(c).replace(/_/g,' '))+' time</span>':'')+(acct&&acct.statusCode&&acct.statusCode!==1?' <span class="chip bad">Meta account: '+esc(acct.status)+'</span>':'')+'</p></div><div class="meta">'+niceDate(D.today)+'<br>'+syncChips(x)+'</div></div>';
   h+='<div class="toolbar">'+rangeBar()+'<select class="mobile-pick" id="mobilePick"><option value="">All clients</option>'+D.clients.map(k=>'<option value="'+k.id+'">'+esc(k.name)+'</option>').join('')+'</select>'+pairBtn(c)+'<div class="grow"></div>'+(LIVE&&CFG.syncUrl?'<button class="btn btn-ghost btn-small" data-act="syncnow">'+ICONS.refresh+' Sync now</button>':'')+'<button class="btn btn-ghost btn-small" data-act="clientlink">'+ICONS.copy+' Copy client dashboard link</button><button class="btn btn-primary btn-small" data-act="update">'+ICONS.copy+' Copy client update</button></div>';
   return h;
 }

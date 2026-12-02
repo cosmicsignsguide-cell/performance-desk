@@ -70,7 +70,18 @@ async function allPages(client, query, q, key) {
 }
 
 // Dates in the desk timezone. Shopify query dates are interpreted in the shop timezone; we pass ISO with offset.
-function dayOf(iso) { return new Date(iso).toLocaleDateString('en-CA', { timeZone: config.tz }); }
+function dayOfTz(iso, tz = config.tz) { return new Date(iso).toLocaleDateString('en-CA', { timeZone: tz }); }
+
+// The store's own timezone. Orders are put on the store's days, the way Shopify itself reports
+// them, so a US store (Marble Lotus) lines up with its US Meta account rather than India's day.
+const SHOP_TZ = new Map();
+async function shopTz(client) {
+  const hit = SHOP_TZ.get(client.id); if (hit) return hit;
+  let tz = client.tz || config.tz;
+  try { const d = await gql(client, '{ shop { ianaTimezone } }'); if (d?.shop?.ianaTimezone) tz = d.shop.ianaTimezone; } catch (e) { /* keep the desk timezone */ }
+  SHOP_TZ.set(client.id, tz); if (tz !== config.tz) log(`shopify ${client.id}: store days in ${tz}`);
+  return tz;
+}
 
 // Returns { 'YYYY-MM-DD': {orders, grossSales, discounts, refunds, netSales} }, or null when this
 // store's token cannot read reports. Discounts and returns come back negative from ShopifyQL; they
@@ -123,8 +134,9 @@ export async function sessionsByDay(client, since, until) {
 }
 
 export async function fetchDaily(client, since, until) {
-  const off = tzOffset();
-  const q = `created_at:>='${since}T00:00:00${off}' created_at:<='${until}T23:59:59${off}'`;
+  const tz = await shopTz(client); const dayOf = (iso) => dayOfTz(iso, tz);
+  const off = tzOffset(new Date(`${since}T12:00:00Z`), tz), offU = tzOffset(new Date(`${until}T12:00:00Z`), tz);
+  const q = `created_at:>='${since}T00:00:00${off}' created_at:<='${until}T23:59:59${offU}'`;
   const ordersWithSources = async () => {
     try { return { list: await allPages(client, ORDERS_Q_SRC, q, 'orders'), src: true }; }
     catch (e) {
