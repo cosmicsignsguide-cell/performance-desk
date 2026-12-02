@@ -2196,5 +2196,49 @@
     "active": true,
     "contact": "",
     "note": "Meta act in grace period (status 9) at setup. Google not shared yet."
+  },
+  {
+    "id": "sept",
+    "name": "Sept Fragrances",
+    "type": "ecom",
+    "currency": "INR",
+    "budget": 0,
+    "target": {},
+    "am": "",
+    "accounts": {
+      "meta": "1559004472080406",
+      "google": "",
+      "shopify": null,
+      "ga4": ""
+    },
+    "site": {
+      "url": "https://septfragrances.com",
+      "productPath": "",
+      "expectText": ""
+    },
+    "active": true,
+    "contact": ""
+  },
+  {
+    "id": "claritymentor",
+    "name": "ClarityMentor",
+    "type": "ecom",
+    "currency": "INR",
+    "budget": 0,
+    "target": {},
+    "am": "",
+    "accounts": {
+      "meta": "2014063572593494",
+      "google": "",
+      "shopify": null,
+      "ga4": ""
+    },
+    "site": {
+      "url": "https://claritymentor.io",
+      "productPath": "",
+      "expectText": ""
+    },
+    "active": true,
+    "contact": ""
   }
 ]
