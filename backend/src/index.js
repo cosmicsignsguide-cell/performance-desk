@@ -704,6 +704,37 @@ async function main() {
       } catch { /* response already gone */ }
     }); }).listen(port, () => log(`desk api listening on ${port} (/sync, /run, /health)`));
 
+    // The server's own clock. The hourly and nightly syncs used to be started only by GitHub's
+    // scheduler (keeper.yml, hokipo.yml), and GitHub silently stopped starting them: on 1-2 Dec no
+    // keeper ran for 19 hours, so no client synced. Now the server runs them itself, in India time:
+    //   every hour at :05    hourly sync for all clients, then creatives that are due (not 02:00-03:00)
+    //   02:35                nightly daily sync
+    //   09:22 and 16:22      Hokipo: creatives then hourly, retried after 30 minutes on a failure
+    // It calls its own public URL every four minutes, which keeps the free instance awake all day,
+    // so the clock never sleeps. The GitHub jobs stay as a backup: a sync already running answers 409.
+    if (process.env.DESK_INTERNAL_CLOCK !== 'off') {
+      const self = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+      if (self) setInterval(() => { fetch(`${self}/health`).catch(() => {}); }, 4 * 60 * 1000);
+      const ist = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: config.tz, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value])); return { h: Number(p.hour) % 24, m: Number(p.minute) }; };
+      const job = (lock, fn) => { if (running.has(lock)) { log(`clock: ${lock} already running, skipped`); return Promise.resolve(null); } running.add(lock); return fn().catch((e) => { log(`clock ${lock} FAILED ${e.message || e}`); return null; }).finally(() => running.delete(lock)); };
+      const forClient = (id) => new URL(`http://x/?client=${id}`);
+      const hokipo = async (n = 1) => {
+        const a = await job('creatives:hokipo', () => runMode('creatives', NaN, forClient('hokipo')));
+        const b = await job('hourly:hokipo', () => runMode('hourly', NaN, forClient('hokipo')));
+        const bad = !a || !b || a.failures?.length || b.failures?.length;
+        log(`clock: hokipo review sync ${bad ? 'had a problem' : 'OK'} (attempt ${n})`);
+        if (bad && n < 3) setTimeout(() => hokipo(n + 1), 30 * 60 * 1000);
+      };
+      let last = '';
+      setInterval(() => {
+        const { h, m } = ist(); const key = `${h}:${m}`; if (key === last) return; last = key;
+        if (m === 5) job('hourly', () => runMode('hourly', NaN)).then((r) => { if (r) log(`clock: hourly done (${r.clients} clients)${r.failures?.length ? ', ' + r.failures.length + ' failure(s)' : ''}`); if (h !== 2) job('creatives', () => runMode('creatives', NaN)); });
+        if (h === 2 && m === 35) job('daily', () => runMode('daily', NaN)).then((r) => r && log(`clock: daily done (${r.clients} clients)`));
+        if ((h === 9 || h === 16) && m === 22) hokipo();
+      }, 20 * 1000);
+      log(`clock: internal schedule on (hourly at :05, daily 02:35, Hokipo 09:22 and 16:22 ${config.tz})${self ? ', keeping awake via ' + self : ', no RENDER_EXTERNAL_URL so no self-ping'}`);
+    }
+
     // The last line of defence. A background run started by /run has no request to answer to, so
     // a rejection inside it would otherwise still kill the process. These handlers log and carry
     // on: a failed sync must cost that sync, never the service. Deliberately not wrapped around
