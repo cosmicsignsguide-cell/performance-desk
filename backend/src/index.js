@@ -549,6 +549,14 @@ async function main() {
         // (name, platform, status, 30 day spend), to check naming before filtering on it.
         // q = "adsets": for every active client, its Meta ad set names by 30 day spend, to write the
         // product categories for the "Meta by category" view.
+        // q = "tz": every active client's Meta ad account timezone (from the stored tree), to set
+        // a client's day boundaries when its account is not on the desk's timezone.
+        if (q === 'tz') {
+          for (const cl of (await loadClients()).filter((x) => x.active !== false && x.accounts?.meta)) {
+            const e = await store.get('entities', cl.id).catch(() => null);
+            log(`access tz ${cl.id}: meta ${e?.account?.timezone || '?'}${cl.tz ? ' (set ' + cl.tz + ')' : ''}`);
+          }
+        }
         if (q === 'adsets') {
           for (const cl of (await loadClients()).filter((x) => x.active !== false)) {
             const e = await store.get('entities', cl.id).catch(() => null); if (!e) continue;
