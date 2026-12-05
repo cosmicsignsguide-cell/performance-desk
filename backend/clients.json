@@ -1131,7 +1131,7 @@
       "productPath": "",
       "expectText": ""
     },
-    "active": true,
+    "active": false, "archived": "2026-12-05: client access to Meta and Google removed; archived, no syncs, page hidden",
     "contact": ""
   },
   {
