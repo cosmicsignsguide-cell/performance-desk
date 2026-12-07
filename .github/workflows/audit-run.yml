@@ -5,16 +5,13 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
-      - name: reconcile stored figures vs Shopify, Meta, Google (last 7 days)
+      - name: re-pull Astro Chaitanya 60 days (adds Meta link clicks)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
         run: |
-          H="Authorization: Bearer $DESK_SYNC_KEY"
+          sleep 300
           curl -sS --max-time 90 "$API/health" || true; echo
-          for m in verify verifymeta verifygoogle; do
-            echo "=== $m ==="
-            curl -sS --max-time 1200 -X POST -H "$H" "$API/sync?mode=$m&days=7" | head -c 20000; echo
-          done
+          curl -sS --max-time 1500 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=daily&client=astrochaitanya&days=60" | head -c 3000; echo
