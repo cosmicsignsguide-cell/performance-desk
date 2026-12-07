@@ -1317,6 +1317,7 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14px}
 .cd [data-cd="wide"]{display:none}
 @media (max-width:900px){.cd-body>section.half{grid-column:span 12}.cd-grid{grid-template-columns:repeat(2,1fr)!important}}
 @media print{.cd,.cd-bd{display:none!important}}
+.tk-wrap{overflow-x:auto}.dtable.tk th,.dtable.tk td{white-space:nowrap;vertical-align:top}.dtable.tk .tk-m{position:sticky;left:0;background:var(--panel,var(--bg));z-index:1;min-width:210px;white-space:normal}.tk-h td{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);padding-top:14px}.tk-txt{white-space:normal;min-width:180px;max-width:320px;text-align:left;font-size:12.5px;line-height:1.45}.tk-form{border:1px solid var(--accent-line);border-radius:12px;padding:14px;margin:0 0 14px}.tk-form-h{display:flex;gap:12px;align-items:baseline;margin-bottom:10px}.tk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.tk-f{display:flex;flex-direction:column;gap:4px;font-size:12px;margin-top:8px}.tk-f input,.tk-f textarea{font:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid var(--accent-line);background:transparent;color:inherit;resize:vertical}.tk-act{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1906,7 +1907,7 @@ async function loadLive(){
   // numbers, not a summary of them. If it is missing, or covers fewer clients than we have, the
   // page falls back to reading daily directly and is merely slower. Correct and slow beats fast
   // and wrong, and this way a deploy that lands before the first sync still works.
-  const [clients,rollups,ents,sigs,sws,syncsArr,alerts,intra,meta,reports,weekly,monthT,leadgens]=await Promise.all([col('clients'),col('rollup').catch(()=>[]),col('entities'),col('signals'),col('sitewatch'),col('syncs'),col('alerts',r=>r.where('at','>=',new Date(Date.now()-48*3600000).toISOString())),col('intraday',r=>r.where('date','>=',addDays(today,-8))),fb.db.collection(PFX+'meta').doc('lastRun').get().then(d=>d.exists?d.data():{}),col('reports').catch(()=>[]),col('weekly').catch(()=>[]),col('targets',r=>r.where('month','==',today.slice(0,7))).catch(()=>[]),col('leadgen').catch(()=>[])]);
+  const [clients,rollups,ents,sigs,sws,syncsArr,alerts,intra,meta,reports,weekly,monthT,leadgens,weeknotes]=await Promise.all([col('clients'),col('rollup').catch(()=>[]),col('entities'),col('signals'),col('sitewatch'),col('syncs'),col('alerts',r=>r.where('at','>=',new Date(Date.now()-48*3600000).toISOString())),col('intraday',r=>r.where('date','>=',addDays(today,-8))),fb.db.collection(PFX+'meta').doc('lastRun').get().then(d=>d.exists?d.data():{}),col('reports').catch(()=>[]),col('weekly').catch(()=>[]),col('targets',r=>r.where('month','==',today.slice(0,7))).catch(()=>[]),col('leadgen').catch(()=>[]),col('weeknotes',r=>r.where('week','>=',addDays(today,-130))).catch(()=>[])]);
   // This month's targets form replaces each client's budget and ROAS target (see Monthly targets).
   const tBy=Object.fromEntries((monthT||[]).map(t=>[t.clientId,t]));
   const live=clients.filter(c=>c.active!==false).map(c=>applyMonthTargets(c,tBy[c.id]));
@@ -1931,7 +1932,7 @@ async function loadLive(){
   const leadgensU=await Promise.all((leadgens||[]).map(d=>unpackEnt(d,'leadgenchunks')));
   const byId=(arr)=>Object.fromEntries(arr.map(x=>[x.clientId||x.id,x]));
   const tokens={}; (reports||[]).forEach(r=>{ if(r.clientId&&r.enabled!==false) tokens[r.clientId]=r.id; });
-  return {today,clients:live,daily,leadgen:byId(leadgensU||[]),entities:byId(entsU),signals:byId(sigs),sitewatch:byId(sws),syncs:byId(syncsArr),alerts,intraday:Object.fromEntries(intra.map(x=>[x.id,x])),lastRun:meta,reportTokens:tokens,weekly:weekly||[]};
+  return {today,clients:live,daily,leadgen:byId(leadgensU||[]),entities:byId(entsU),signals:byId(sigs),sitewatch:byId(sws),syncs:byId(syncsArr),alerts,intraday:Object.fromEntries(intra.map(x=>[x.id,x])),lastRun:meta,reportTokens:tokens,weekly:weekly||[],weeknotes:weeknotes||[]};
 }
 
 /* ============================== RANGES / METRICS ========================= */
@@ -2076,7 +2077,7 @@ window.__desk={get D(){return D;},set D(v){D=v;},srcSample:(t)=>srcSample(t)};  
 const state={plRange:'7d',plSort:{key:'dev',dir:'asc'},view:'overview',clientId:null,range:'today',tab:'campaigns',crf:'spending',crcall:'',cmpf:'all',cmpp:'all',crView:'grid',q:'',ovView:'table',showInfo:false,expanded:new Set(),sort:{overview:{key:'health',dir:'asc'},campaigns:{key:'spend',dir:'desc'},ads:{key:'spend',dir:'desc'},products:{key:'revenue',dir:'desc'},orders:{key:'at',dir:'desc'}}};
 const root=document.getElementById('root');
 // #c/<client> opens a client; #c/<client>/<tab> also opens that tab, so a tab can be linked to.
-const TAB_SLUG={campaigns:'campaigns',creatives:'ads',products:'products',sources:'sources',utm:'sources'};
+const TAB_SLUG={campaigns:'campaigns',creatives:'ads',products:'products',sources:'sources',utm:'sources',tracker:'tracker'};
 function readHash(){ if(SHARE&&D&&D.clients[0]){ const t=location.hash.match(/^#c\/[a-z0-9-]+\/([a-z]+)/); state.view='client'; state.clientId=D.clients[0].id; if(t&&TAB_SLUG[t[1]]) state.tab=TAB_SLUG[t[1]]; return; } const tm=location.hash.match(/^#targets(?:\/(\d{4}-\d{2}))?/); if(tm&&!SHARE){ state.view='targets'; state.clientId=null; if(tm[1]) state.tMonth=tm[1]; return; }
   const m=location.hash.match(/^#c\/([a-z0-9-]+)(?:\/([a-z]+))?/); if(m&&D&&D.clients.some(c=>c.id===m[1])){state.view='client';state.clientId=m[1]; if(m[2]&&TAB_SLUG[m[2]]) state.tab=TAB_SLUG[m[2]];} else {state.view='overview';state.clientId=null} }
 function go(id){ if(id){location.hash='#c/'+id} else { try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){location.hash=''} readHash(); render(); window.scrollTo(0,0); } }
@@ -3175,9 +3176,9 @@ function clientView(x){
   if(isE&&!(c.hide||[]).includes('funnel')) h+=funnelPanel(x);   // c.hide: sections a client's page leaves out
   // Orders, Order sources, Reports and Site Watch were taken off this row on request; their panels
   // (ordersPanel, sourcesTab, weeklyPanel) are still here, so adding a tab back is one line.
-  const tabs=isE?[['campaigns','Campaigns'],['ads','Creatives'],['products','Best seller products'],...(c.accounts?.shopify?.shop||!LIVE?[['sources','Order sources (UTM)']]:[])]:[['campaigns','Campaigns'],['ads','Creatives']];
+  const tabs=(isE?[['campaigns','Campaigns'],['ads','Creatives'],['products','Best seller products'],...(c.accounts?.shopify?.shop||!LIVE?[['sources','Order sources (UTM)']]:[])]:[['campaigns','Campaigns'],['ads','Creatives']]).concat(c.tracker?[['tracker','Weekly tracker']]:[]);
   if(!tabs.some(t=>t[0]===state.tab)) state.tab='campaigns';
-  const body=state.tab==='site'?sitePanel(x):state.tab==='weekly'?weeklyPanel(x):state.tab==='campaigns'?campaignTree(x):state.tab==='orders'?ordersPanel(x):state.tab==='sources'?sourcesTab(x):entityTable(x);
+  const body=state.tab==='site'?sitePanel(x):state.tab==='tracker'?trackerPanel(x):state.tab==='weekly'?weeklyPanel(x):state.tab==='campaigns'?campaignTree(x):state.tab==='orders'?ordersPanel(x):state.tab==='sources'?sourcesTab(x):entityTable(x);
   h+='<div class="section"><div class="tab-row" style="margin-bottom:12px">'+tabs.map(t=>'<button class="tab-btn '+(state.tab===t[0]?'active':'')+'" data-act="tab" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+body+'</div>';
   // What to fix and the Shopify by-day check sit at the very bottom, under the tabs.
   if(x.flags.length&&!c.noAdvice) h+='<div class="section"><div class="section-head"><h2>What to fix</h2></div><div class="attn-list">'+groupFlags(x.flags).map(f=>attnItem(f.sev,groupMeta(f,''),f.text,'')).join('')+'</div></div>';
@@ -3995,6 +3996,81 @@ function crThumb(e,c){
   if(!(e.isVideo&&e.videoId&&tok)) return img;
   return '<span class="crplay" data-act="play" data-ad="'+esc(e.id)+'" data-tok="'+esc(tok)+'" title="Play this video" role="button" tabindex="0">'+img+'<i></i></span>';
 }
+/* --- weekly tracker ----------------------------------------------------------
+   The client's weekly tracker sheet as a tab: weeks (Monday to Sunday) across, rows down, grouped
+   like the sheet. Meta, Google and the overall rows are worked out here from the same synced daily
+   rows and campaign tree as the rest of the page, so they always agree with it. The rows no platform
+   reports (GA4, Clarity, drop-offs, creatives made, page speed, issues, fixes, minutes, sessions
+   actually booked) come from weeknotes, typed in per week with Edit and saved through the backend.
+   c.tracker = {pages:[landing page names], resultLabel, price}. */
+function weekMonday(d){ const t=new Date(d+'T00:00:00Z'); const dow=(t.getUTCDay()+6)%7; return addDays(d,-dow); }
+function wkLabel(a){ const b=addDays(a,6); const f=d=>{ const t=new Date(d+'T00:00:00Z'); return t.getUTCDate()+' '+t.toLocaleString('en-GB',{month:'short',timeZone:'UTC'}); }; return f(a)+' – '+f(b); }
+function trackerPanel(x){
+  const c=x.c, T=c.tracker||{}, pages=T.pages||[], RL=T.resultLabel||(c.type==='ecom'?'Purchases':'Leads'), price=T.price||0, res=c.type==='ecom'?'purchases':c.type==='app'?'installs':'leads';
+  const rows=x.rows, today=D.today, first=rows.length?rows.reduce((m,r)=>r.date<m?r.date:m,today):today;
+  // Weeks with data, newest on the right like the sheet; the current week is marked as so far.
+  const weeks=[]; for(let w=weekMonday(today); w>=weekMonday(first)&&weeks.length<12; w=addDays(w,-7)) weeks.unshift(w);
+  const notes=Object.fromEntries((D.weeknotes||[]).filter(n=>n.clientId===c.id).map(n=>[n.week,n]));
+  const spanOf=w=>({days:7,offset:Math.max(0,Math.round((Date.parse(today)-Date.parse(addDays(w,6)))/864e5))});
+  const ent=x.ent||{}, ads=x.ads||[];
+  const live=(list,plat,w)=>list.filter(e=>(e.platform||'meta')===plat&&entRange(e,spanOf(w)).spend>0).length;
+  const P=(plat,w)=>{ const end=addDays(w,6); const m=agg(rows.filter(r=>r.platform===plat&&r.date>=w&&r.date<=end)); m.res=m[res]||0; m.cpr=m.res?m.spend/m.res:Infinity;
+    m.nc=live(ent.campaigns||[],plat,w); m.ns=live(ent.adsets||[],plat,w); m.na=live(ads,plat,w); return m; };
+  const data=weeks.map(w=>({w,meta:P('meta',w),google:P('google',w),n:notes[w]||{}}));
+  const hasG=data.some(d=>d.google.spend>0), money=v=>v?fmtMoney(v,c):'--', num=v=>v?fmtNum(v):'--', cnt=v=>v?String(v):'--';
+  const txt=v=>v?'<div class="tk-txt">'+esc(v).replace(/\n/g,'<br>')+'</div>':'<span class="faint">--</span>';
+  const plat=(k,name)=>[
+    ['h',name],
+    ['Spend',d=>money(d[k].spend)],['Impressions',d=>num(d[k].impressions)],['Clicks',d=>num(d[k].clicks)],
+    ['Avg CTR',d=>d[k].impressions?fmtPct(d[k].ctr):'--'],['Avg CPC',d=>d[k].clicks?fmtMoney(d[k].cpc,c):'--'],
+    [RL+' (platform)',d=>num(d[k].res)],['Cost per '+RL.replace(/s$/,'').toLowerCase(),d=>isFinite(d[k].cpr)?fmtMoney(d[k].cpr,c):'--'],
+    ['Campaigns running',d=>cnt(d[k].nc)],['Ad sets running',d=>cnt(d[k].ns)],['Ads running',d=>cnt(d[k].na)]];
+  const spendT=d=>d.meta.spend+d.google.spend, resT=d=>d.meta.res+d.google.res, revT=d=>d.meta.revenue+d.google.revenue, bk=d=>d.n.bookings!==undefined&&d.n.bookings!==''?+d.n.bookings:null;
+  const R=[...plat('meta','Ads · Meta'),...(hasG?plat('google','Ads · Google'):[]),
+    ['h','Overall · weekly summary'],
+    ['Total ad spend',d=>money(spendT(d))],[RL+' (platform)',d=>num(resT(d))],
+    [RL+' booked (actual)',d=>bk(d)===null?'<span class="faint">--</span>':fmtNum(bk(d))],
+    ...(price?[['Revenue (booked × '+fmtMoney(price,c)+')',d=>bk(d)===null?'<span class="faint">--</span>':money(bk(d)*price)],
+      ['ROAS (booked)',d=>bk(d)!==null&&spendT(d)?fmtX(bk(d)*price/spendT(d)):'<span class="faint">--</span>']]:[]),
+    ['ROAS (platform)',d=>spendT(d)&&revT(d)?fmtX(revT(d)/spendT(d)):'--'],
+    ['h','Google Analytics / Microsoft Clarity'],
+    ['Sessions (GA4)',d=>txt(d.n.gaSessions)],['Avg engagement time per session',d=>txt(d.n.engagement)],['GA observations',d=>txt(d.n.gaObs)],
+    ...pages.map(p=>['Clarity · '+p,d=>txt((d.n.clarity||{})[p])]),['Key drop-off points',d=>txt(d.n.dropoffs)],
+    ['h','Creatives made / topics'],['Videos and statics',d=>txt(d.n.creatives)],
+    ['h','Website'],...pages.map(p=>['Page load speed · '+p,d=>txt((d.n.speed||{})[p])]),['Issues flagged',d=>txt(d.n.issues)],['Fixes done this week',d=>txt(d.n.fixes)],
+    ['h','Minutes'],['Minutes of the meeting',d=>txt(d.n.minutes)]];
+  const cur=weekMonday(today);
+  let h='<div class="glass-panel"><h2>Weekly tracker <span class="sub">Monday to Sunday · ad rows from the synced Meta and Google data · the rest is filled per week with Edit</span></h2>';
+  if(state.wEdit) h+=weekForm(c,state.wEdit,notes[state.wEdit]||{},pages,RL);
+  h+='<div class="data-table-wrap tk-wrap"><table class="dtable tk"><thead><tr><th class="tk-m">Metric</th>'+data.map(d=>'<th class="num">'+wkLabel(d.w)+(d.w===cur?' <span class="faint">(so far)</span>':'')+(LIVE?'<br><button class="btn btn-ghost btn-small" data-act="wedit" data-week="'+d.w+'">Edit</button>':'')+'</th>').join('')+'</tr></thead><tbody>';
+  for(const r of R){ if(r[0]==='h'){ h+='<tr class="tk-h"><td colspan="'+(data.length+1)+'">'+esc(r[1])+'</td></tr>'; continue; }
+    h+='<tr><td class="tk-m">'+esc(r[0])+'</td>'+data.map(d=>'<td class="num">'+r[1](d)+'</td>').join('')+'</tr>'; }
+  h+='</tbody></table></div>';
+  const lastBy=data.map(d=>d.n).filter(n=>n.updatedBy).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
+  h+='<div class="note">Platform '+RL.toLowerCase()+' and ROAS are what Meta and Google report. Booked '+RL.toLowerCase()+' come from the booking system and are typed in per week'+(price?'; booked revenue counts each at '+fmtMoney(price,c):'')+'.'+(lastBy?' Last edit by '+esc(lastBy.updatedBy)+'.':'')+'</div></div>';
+  return h;
+}
+function weekForm(c,w,n,pages,RL){
+  const ta=(k,l,v,rows)=>'<label class="tk-f"><span>'+esc(l)+'</span><textarea name="'+k+'" rows="'+(rows||2)+'">'+esc(v||'')+'</textarea></label>';
+  const inp=(k,l,v,ph)=>'<label class="tk-f"><span>'+esc(l)+'</span><input name="'+k+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'')+'"></label>';
+  return '<form class="tk-form" data-wform="'+esc(c.id)+'" data-week="'+w+'"><div class="tk-form-h"><b>'+wkLabel(w)+'</b><span class="faint">'+(n.updatedBy?'last saved by '+esc(n.updatedBy):'not filled yet')+'</span></div><div class="tk-grid">'
+    +inp('bookings',RL+' booked (actual)',n.bookings,'whole number')+inp('gaSessions','Sessions (GA4)',n.gaSessions)+inp('engagement','Avg engagement time',n.engagement,'e.g. 34 sec')
+    +pages.map(p=>inp('speed:'+p,'Page load speed · '+p,(n.speed||{})[p],'e.g. 4.2 s')).join('')
+    +'</div>'+ta('gaObs','GA observations',n.gaObs)+pages.map(p=>ta('clarity:'+p,'Clarity · '+p,(n.clarity||{})[p])).join('')
+    +ta('dropoffs','Key drop-off points',n.dropoffs)+ta('creatives','Videos and statics made / topics',n.creatives)+ta('issues','Issues flagged',n.issues)+ta('fixes','Fixes done this week',n.fixes)+ta('minutes','Minutes of the meeting',n.minutes,6)
+    +'<div class="tk-act"><button class="btn btn-primary btn-small" type="submit">Save week</button> <button class="btn btn-ghost btn-small" type="button" data-act="wcancel">Cancel</button></div></form>';
+}
+async function saveWeekNote(form){
+  const body={clientId:form.dataset.wform,week:form.dataset.week,speed:{},clarity:{}};
+  for(const el of form.elements){ if(!el.name) continue; const i=el.name.indexOf(':'); if(i>0) body[el.name.slice(0,i)][el.name.slice(i+1)]=el.value; else body[el.name]=el.value; }
+  if(body.bookings&&!/^\d+$/.test(body.bookings.trim())){ toast('Booked sessions must be a whole number'); return; }
+  try{ const u=fb&&fb.auth&&fb.auth.currentUser; if(!u||!API_BASE) throw new Error('Sign in first'); const tok=await u.getIdToken();
+    const r=await fetch(API_BASE+'/weeknotes',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text()); const doc=await r.json();
+    D.weeknotes=(D.weeknotes||[]).filter(n=>!(n.clientId===doc.clientId&&n.week===doc.week)).concat([doc]); state.wEdit=null; toast('Week saved'); render();
+  }catch(e){ toast('Could not save: '+String(e.message||e).slice(0,120)); }
+}
+
 /* --- weekly client reports -------------------------------------------------
    Built by the backend off the same stored rows this page reads, so the deck a client opens
    and the screen an AM is looking at cannot disagree. Listed newest first, with the headline
@@ -4084,6 +4160,7 @@ cmdk.addEventListener('click',e=>{ if(e.target===cmdk) closeCmdk(); });
 /* events */
 // Monthly targets form: save on submit, and show Meta + Google against the total as it is typed.
 document.addEventListener('submit',e=>{ const f=e.target.closest&&e.target.closest('form[data-tform]'); if(!f) return; e.preventDefault(); saveTargets(f); });
+document.addEventListener('submit',e=>{ const f=e.target.closest&&e.target.closest('form[data-wform]'); if(!f) return; e.preventDefault(); saveWeekNote(f); });
 document.addEventListener('input',e=>{ const f=e.target.closest&&e.target.closest('form[data-tform]'); if(!f) return; const n=k=>+f.elements[k].value||0, sum=n('metaSpend')+n('googleSpend'), tot=n('totalSpend'), o=f.querySelector('[data-tsum]'); if(!o) return;
   o.textContent=!sum?'':!tot?'Total will be Meta + Google = '+sum.toLocaleString('en-IN'):Math.abs(sum-tot)>1?'Meta + Google = '+sum.toLocaleString('en-IN')+', '+(sum>tot?'more':'less')+' than the total by '+Math.abs(sum-tot).toLocaleString('en-IN'):'Meta + Google matches the total'; });
 document.addEventListener('click',e=>{
@@ -4099,6 +4176,8 @@ document.addEventListener('click',e=>{
   else if(act==='plrange'){ state.plRange=el.dataset.r; render(); }
   else if(act==='plmode'){ state.plMode=el.dataset.m; render(); }
   else if(act==='plsort'){ const k=el.dataset.k, p=state.plSort; state.plSort=p.key===k?{key:k,dir:p.dir==='asc'?'desc':'asc'}:{key:k,dir:k==='name'?'asc':(k==='dev'?'asc':'desc')}; render(); }
+  else if(act==='wedit'){ state.wEdit=el.dataset.week; render(); }
+  else if(act==='wcancel'){ state.wEdit=null; render(); }
   else if(act==='tab'){ state.tab=el.dataset.tab; if(state.clientId){ const slug={ads:'creatives'}[state.tab]||state.tab; try{ history.replaceState(null,'','#c/'+state.clientId+'/'+slug); }catch(err){} } render(); }
   else if(act==='srcpf'){ state.srcPf=el.dataset.pf; render(); }
   else if(act==='srccpf'){ state.srcCpf=el.dataset.v; render(); }
@@ -4282,6 +4361,7 @@ function startLive(){
     if(document.hidden) return;                  // no point polling a tab nobody is looking at
     const ae=document.activeElement;
     if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;   // someone is typing; try again next minute
+    if(state.wEdit) return;   // a weekly tracker week is open for editing; refresh after it is saved or closed
     try{
       // A full reload reads several hundred Firestore documents. Doing that every minute in every
       // open tab used up the free daily read quota by mid-morning, after which every reload failed

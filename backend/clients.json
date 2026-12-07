@@ -1131,7 +1131,8 @@
       "productPath": "",
       "expectText": ""
     },
-    "active": false, "archived": "2026-12-05: client access to Meta and Google removed; archived, no syncs, page hidden",
+    "active": false,
+    "archived": "2026-12-05: client access to Meta and Google removed; archived, no syncs, page hidden",
     "contact": ""
   },
   {
@@ -1818,7 +1819,16 @@
     },
     "active": true,
     "contact": "",
-    "note": "Google 7407348576. Meta act 2481299142216539 not shared with per4mance-desk yet."
+    "note": "Google 7407348576. Meta act 2481299142216539 not shared with per4mance-desk yet.",
+    "tracker": {
+      "pages": [
+        "Career LP",
+        "Relationship LP",
+        "Main landing page"
+      ],
+      "resultLabel": "Sessions",
+      "price": 2999
+    }
   },
   {
     "id": "berkowits",

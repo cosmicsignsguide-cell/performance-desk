@@ -31,6 +31,7 @@ import { buildLeadgen } from './leadgen.js';
 import { buildSourceFeed } from './orderSources.js';
 import { handleShopifyInstall, loadShopTokens } from './shopifyInstall.js';
 import { saveTarget, remind as remindTargets, withMonthTargets } from './targets.js';
+import { saveWeekNote } from './weeknotes.js';
 import Sample from './sample.cjs';
 
 const SAMPLE_FALLBACK = /^(1|true|yes)$/i.test(process.env.DESK_SAMPLE_FALLBACK || '');
@@ -838,7 +839,7 @@ async function main() {
 
       const isCreatorRoute = url.pathname.startsWith('/creator/');
       const isChatRoute = url.pathname === '/chat' || url.pathname.startsWith('/chat/');
-      if (!isCreatorRoute && !isChatRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
+      if (!isCreatorRoute && !isChatRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
 
       // Two ways in, and only one of them may ever reach a browser.
       //
@@ -928,6 +929,20 @@ async function main() {
         } else {
           out = await remindTargets(store, clients, { force: url.searchParams.get('force') === '1', dashboardUrl: process.env.DASHBOARD_URL || 'https://desk-dashboard-q8io.onrender.com' });
         }
+        res.writeHead(out.status, { 'Content-Type': typeof out.body === 'string' ? 'text/plain' : 'application/json' });
+        res.end(typeof out.body === 'string' ? out.body : JSON.stringify(out.body));
+        return;
+      }
+
+      // Weekly tracker notes (see weeknotes.js): POST /weeknotes saves one client's week of
+      // hand-filled rows. A signed-in teammate only, so the record says who filled it.
+      if (url.pathname === '/weeknotes') {
+        if (req.method !== 'POST') { res.writeHead(405); res.end('method not allowed'); return; }
+        if (!who.includes('@')) { res.writeHead(403); res.end('sign in with your own account'); return; }
+        let body = '';
+        await new Promise((resolve) => { req.on('data', (ch) => { body += ch; if (body.length > 40000) req.destroy(); }); req.on('end', resolve); req.on('close', resolve); });
+        let payload = {}; try { payload = body ? JSON.parse(body) : {}; } catch { res.writeHead(400); res.end('bad json'); return; }
+        const out = await saveWeekNote(store, who, payload, await loadClients());
         res.writeHead(out.status, { 'Content-Type': typeof out.body === 'string' ? 'text/plain' : 'application/json' });
         res.end(typeof out.body === 'string' ? out.body : JSON.stringify(out.body));
         return;

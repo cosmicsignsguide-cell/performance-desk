@@ -65,6 +65,9 @@ export function normalizeClient(c) {
     // Product categories read from ad set, ad and campaign names (and from order UTMs), for the
     // "Meta by category" view: [name, [keywords...]], first match wins, so put specific ones first.
     rules: c.rules || null, taskKeyHash: c.taskKeyHash || '', tz: c.tz || '',
+    // Weekly tracker tab: the landing pages its page speed and Clarity rows are kept for, the label
+    // and price of one booked result (Astro: Sessions at 2999). Absent means no tracker tab.
+    tracker: c.tracker && typeof c.tracker === 'object' ? { pages: (c.tracker.pages || []).map(String).slice(0, 6), resultLabel: String(c.tracker.resultLabel || ''), price: Number(c.tracker.price) || 0 } : null,
     categories: Array.isArray(c.categories) ? c.categories.filter((x) => Array.isArray(x) && x[0] && Array.isArray(x[1])) : [],
     // No advice on this client's page: explanatory notes, "What to fix" and the Scale / Watch calls on
     // creatives are hidden, for clients who want the numbers only (Berkowits).
