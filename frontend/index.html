@@ -1318,6 +1318,7 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14px}
 @media (max-width:900px){.cd-body>section.half{grid-column:span 12}.cd-grid{grid-template-columns:repeat(2,1fr)!important}}
 @media print{.cd,.cd-bd{display:none!important}}
 .tk-wrap{overflow-x:auto}.dtable.tk th,.dtable.tk td{white-space:nowrap;vertical-align:top}.dtable.tk .tk-m{position:sticky;left:0;background:var(--panel,var(--bg));z-index:1;min-width:210px;white-space:normal}.tk-h td{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);padding-top:14px}.tk-txt{white-space:normal;min-width:180px;max-width:320px;text-align:left;font-size:12.5px;line-height:1.45}.tk-form{border:1px solid var(--accent-line);border-radius:12px;padding:14px;margin:0 0 14px}.tk-form-h{display:flex;gap:12px;align-items:baseline;margin-bottom:10px}.tk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.tk-f{display:flex;flex-direction:column;gap:4px;font-size:12px;margin-top:8px}.tk-f input,.tk-f textarea{font:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid var(--accent-line);background:transparent;color:inherit;resize:vertical}.tk-act{margin-top:12px}
+.tk-kh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:4px 0 12px}.tk-kpis{margin-bottom:18px}.tk-charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px}.tkc{margin:0}.tkc-svg{width:100%;height:auto;display:block}.tkc-grid{stroke:var(--border);stroke-width:1}.tkc-ax{font-size:11px;fill:var(--faint,#888)}.tkc-ref{stroke:var(--green);stroke-width:1.4;stroke-dasharray:4 4}.tkc-leg{margin:2px 0 6px;flex-wrap:wrap}.tkc-leg i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}.tkc-refkey{border-top:2px dashed var(--green);height:0!important;background:none!important}.tk-th{font-size:15px;margin:6px 0 10px}@media(max-width:1100px){.tk-charts{grid-template-columns:1fr}.tk-kpis{grid-template-columns:repeat(2,1fr)!important}}
 </style>
 </head>
 <body>
@@ -4041,6 +4042,8 @@ function trackerPanel(x){
     ['h','Minutes'],['Minutes of the meeting',d=>txt(d.n.minutes)]];
   const cur=weekMonday(today);
   let h='<div class="glass-panel"><h2>Weekly tracker <span class="sub">Monday to Sunday · ad rows from the synced Meta and Google data · the rest is filled per week with Edit</span></h2>';
+  h+=trackerVisuals(c,data,RL,price);
+  h+='<h3 class="tk-th">Week by week</h3>';
   if(state.wEdit) h+=weekForm(c,state.wEdit,notes[state.wEdit]||{},pages,RL);
   h+='<div class="data-table-wrap tk-wrap"><table class="dtable tk"><thead><tr><th class="tk-m">Metric</th>'+data.map(d=>'<th class="num">'+wkLabel(d.w)+(d.w===cur?' <span class="faint">(so far)</span>':'')+(LIVE?'<br><button class="btn btn-ghost btn-small" data-act="wedit" data-week="'+d.w+'">Edit</button>':'')+'</th>').join('')+'</tr></thead><tbody>';
   for(const r of R){ if(r[0]==='h'){ h+='<tr class="tk-h"><td colspan="'+(data.length+1)+'">'+esc(r[1])+'</td></tr>'; continue; }
@@ -4048,6 +4051,69 @@ function trackerPanel(x){
   h+='</tbody></table></div>';
   const lastBy=data.map(d=>d.n).filter(n=>n.updatedBy).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
   h+='<div class="note">Platform '+RL.toLowerCase()+' and ROAS are what Meta and Google report. Booked '+RL.toLowerCase()+' come from the booking system and are typed in per week'+(price?'; booked revenue counts each at '+fmtMoney(price,c):'')+'.'+(lastBy?' Last edit by '+esc(lastBy.updatedBy)+'.':'')+'</div></div>';
+  return h;
+}
+/* Weekly tracker visuals: KPI cards (last full week vs the week before, with the total across the
+   weeks shown) and four weekly charts drawn as inline SVG in the page's own colours. Meta is the
+   accent colour and Google amber, as on the platform split above. */
+function tkChart(title,sub,labels,series,o){
+  o=o||{}; const W=640,H=230,L=52,R=o.right?52:16,T=14,B=30,iw=W-L-R,ih=H-T-B,n=labels.length;
+  const fin=v=>v!==null&&isFinite(v);
+  const axisMax=ax=>{ let m=0; for(const s of series.filter(s=>(s.axis||'l')===ax)){ if(s.stack){ labels.forEach((_,i)=>{ const t=series.filter(z=>z.stack===s.stack).reduce((a,z)=>a+(fin(z.vals[i])?z.vals[i]:0),0); m=Math.max(m,t); }); } else s.vals.forEach(v=>{ if(fin(v)) m=Math.max(m,v); }); } if(o.ref&&ax==='l') m=Math.max(m,o.ref*1.15); return m||1; };
+  const mL=axisMax('l')*1.1, mR=o.right?axisMax('r')*1.1:1, bw=iw/n;
+  const X=i=>L+bw*i+bw/2, YL=v=>T+ih-(v/mL)*ih, YR=v=>T+ih-(v/mR)*ih;
+  let g='';
+  for(let k=0;k<=4;k++){ const v=mL*k/4, y=YL(v); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="tkc-grid"/><text x="'+(L-6)+'" y="'+(y+3.5).toFixed(1)+'" class="tkc-ax" text-anchor="end">'+o.fmtL(v)+'</text>';
+    if(o.right) g+='<text x="'+(W-R+6)+'" y="'+(y+3.5).toFixed(1)+'" class="tkc-ax">'+o.fmtR(mR*k/4)+'</text>'; }
+  labels.forEach((l,i)=>{ g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" class="tkc-ax" text-anchor="middle">'+esc(l)+'</text>'; });
+  if(o.ref){ const y=YL(o.ref); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="tkc-ref"/><text x="'+(W-R-4)+'" y="'+(y-5).toFixed(1)+'" class="tkc-ax" text-anchor="end">'+esc(o.refLabel||'')+'</text>'; }
+  // Bars first (stacked where they share a stack), lines on top.
+  const base=labels.map(()=>0), bars=series.filter(s=>s.type==='bar'), groups=[...new Set(bars.map(s=>s.stack||s.name))], gw=bw*0.62/groups.length;
+  for(const s of bars){ const gi=groups.indexOf(s.stack||s.name); s.vals.forEach((v,i)=>{ if(!fin(v)||!v) return; const y0=s.stack?base[i]:0; const y1=YL(y0+v), y2=YL(y0); if(s.stack) base[i]+=v;
+      const x=L+bw*i+bw*0.19+gi*gw; g+='<rect x="'+x.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+(gw-2).toFixed(1)+'" height="'+Math.max(0.5,y2-y1).toFixed(1)+'" rx="3" fill="'+s.color+'"'+(s.dim&&s.dim[i]?' opacity=".45"':'')+'><title>'+esc(labels[i]+' · '+s.name+': '+s.fmt(v))+'</title></rect>'; }); }
+  for(const s of series.filter(s=>s.type==='line')){ const Y=(s.axis==='r')?YR:YL; const pts=s.vals.map((v,i)=>fin(v)?[X(i),Y(v),v,i]:null);
+    let d='', pen=false; pts.forEach(p=>{ if(!p){ pen=false; return; } d+=(pen?' L':' M')+p[0].toFixed(1)+','+p[1].toFixed(1); pen=true; });
+    if(d) g+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"'+(s.dash?' stroke-dasharray="5 4"':'')+'/>';
+    pts.forEach(p=>{ if(p) g+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.4" fill="var(--panel)" stroke="'+s.color+'" stroke-width="2"><title>'+esc(labels[p[3]]+' · '+s.name+': '+s.fmt(p[2]))+'</title></circle>'; }); }
+  const leg='<div class="legend tkc-leg">'+series.map(s=>'<span><i style="background:'+s.color+(s.type==='line'?';height:3px;border-radius:2px':'')+'"></i>'+esc(s.name)+'</span>').join('')+(o.ref?'<span><i class="tkc-refkey"></i>'+esc(o.refLabel)+'</span>':'')+'</div>';
+  return '<div class="glass-panel tkc"><h2>'+esc(title)+(sub?' <span class="sub">'+esc(sub)+'</span>':'')+'</h2>'+leg+'<svg viewBox="0 0 '+W+' '+H+'" class="tkc-svg" role="img" aria-label="'+esc(title)+'">'+g+'</svg></div>';
+}
+function trackerVisuals(c,data,RL,price){
+  const cur=weekMonday(D.today), full=data.filter(d=>d.w!==cur), A=full[full.length-1], B=full[full.length-2];
+  if(!A) return '';
+  const sp=d=>d.meta.spend+d.google.spend, rs=d=>d.meta.res+d.google.res, rv=d=>d.meta.revenue+d.google.revenue, bk=d=>d.n.bookings!==undefined&&d.n.bookings!==''?+d.n.bookings:null;
+  const cpr=d=>rs(d)?sp(d)/rs(d):Infinity, roas=d=>sp(d)?rv(d)/sp(d):0, broas=d=>bk(d)!==null&&sp(d)&&price?bk(d)*price/sp(d):null;
+  const tot=f=>full.reduce((a,d)=>a+(f(d)||0),0), trend=f=>full.map(d=>{ const v=f(d); return isFinite(v)?v:0; });
+  const lbl=wkLabel(A.w), pl=B?'vs '+wkLabel(B.w):'';
+  const TS=tot(sp), TR=tot(rs), TV=tot(rv), bkW=full.filter(d=>bk(d)!==null), TB=bkW.reduce((a,d)=>a+bk(d),0), TBS=bkW.reduce((a,d)=>a+sp(d),0);
+  const t=kpiTarget(c), rt=v=>t&&v?(v>=t?'good':v>=t*0.8?'warn':'bad'):'';
+  let h='<div class="tk-kh"><b>Last full week · '+lbl+'</b><span class="faint">arrows compare with the week before · small line = total across the '+full.length+' full weeks shown</span></div><div class="kpi-grid six tk-kpis">'
+    +kpi(ICONS.spend,'Total ad spend',fmtMoney(sp(A),c),B?vs(sp(A),sp(B))+' '+pl:'','',['Total',fmtMoney(TS,c)],trend(sp),'money')
+    +kpi(ICONS.users,RL+' (platform)',fmtNum(rs(A)),B?vs(rs(A),rs(B))+' '+pl:'','',['Total',fmtNum(TR)],trend(rs))
+    +kpi(ICONS.target,'Cost per '+RL.replace(/s$/,'').toLowerCase(),isFinite(cpr(A))?fmtMoney(cpr(A),c):'--',B&&isFinite(cpr(B))?vs(cpr(A),cpr(B),true)+' '+pl:'','',['Overall',TR?fmtMoney(TS/TR,c):'--'],trend(cpr),'money')
+    +kpi(ICONS.trend,'ROAS (platform)',fmtX(roas(A)),B?vs(roas(A),roas(B))+' '+pl:'',rt(roas(A)),['Overall',TS?fmtX(TV/TS):'--'],trend(roas),'x')
+    +kpi(ICONS.bag,RL+' booked (actual)',bk(A)===null?'--':fmtNum(bk(A)),bk(A)===null?'not filled for this week yet':(B&&bk(B)!==null?vs(bk(A),bk(B))+' '+pl:''),'',['Total',bkW.length?fmtNum(TB)+' in '+bkW.length+' wk':'--'],bkW.length>1?trend(d=>bk(d)||0):null)
+    +kpi(ICONS.shield,'ROAS (booked)',broas(A)===null?'--':fmtX(broas(A)),price?'each booked at '+fmtMoney(price,c):'','' +(broas(A)===null?'':rt(broas(A))),['Overall',TBS&&price?fmtX(TB*price/TBS):'--'],bkW.length>1?trend(d=>broas(d)||0):null,'x')
+    +'</div>';
+  // Charts show completed weeks only: the week in progress would draw a false drop at the right edge.
+  data=full; const labels=data.map(d=>wkLabel(d.w).split(' – ')[0]), soFar=data.map(()=>false);
+  const M='var(--accent)', G='var(--amber)', N='var(--violet)', Gr='var(--green)';
+  const hasG=data.some(d=>d.google.spend>0), money=v=>fmtMoney(v,c), sh=v=>v>=1e6?(v/1e5).toFixed(0)+'L':v>=1e3?Math.round(v/1e3)+'k':String(Math.round(v));
+  h+='<div class="tk-charts">'
+    +tkChart('Spend and '+RL.toLowerCase()+' by week','completed weeks · bars: spend · line: '+RL.toLowerCase()+' (right axis)',labels,
+      [{type:'bar',name:'Meta spend',stack:'s',color:M,vals:data.map(d=>d.meta.spend),fmt:money,dim:soFar},...(hasG?[{type:'bar',name:'Google spend',stack:'s',color:G,vals:data.map(d=>d.google.spend),fmt:money,dim:soFar}]:[]),
+       {type:'line',name:RL+' (platform)',axis:'r',color:N,vals:data.map(rs),fmt:fmtNum},...(data.some(d=>bk(d)!==null)?[{type:'line',name:RL+' booked',axis:'r',color:Gr,dash:1,vals:data.map(bk),fmt:fmtNum}]:[])],
+      {fmtL:sh,right:1,fmtR:v=>String(Math.round(v))})
+    +tkChart('Cost per '+RL.replace(/s$/,'').toLowerCase()+' by week','lower is better',labels,
+      [{type:'line',name:'Meta',color:M,vals:data.map(d=>d.meta.res?d.meta.spend/d.meta.res:null),fmt:money},...(hasG?[{type:'line',name:'Google',color:G,vals:data.map(d=>d.google.res?d.google.spend/d.google.res:null),fmt:money}]:[]),
+       {type:'line',name:'Overall',color:N,dash:1,vals:data.map(d=>isFinite(cpr(d))?cpr(d):null),fmt:money}],{fmtL:sh})
+    +tkChart('ROAS by week','platform-reported vs sessions actually booked',labels,
+      [{type:'line',name:'ROAS (platform)',color:N,vals:data.map(d=>sp(d)?roas(d):null),fmt:fmtX},...(price?[{type:'line',name:'ROAS (booked)',color:Gr,vals:data.map(broas),fmt:fmtX}]:[])],
+      {fmtL:v=>v.toFixed(1)+'x',ref:t||0,refLabel:t?'target '+fmtX(t):''})
+    +tkChart('Meta click quality by week','bars: CTR % · line: CPC (right axis)',labels,
+      [{type:'bar',name:'CTR %',color:M,vals:data.map(d=>d.meta.impressions?d.meta.ctr:null),fmt:v=>v.toFixed(2)+'%',dim:soFar},{type:'line',name:'CPC',axis:'r',color:N,vals:data.map(d=>d.meta.clicks?d.meta.cpc:null),fmt:money}],
+      {fmtL:v=>v.toFixed(1)+'%',right:1,fmtR:v=>'₹'+Math.round(v)})
+    +'</div>';
   return h;
 }
 function weekForm(c,w,n,pages,RL){
