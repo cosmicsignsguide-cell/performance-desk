@@ -1953,7 +1953,7 @@ function window_(today,spec){ const end=addDays(today,-spec.offset); return {sta
 function rowsIn(rows,today,spec){ const w=window_(today,spec); return rows.filter(r=>r.date>=w.start&&r.date<=w.end); }
 function daysIn(days,today,spec){ const w=window_(today,spec); const o={spend:0,impressions:0,clicks:0,purchases:0,revenue:0,leads:0,installs:0,qualified:0,convos:0}; for(const d in days){ if(d>=w.start&&d<=w.end){ const t=days[d]; o.spend+=t[0]||0; o.impressions+=t[1]||0; o.clicks+=t[2]||0; o.purchases+=t[3]||0; o.revenue+=t[4]||0; o.leads+=t[5]||0; o.installs+=t[6]||0; o.qualified+=t[7]||0; o.convos+=t[8]||0; } } return o; }
 const ADS=['meta','google'];
-const SUMS=['spend','impressions','clicks','purchases','revenue','leads','lpv','atc','ic','orders','grossSales','netSales','totalSales','taxes','shSessions','shAtc','shReached','refunds','newCustomerOrders','units','checkoutsStarted','installs','sessions','srcMeta','srcGoogle','srcDirect','srcOther','srcUnknown','srcNone','ga4Atc','ga4Checkouts','ga4Purchases','gLpv','gAtc','gIc','gConvT','gValT'];
+const SUMS=['spend','impressions','clicks','linkClicks','purchases','revenue','leads','lpv','atc','ic','orders','grossSales','netSales','totalSales','taxes','shSessions','shAtc','shReached','refunds','newCustomerOrders','units','checkoutsStarted','installs','sessions','srcMeta','srcGoogle','srcDirect','srcOther','srcUnknown','srcNone','ga4Atc','ga4Checkouts','ga4Purchases','gLpv','gAtc','gIc','gConvT','gValT'];
 function agg(rows){ const o={}; SUMS.forEach(k=>o[k]=0); let hasShop=false,hasGa=false; rows.forEach(r=>{ SUMS.forEach(k=>{o[k]+=r[k]||0}); if(r.platform==='shopify') hasShop=true; if(r.platform==='ga4') hasGa=true; }); o.hasShop=hasShop; o.hasGa=hasGa; return derive(o); }
 function derive(o){
   o.ctr=o.impressions?o.clicks/o.impressions*100:0; o.cpm=o.impressions?o.spend/o.impressions*1000:0; o.cpc=o.clicks?o.spend/o.clicks:Infinity;
@@ -4023,7 +4023,8 @@ function trackerPanel(x){
   const plat=(k,name)=>[
     ['h',name],
     ['Spend',d=>money(d[k].spend)],['Impressions',d=>num(d[k].impressions)],['Clicks',d=>num(d[k].clicks)],
-    ['Avg CTR',d=>d[k].impressions?fmtPct(d[k].ctr):'--'],['Avg CPC',d=>d[k].clicks?fmtMoney(d[k].cpc,c):'--'],
+    k==='meta'?['Link CTR',d=>d.meta.impressions&&d.meta.linkClicks?(d.meta.linkClicks/d.meta.impressions*100).toFixed(2)+'%':'--']:['CTR',d=>d[k].impressions?(d[k].clicks/d[k].impressions*100).toFixed(2)+'%':'--'],
+    ['CPC (all clicks)',d=>d[k].clicks?fmtMoney(d[k].cpc,c):'--'],
     [RL+' (platform)',d=>num(d[k].res)],['Cost per '+RL.replace(/s$/,'').toLowerCase(),d=>isFinite(d[k].cpr)?fmtMoney(d[k].cpr,c):'--'],
     ['Campaigns running',d=>cnt(d[k].nc)],['Ad sets running',d=>cnt(d[k].ns)],['Ads running',d=>cnt(d[k].na)]];
   const spendT=d=>d.meta.spend+d.google.spend, resT=d=>d.meta.res+d.google.res, revT=d=>d.meta.revenue+d.google.revenue, bk=d=>d.n.bookings!==undefined&&d.n.bookings!==''?+d.n.bookings:null;
@@ -4037,9 +4038,7 @@ function trackerPanel(x){
     ['h','Google Analytics / Microsoft Clarity'],
     ['Sessions (GA4)',d=>txt(d.n.gaSessions)],['Avg engagement time per session',d=>txt(d.n.engagement)],['GA observations',d=>txt(d.n.gaObs)],
     ...pages.map(p=>['Clarity · '+p,d=>txt((d.n.clarity||{})[p])]),['Key drop-off points',d=>txt(d.n.dropoffs)],
-    ['h','Creatives made / topics'],['Videos and statics',d=>txt(d.n.creatives)],
-    ['h','Website'],...pages.map(p=>['Page load speed · '+p,d=>txt((d.n.speed||{})[p])]),['Issues flagged',d=>txt(d.n.issues)],['Fixes done this week',d=>txt(d.n.fixes)],
-    ['h','Minutes'],['Minutes of the meeting',d=>txt(d.n.minutes)]];
+    ['h','Website'],...pages.map(p=>['Page load speed · '+p,d=>txt((d.n.speed||{})[p])]),['Issues flagged',d=>txt(d.n.issues)],['Fixes done this week',d=>txt(d.n.fixes)]];
   const cur=weekMonday(today);
   let h='<div class="glass-panel"><h2>Weekly tracker <span class="sub">Monday to Sunday · ad rows from the synced Meta and Google data · the rest is filled per week with Edit</span></h2>';
   h+=trackerVisuals(c,data,RL,price);
@@ -4110,8 +4109,10 @@ function trackerVisuals(c,data,RL,price){
     +tkChart('ROAS by week','platform-reported vs sessions actually booked',labels,
       [{type:'line',name:'ROAS (platform)',color:N,vals:data.map(d=>sp(d)?roas(d):null),fmt:fmtX},...(price?[{type:'line',name:'ROAS (booked)',color:Gr,vals:data.map(broas),fmt:fmtX}]:[])],
       {fmtL:v=>v.toFixed(1)+'x',ref:t||0,refLabel:t?'target '+fmtX(t):''})
-    +tkChart('Meta click quality by week','bars: CTR % · line: CPC (right axis)',labels,
-      [{type:'bar',name:'CTR %',color:M,vals:data.map(d=>d.meta.impressions?d.meta.ctr:null),fmt:v=>v.toFixed(2)+'%',dim:soFar},{type:'line',name:'CPC',axis:'r',color:N,vals:data.map(d=>d.meta.clicks?d.meta.cpc:null),fmt:money}],
+    +tkChart('CTR and CPC by week','bars: Meta link CTR'+(hasG?' and Google CTR':'')+' · line: CPC on all clicks, Meta and Google together (right axis)',labels,
+      [{type:'bar',name:'Meta link CTR %',color:M,vals:data.map(d=>d.meta.impressions&&d.meta.linkClicks?d.meta.linkClicks/d.meta.impressions*100:null),fmt:v=>v.toFixed(2)+'%'},
+       ...(hasG?[{type:'bar',name:'Google CTR %',color:G,vals:data.map(d=>d.google.impressions?d.google.clicks/d.google.impressions*100:null),fmt:v=>v.toFixed(2)+'%'}]:[]),
+       {type:'line',name:'CPC (overall)',axis:'r',color:N,vals:data.map(d=>{ const cl=d.meta.clicks+d.google.clicks; return cl?(d.meta.spend+d.google.spend)/cl:null; }),fmt:money}],
       {fmtL:v=>v.toFixed(1)+'%',right:1,fmtR:v=>'₹'+Math.round(v)})
     +'</div>';
   return h;
@@ -4123,7 +4124,7 @@ function weekForm(c,w,n,pages,RL){
     +inp('bookings',RL+' booked (actual)',n.bookings,'whole number')+inp('gaSessions','Sessions (GA4)',n.gaSessions)+inp('engagement','Avg engagement time',n.engagement,'e.g. 34 sec')
     +pages.map(p=>inp('speed:'+p,'Page load speed · '+p,(n.speed||{})[p],'e.g. 4.2 s')).join('')
     +'</div>'+ta('gaObs','GA observations',n.gaObs)+pages.map(p=>ta('clarity:'+p,'Clarity · '+p,(n.clarity||{})[p])).join('')
-    +ta('dropoffs','Key drop-off points',n.dropoffs)+ta('creatives','Videos and statics made / topics',n.creatives)+ta('issues','Issues flagged',n.issues)+ta('fixes','Fixes done this week',n.fixes)+ta('minutes','Minutes of the meeting',n.minutes,6)
+    +ta('dropoffs','Key drop-off points',n.dropoffs)+ta('issues','Issues flagged',n.issues)+ta('fixes','Fixes done this week',n.fixes)
     +'<div class="tk-act"><button class="btn btn-primary btn-small" type="submit">Save week</button> <button class="btn btn-ghost btn-small" type="button" data-act="wcancel">Cancel</button></div></form>';
 }
 async function saveWeekNote(form){

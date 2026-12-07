@@ -55,7 +55,7 @@ const IC = ['omni_initiated_checkout', 'initiate_checkout', 'offsite_conversion.
 const V3S = ['video_view'];
 
 const INSIGHT_FIELDS = 'spend,impressions,clicks,frequency,reach,actions,action_values,conversions,video_play_actions,video_thruplay_watched_actions';
-const DAILY_FIELDS = 'spend,impressions,clicks,actions,action_values,conversions';
+const DAILY_FIELDS = 'spend,impressions,clicks,inline_link_clicks,actions,action_values,conversions';
 // Qualified lead = the CRM stage event sent back through the Conversion API (Berkowits: Prospect).
 // Meta reports it under actions, conversions or both; the larger one is taken so it is never counted twice.
 const QL_KEY = 'offsite_conversion.fb_pixel_custom.PROSPECT';
@@ -215,6 +215,7 @@ function insightsUrl(accountId, params) {
 function rowFromInsight(clientId, r, platform = 'meta') {
   const row = emptyDaily(clientId, r.date_start, platform);
   row.spend = num(r.spend); row.impressions = num(r.impressions); row.clicks = num(r.clicks);
+  row.linkClicks = num(r.inline_link_clicks);   // link clicks: Ads Manager's link CTR is these over impressions
   row.purchases = act(r.actions, PURCHASE_()); row.revenue = act(r.action_values, PURCHASE_());
   row.leads = leadsOf(r.actions);
   row.installs = act(r.actions, INSTALL);
