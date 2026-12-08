@@ -14,12 +14,31 @@ import { addDays, todayStr, log } from './util.js';
 const DAYS = 7;
 const close = (a, b, tolAbs, tolPct) => Math.abs(a - b) <= Math.max(tolAbs, Math.abs(b) * tolPct);
 
+// The last day that has ended in the client's own timezone. Accounts on US time are still in
+// "yesterday" (IST) until about 13:30 IST, so comparing that day mid-run flags spend that simply
+// hasn't happened yet. The timezone is the client's tz setting, else the Meta account's as stored
+// with the campaign tree; with neither, the IST yesterday stands.
+const tzCache = new Map();
+async function doneUntil(store, c, untilAll) {
+  if (!tzCache.has(c.id)) {
+    let tz = c.tz || '';
+    if (!tz) { try { tz = ((await store.get('entities', c.id)) || {}).account?.timezone || ''; } catch { tz = ''; } }
+    tzCache.set(c.id, tz);
+  }
+  const tz = tzCache.get(c.id);
+  if (!tz) return untilAll;
+  let local; try { local = new Date().toLocaleDateString('en-CA', { timeZone: tz }); } catch { return untilAll; }
+  const y = addDays(local, -1);
+  return y < untilAll ? y : untilAll;
+}
+
 export async function verifyShopify(store, clients, { only = '' } = {}) {
-  const today = todayStr(), since = addDays(today, -DAYS), until = addDays(today, -1);
+  const today = todayStr(), since = addDays(today, -DAYS), untilAll = addDays(today, -1);
   const out = { checked: 0, clean: 0, mismatched: 0, skipped: 0, problems: [] };
   for (const c of clients) {
     if (only && c.id !== only) continue;
     if (c.sample || !c.accounts?.shopify?.shop || !shopifyTokenFor(c)) { out.skipped++; continue; }
+    const until = await doneUntil(store, c, untilAll);
     try {
       const truth = await salesByDay(c, since, until);
       if (!truth) { out.skipped++; log(`verify ${c.id}: Shopify reports unavailable for this token, not checked`); continue; }
@@ -51,11 +70,12 @@ export async function verifyShopify(store, clients, { only = '' } = {}) {
 const pick = (v, types) => { if (!Array.isArray(v)) return 0; for (const t of types) { const h = v.find((x) => x.action_type === t); if (h) return parseFloat(h.value) || 0; } return 0; };
 export async function verifyMeta(store, clients, { only = '', days = DAYS } = {}) {
   const { config } = await import('./config.js');
-  const today = todayStr(), since = addDays(today, -days), until = addDays(today, -1);
+  const today = todayStr(), since = addDays(today, -days), untilAll = addDays(today, -1);
   const out = { checked: 0, clean: 0, mismatched: 0, skipped: 0, problems: [], notes: [] };
   for (const c of clients) {
     if (only && c.id !== only) continue;
     if (c.sample || !c.accounts?.meta || !config.meta.token) { out.skipped++; continue; }
+    const until = await doneUntil(store, c, untilAll);
     try {
       const q = new URLSearchParams({ access_token: config.meta.token, level: 'account', time_increment: '1', fields: 'spend,impressions,clicks,actions,action_values', time_range: JSON.stringify({ since, until }), limit: '100' });
       // Several ad accounts on one client are summed per day, the same way the sync stores them.
@@ -130,11 +150,12 @@ export async function verifyMeta(store, clients, { only = '', days = DAYS } = {}
 // apart from spend.
 export async function verifyGoogle(store, clients, { only = '', days = DAYS } = {}) {
   const google = await import('./fetchers/google.js');
-  const today = todayStr(), since = addDays(today, -days), until = addDays(today, -1);
+  const today = todayStr(), since = addDays(today, -days), untilAll = addDays(today, -1);
   const out = { checked: 0, clean: 0, mismatched: 0, skipped: 0, problems: [], notes: [] };
   for (const c of clients) {
     if (only && c.id !== only) continue;
     if (c.sample || !c.accounts?.google) { out.skipped++; continue; }
+    const until = await doneUntil(store, c, untilAll);
     try {
       const live = await google.fetchDaily(c, since, until);
       const truth = Object.fromEntries(live.map((r) => [r.date, r]));
