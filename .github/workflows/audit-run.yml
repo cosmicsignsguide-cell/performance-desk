@@ -14,6 +14,7 @@ jobs:
         run: |
           H="Authorization: Bearer $DESK_SYNC_KEY"
           curl -sS --max-time 90 "$API/health" || true; echo
+          sleep 300
           for m in verify verifymeta verifygoogle; do
             echo "=== $m ==="
             curl -sS --max-time 1200 -X POST -H "$H" "$API/sync?mode=$m&days=7" | head -c 30000; echo
