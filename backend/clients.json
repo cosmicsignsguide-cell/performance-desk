@@ -277,8 +277,9 @@
       "productPath": "",
       "expectText": ""
     },
-    "active": true,
-    "contact": ""
+    "active": false,
+    "contact": "",
+    "archived": "2026-12-08: removed from Garuda on request; no syncs, page hidden"
   },
   {
     "id": "earthgarden",
@@ -1421,8 +1422,9 @@
       "productPath": "",
       "expectText": ""
     },
-    "active": true,
-    "contact": ""
+    "active": false,
+    "contact": "",
+    "archived": "2026-12-08: removed from Garuda on request; no syncs, page hidden"
   },
   {
     "id": "hnl-india",
