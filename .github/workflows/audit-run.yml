@@ -5,17 +5,12 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
-      - name: reconcile stored figures vs Shopify, Meta, Google (last 7 days)
-        env:
-          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
-          API: https://desk-api-si2w.onrender.com
+      - name: find each brand's myshopify address from its public storefront
         run: |
-          H="Authorization: Bearer $DESK_SYNC_KEY"
-          curl -sS --max-time 90 "$API/health" || true; echo
-          sleep 300
-          for m in verify verifymeta verifygoogle; do
-            echo "=== $m ==="
-            curl -sS --max-time 1200 -X POST -H "$H" "$API/sync?mode=$m&days=7" | head -c 30000; echo
+          for s in earthgarden.in hideandleather.com hideandleather.in honestenergyplus.com septfragrances.com kbeautyuae.com kbeauty.ae kbeautyuae.ae; do
+            echo "== $s"
+            curl -sL --max-time 25 -A "Mozilla/5.0" "https://$s/" | grep -oE '[a-z0-9-]+\.myshopify\.com' | sort | uniq -c | sort -rn | head -3
+            curl -sIL --max-time 25 -A "Mozilla/5.0" "https://$s/admin" | grep -iE '^location' | head -3
           done
