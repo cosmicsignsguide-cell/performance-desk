@@ -1319,6 +1319,7 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14px}
 @media print{.cd,.cd-bd{display:none!important}}
 .tk-wrap{overflow-x:auto}.dtable.tk th,.dtable.tk td{white-space:nowrap;vertical-align:top}.dtable.tk .tk-m{position:sticky;left:0;background:var(--panel,var(--bg));z-index:1;min-width:210px;white-space:normal}.tk-h td{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);padding-top:14px}.tk-txt{white-space:normal;min-width:180px;max-width:320px;text-align:left;font-size:12.5px;line-height:1.45}.tk-form{border:1px solid var(--accent-line);border-radius:12px;padding:14px;margin:0 0 14px}.tk-form-h{display:flex;gap:12px;align-items:baseline;margin-bottom:10px}.tk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.tk-f{display:flex;flex-direction:column;gap:4px;font-size:12px;margin-top:8px}.tk-f input,.tk-f textarea{font:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid var(--accent-line);background:transparent;color:inherit;resize:vertical}.tk-act{margin-top:12px}
 .tk-kh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:4px 0 12px}.tk-kpis{margin-bottom:18px}.tk-charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px}.tkc{margin:0}.tkc-svg{width:100%;height:auto;display:block}.tkc-grid{stroke:var(--border);stroke-width:1}.tkc-ax{font-size:11px;fill:var(--faint,#888)}.tkc-ref{stroke:var(--green);stroke-width:1.4;stroke-dasharray:4 4}.tkc-leg{margin:2px 0 6px;flex-wrap:wrap}.tkc-leg i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}.tkc-refkey{border-top:2px dashed var(--green);height:0!important;background:none!important}.tk-th{font-size:15px;margin:6px 0 10px}@media(max-width:1100px){.tk-charts{grid-template-columns:1fr}.tk-kpis{grid-template-columns:repeat(2,1fr)!important}}
+.crange{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:13px;color:var(--dim)}.crange input{font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:inherit}
 </style>
 </head>
 <body>
@@ -1947,6 +1948,11 @@ function rangeSpec(range,today){ const dom=parseInt(today.slice(8),10);
     case 'MTD': return {days:dom,offset:0,prev:{days:dom,offset:dom},label:'month to date',prevLabel:'same days last month'};
     case 'LM': { const lmEnd=addDays(today,-dom), lmDays=parseInt(lmEnd.slice(8),10), pEnd=addDays(lmEnd,-lmDays), pDays=parseInt(pEnd.slice(8),10);
       return {days:lmDays,offset:dom,prev:{days:pDays,offset:dom+lmDays},label:'last month ('+MONTHS_FULL[+lmEnd.slice(5,7)-1]+')',prevLabel:MONTHS_FULL[+pEnd.slice(5,7)-1]}; }
+    case 'custom': { // internal dashboard only: state.cFrom..state.cTo, clamped to today
+      let f=state.cFrom||addDays(today,-6), t=state.cTo||today; if(t>today) t=today; if(f>t) f=t;
+      const days=Math.round((Date.parse(t)-Date.parse(f))/864e5)+1, off=Math.round((Date.parse(today)-Date.parse(t))/864e5);
+      const fm=d=>+d.slice(8)+' '+MONTHS_FULL[+d.slice(5,7)-1].slice(0,3);
+      return {days,offset:off,prev:{days,offset:off+days},label:(f===t?fm(f):fm(f)+' to '+fm(t)),prevLabel:'the '+days+' day'+(days>1?'s':'')+' before'}; }
     default: return {days:7,offset:1,prev:{days:7,offset:8},label:'last 7 days',prevLabel:'prior 7 days'};
   } }
 function window_(today,spec){ const end=addDays(today,-spec.offset); return {start:addDays(end,-(spec.days-1)),end}; }
@@ -2329,7 +2335,7 @@ function topRail(){
   const name=LIVE?(fb.auth.currentUser?.displayName||email.split('@')[0]):'Demo viewer';
   return '<header class="rail">'
     +'<button class="rail-brand" data-act="nav" data-client="" title="Command Center"><span class="rail-mark disp"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:25px;height:25px"><path fill="#fff" d="M2.6 21.4l2.2-8.2.4-4.6C7 4.6 12 3.2 15.2 5.4c.8.6 1.1 1.4 1.2 2.2 2.2.2 4.6 1.4 5.6 3.6.2 1.4-.6 2.6-1.6 3-.4-1-1.4-1.6-2.8-1.8l-1.4 1.8c-.4 1.2-.4 2.4 0 3.6l1.3 3.7-5.5-2.5-4 3-.8-3.5z"/><path fill="var(--accent)" d="M11.6 7.6l3.9.5-.6 1.6-3.1-.3z"/></svg></span><span class="rail-name">GARUDA<u>PER4MANCE GURU</u></span></button>'
-    +'<div class="rail-mid">'+rangeBar()+'</div>'
+    +'<div class="rail-mid">'+rangeBar(true)+'</div>'
     +'<button class="rail-search" data-act="cmdk"><span>'+ICONS.search+'Jump to client</span><kbd>Ctrl K</kbd></button>'
     +'<button class="btn btn-ghost btn-small" data-act="targets" title="Fill each client\'s monthly targets">Monthly targets</button>'
     +'<button class="btn btn-ghost btn-small" data-act="alllinks" title="Secret report link for each client">Client dashboards</button>'
@@ -2361,7 +2367,15 @@ function sidebar(){
   return h;
 }
 
-function rangeBar(){ const ranges=[['today','Today'],['yesterday','Yesterday'],['7d','7d'],['14d','14d'],['30d','30d'],['MTD','MTD'],['LM','Last month']]; return '<div class="seg" role="group" aria-label="Date range">'+ranges.map(r=>'<button data-act="range" data-range="'+r[0]+'" class="'+(state.range===r[0]?'on':'')+'">'+r[1]+'</button>').join('')+'</div>'; }
+function rangeBar(rail){ const ranges=[['today','Today'],['yesterday','Yesterday'],['7d','7d'],['14d','14d'],['30d','30d'],['MTD','MTD'],['LM','Last month']].concat(SHARE?[]:[['custom','Custom']]);
+  let h='<div class="seg" role="group" aria-label="Date range">'+ranges.map(r=>'<button data-act="range" data-range="'+r[0]+'" class="'+(state.range===r[0]?'on':'')+'">'+r[1]+'</button>').join('')+'</div>';
+  // Custom dates: the team's dashboard only, never the client's shared link. Synced history goes back about 60 days.
+  if(!rail) h+=customDates();
+  return h; }
+function customDates(){ let h='';
+  if(!SHARE&&state.range==='custom'&&D){ const t=D.today, min=addDays(t,-90);
+    h+='<span class="crange"><input type="date" id="cFrom" min="'+min+'" max="'+t+'" value="'+(state.cFrom||addDays(t,-6))+'"> to <input type="date" id="cTo" min="'+min+'" max="'+t+'" value="'+(state.cTo||t)+'"><button class="btn btn-primary btn-small" data-act="crange">Apply</button></span>'; }
+  return h; }
 // A KPI card carries colour only when it means something: green, amber or red for a metric measured
 // against its target. Everything else stays neutral, so a glance at the row picks out what is off
 // instead of six decorative accents competing. `second` is the card's supporting metric, given its
@@ -3010,7 +3024,7 @@ function overviewView(){
   const atRisk=needy.reduce((n,x)=>n+x.cur.spend,0);
   const bookTone=critCount?'bad':(acts.length||off?'warn':'good');
   const nm=t=>'<span class="nm">'+esc(String(t).replace(' (sample)',''))+'</span>';
-  let h='';
+  let h=state.range==='custom'?'<div class="toolbar" style="margin-bottom:14px">'+customDates()+'</div>':'';
 
   // ---- The briefing ----------------------------------------------------------------------------
   // Sentences before figures. An AM opening this at 9am should know what to do before reading a
@@ -3173,7 +3187,7 @@ function clientView(x){
     } }
   }
   // "Where the money went" (platformSplit) taken off every client page on request, Dec 2026.
-  h+='<div class="two">'+intradayPanel(x)+pacePanel(x)+'</div>';
+  h+='<div class="two">'+monthPanel(x)+pacePanel(x)+'</div>';
   h+='<div class="section"><div class="glass-panel"><h2>Spend and '+kpiLabel(c)+' by day</h2><div class="legend"><span><i class="bar"></i>Spend</span><span><i class="line"></i>'+kpiLabel(c)+'</span><span><i class="tgt"></i>Target</span></div>'+trendChart(x)+'</div></div>';
   // The old first-visit panel ("Where the orders came from") was removed on request; the
   // Order sources (UTM) tab is the answer to that question now.
@@ -3402,6 +3416,33 @@ function pacePanel(x){ const base=pacePanelBase(x), t=x.c.monthTargets; const c=
 }
 function pacePanelBase(x){ const c=x.c; const dom=parseInt(D.today.slice(8),10), dim=new Date(parseInt(D.today.slice(0,4)),parseInt(D.today.slice(5,7)),0).getDate(); const tone=x.paceRatio>1.15?'bad':(x.paceRatio<0.85?'warn':'');
   return '<div class="glass-panel"><h2>Pacing, month to date</h2>'+(c.budget?'<div class="pacelist"><span class="k">Budget</span><span class="v">'+fmtMoney(c.budget,c)+'</span><span class="k">Spent so far</span><span class="v">'+fmtMoney(x.mtd.spend,c)+'</span><span class="k">Daily budget</span><span class="v">'+fmtMoney(x.dailyPlan,c)+'</span><span class="k">Yesterday spent</span><span class="v">'+fmtMoney(x.yest.spend,c)+(dayPace(x)?' <span class="rpace-day '+dayPace(x).t+'">'+dayPace(x).txt+'</span>':'')+'</span><span class="k">Needed per day from today</span><span class="v">'+fmtMoney(x.needPerDay,c)+'</span><span class="k">Should be at by today</span><span class="v">'+fmtMoney(x.expected,c)+'</span><span class="k">Projected month end</span><span class="v">'+fmtMoney(x.projected,c)+'</span></div><div class="pace big"><div class="pace-track"><div class="pace-fill '+tone+'" style="width:'+Math.min(100,x.mtd.spend/c.budget*100).toFixed(1)+'%"></div><div class="pace-mark" style="left:'+(dom/dim*100).toFixed(1)+'%"></div></div><span class="pace-num">'+Math.round(x.paceRatio*100)+'%</span></div><div class="note">'+(x.paceRatio>1.15?'Running hot. Either the client approved extra budget or daily caps drifted. Confirm before the invoice does.':(x.paceRatio<0.85?'Running cold. Unspent budget reads as lost opportunity to the client. Scale winners or say why you are holding.':'On track. Day '+dom+' of '+dim+'.'))+'</div>':'<div class="note">No monthly budget set. Add it in clients.json to get pacing.</div>')+'</div>'; }
+/* Month so far: replaces "Today so far". Always this month (1st to today, in the client's own day)
+   against the same days of last month, whatever range is picked above, with last month's full total
+   for scale. The chart is cumulative spend by day of month, this month solid, last month dashed. */
+function monthPanel(x){
+  const c=x.c, isE=c.type==='ecom', app=isApp(c), T=D.today, dom=+T.slice(8);
+  const m0=T.slice(0,8)+'01', lmEnd=addDays(m0,-1), lm0=lmEnd.slice(0,8)+'01', lmDays=+lmEnd.slice(8), lmCut=addDays(lm0,Math.min(dom,lmDays)-1);
+  const inR=(a,b)=>x.rows.filter(r=>r.date>=a&&r.date<=b), cur=agg(inR(m0,T)), prev=agg(inR(lm0,lmCut)), full=agg(inR(lm0,lmEnd));
+  const shop=cur.hasShop||prev.hasShop, res=m=>isE?(shop?m.orders:m.purchases):app?m.installs:m.leads;
+  const kpi=m=>isE?(m.spend?(shop?m.netSales:m.revenue)/m.spend:0):(res(m)?m.spend/res(m):Infinity);
+  const resL=isE?(shop?'Orders':'Purchases'):app?'Installs':LW(c), kL=isE?(shop?'MER':'ROAS'):kpiLabel(c), lmName=MONTHS_FULL[+lmEnd.slice(5,7)-1];
+  let h='<div class="glass-panel"><h2>Month so far <span class="sub">1 to '+dom+' '+MONTHS_FULL[+T.slice(5,7)-1]+' · vs 1 to '+Math.min(dom,lmDays)+' '+lmName+' · not affected by the range above</span></h2><div class="intra">'
+    +'<div><div class="k">Spend</div><div class="v disp">'+fmtMoney(cur.spend,c)+'</div><div class="s">'+vs(cur.spend,prev.spend)+' vs '+fmtMoney(prev.spend,c)+'</div></div>'
+    +'<div><div class="k">'+resL+'</div><div class="v disp">'+fmtNum(res(cur))+'</div><div class="s">'+vs(res(cur),res(prev))+' vs '+fmtNum(res(prev))+'</div></div>'
+    +'<div><div class="k">'+kL+'</div><div class="v disp">'+kpiFmt(c,kpi(cur))+'</div><div class="s">'+lmName+' same days '+kpiFmt(c,kpi(prev))+'</div></div>'
+    +(isE&&shop?'<div><div class="k">Net sales</div><div class="v disp">'+fmtMoney(cur.netSales,c)+'</div><div class="s">'+vs(cur.netSales,prev.netSales)+' vs '+fmtMoney(prev.netSales,c)+'</div></div>':'')
+    +'<div><div class="k">'+esc(lmName)+', full month</div><div class="v disp">'+fmtMoney(full.spend,c)+'</div><div class="s">'+fmtNum(res(full))+' '+resL.toLowerCase()+' · '+kL+' '+kpiFmt(c,kpi(full))+'</div></div></div>';
+  // cumulative spend by day of month
+  const cum=(start,n)=>{ let s=0; const out=[]; for(let i=0;i<n;i++){ const d=addDays(start,i); s+=agg(x.rows.filter(r=>r.date===d)).spend; out.push(s); } return out; };
+  const a=cum(m0,dom), b=cum(lm0,lmDays), N=Math.max(lmDays,31);
+  const W=760,H=150,pl=54,pr=12,pt=10,pb=22,ih=H-pt-pb,iw=(W-pl-pr)/(N-1); const maxV=Math.max(a[a.length-1]||0,b[b.length-1]||0,1)*1.05;
+  const y=v=>pt+ih-(v/maxV)*ih, xx=i=>pl+i*iw, pts=arr=>arr.map((v,i)=>xx(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  h+='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cumulative spend this month vs last month">';
+  for(let i=0;i<=1;i++){ const yy=pt+ih*i; h+='<line class="axis" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'"/><text x="'+(pl-6)+'" y="'+(yy+4)+'" text-anchor="end">'+fmtMoney(maxV*(1-i),c)+'</text>'; }
+  if(b.length>1) h+='<polyline class="lastwk" points="'+pts(b)+'"/>'; if(a.length>1) h+='<polyline class="now" points="'+pts(a)+'"/>';
+  [1,8,15,22,29].forEach(d=>{ h+='<text x="'+xx(d-1).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+d+'</text>'; });
+  return h+'</svg><div class="legend"><span><i class="now"></i>This month, spend so far</span><span><i class="tgt"></i>'+esc(lmName)+'</span></div></div>';
+}
 function intradayPanel(x){
   const c=x.c, isE=c.type==='ecom', t=x.intraToday, w=x.intraWeek; const hours=t?Object.keys(t.hours).sort():[];
   if(!hours.length) return '<div class="glass-panel"><h2>Today so far</h2><div class="note" style="margin-top:0">Fills in after the first hourly sync of the day. Spend '+fmtMoney(x.todayA.spend,c)+', '+(isE?fmtNum(x.todayA.salesCount)+' '+(x.todayA.hasShop?'orders':'purchases'):isApp(c)?fmtNum(x.todayA.installs)+' installs':fmtNum(x.todayA.leads)+' leads')+' so far.</div></div>';
@@ -4241,7 +4282,8 @@ document.addEventListener('click',e=>{
   // this, which also swallowed its own Close button.
   if((act==='closemodal'||act==='crclose')&&(el.classList.contains('modal')||el.classList.contains('crmodal'))&&e.target!==el) return;
   if(act==='nav'){ e.preventDefault(); go(el.dataset.client||null); }
-  else if(act==='range'){ state.range=el.dataset.range; render(); }
+  else if(act==='range'){ if(el.dataset.range==='custom'&&D&&!state.cFrom){ state.cFrom=addDays(D.today,-6); state.cTo=D.today; } state.range=el.dataset.range; render(); }
+  else if(act==='crange'){ const f=(document.getElementById('cFrom')||{}).value, t=(document.getElementById('cTo')||{}).value; if(!f||!t){ toast('Pick both dates'); return; } state.cFrom=f<=t?f:t; state.cTo=f<=t?t:f; state.range='custom'; render(); }
   else if(act==='wall'){ if(window.__wallOpen) window.__wallOpen(); }
   else if(act==='plrange'){ state.plRange=el.dataset.r; render(); }
   else if(act==='plmode'){ state.plMode=el.dataset.m; render(); }
