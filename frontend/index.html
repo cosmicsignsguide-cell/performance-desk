@@ -3172,7 +3172,7 @@ function clientView(x){
         +'</div></div>';
     } }
   }
-  h+=platformSplit(x);
+  // "Where the money went" (platformSplit) taken off every client page on request, Dec 2026.
   h+='<div class="two">'+intradayPanel(x)+pacePanel(x)+'</div>';
   h+='<div class="section"><div class="glass-panel"><h2>Spend and '+kpiLabel(c)+' by day</h2><div class="legend"><span><i class="bar"></i>Spend</span><span><i class="line"></i>'+kpiLabel(c)+'</span><span><i class="tgt"></i>Target</span></div>'+trendChart(x)+'</div></div>';
   // The old first-visit panel ("Where the orders came from") was removed on request; the
