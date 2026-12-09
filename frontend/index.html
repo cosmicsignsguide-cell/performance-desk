@@ -3307,6 +3307,8 @@ function metaCacCards(x,C,P,card,d,m14,isM,share){
   return [
     card('kc-meta',['meta'],ICONS.spend,'Meta spend',fmtMoney(C.m.spend,c),C.m.spend?d(C.m.spend,P.m.spend):'no spend in this period','',['Share',share(C.m.spend,C.a.spend)],m14(isM,m=>m.spend),'money'),
     card('kc-meta',['meta','shop'],ICONS.target,'Meta sales (Shopify UTM)',u?fmtMoney(u.v,c):'--',u?(u.v||(up&&up.v)?d(u.v,up&&up.v):'no Meta UTM orders'):wait,'',['Orders · UTM ROAS',u?fmtNum(u.n)+' · '+(C.m.spend?fmtX(u.v/C.m.spend):'--'):'--'],S?day14(w=>{const z=utm(w);return z&&z.v;}):[],'money'),
+    // Meta ROAS as the account's own PG_ROAS column: the custom conversion's value over spend.
+    (()=>{ const r=o=>o.spend&&o.revenue?o.revenue/o.spend:0, t=kpiTarget(c), v=r(C.m); return card('kc-meta',['meta'],ICONS.trend,'Meta ROAS ('+esc(ev)+')',C.m.spend?fmtX(v):'--',C.m.spend?d(v,r(P.m)):'needs spend',t&&v?(v>=t?'good':v>=t*0.8?'warn':'bad'):'',['Value · target',(C.m.revenue?fmtMoney(C.m.revenue,c):'--')+(t?' · '+fmtX(t):'')],m14(isM,m=>m.spend?(m.revenue||0)/m.spend:0),'x'); })(),
     card('kc-meta',['meta'],ICONS.trend,'Meta CAC',cac(C.m)!=null?fmtMoney(cac(C.m),c):'--',cac(C.m)!=null?d(cac(C.m),cac(P.m),true):(C.m.spend?'no '+esc(ev)+' yet':'needs spend'),'',['Spend per '+esc(ev),C.m.purchases?fmtNum(C.m.purchases)+' '+esc(ev):'--'],m14(isM,m=>m.purchases?m.spend/m.purchases:0),'money'),
     card('kc-meta',['meta'],ICONS.bag,'Meta purchases ('+esc(ev)+')',fmtNum(C.m.purchases),C.m.purchases||P.m.purchases?d(C.m.purchases,P.m.purchases):'none reported','',['Shopify UTM orders',u?fmtNum(u.n):'--'],m14(isM,m=>m.purchases),'num'),
   ];
