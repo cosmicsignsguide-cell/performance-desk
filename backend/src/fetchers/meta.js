@@ -594,8 +594,10 @@ const convCache = new Map();
 async function purchaseTypes(client, id) {
   // Given as action types outright (Berkowits Product Ad: its custom events carry the sale value,
   // which is what the account's own PG_ROAS column divides by spend).
-  if (Array.isArray(client.metaPurchaseTypes) && client.metaPurchaseTypes.length) return client.metaPurchaseTypes;
-  if (!client.metaPurchase && !client.metaPurchaseId) return STD_PURCHASE;
+  // metaPurchase (a custom conversion's name) wins when it resolves; metaPurchaseTypes is then
+  // only the fallback, so a renamed or missing conversion never drops sales to zero.
+  const fallback = Array.isArray(client.metaPurchaseTypes) && client.metaPurchaseTypes.length ? client.metaPurchaseTypes : STD_PURCHASE;
+  if (!client.metaPurchase && !client.metaPurchaseId) return fallback;
   const key = `${id}|${String(client.metaPurchase).toLowerCase()}|${client.metaPurchaseId || ''}`;
   if (!convCache.has(key) && client.metaPurchaseId) {
     // Given by id: use it, and log what Meta calls it so the mapping can be checked.
@@ -611,11 +613,14 @@ async function purchaseTypes(client, id) {
       const q = new URLSearchParams({ access_token: config.meta.token, fields: 'id,name,custom_event_type,is_archived', limit: '200' });
       const list = await paged(`${BASE()}/act_${id}/customconversions?${q}`);
       const want = client.metaPurchase.toLowerCase();
-      const hit = list.filter((c) => String(c.name || '').toLowerCase() === want && !c.is_archived);
+      let hit = list.filter((c) => String(c.name || '').toLowerCase() === want && !c.is_archived);
+      // Ads Manager cuts long names short ("ConfmPag..."), so a unique name that starts with the
+      // given text is accepted too. Two or more such names are ambiguous: none is used.
+      if (!hit.length) { const pre = list.filter((c) => String(c.name || '').toLowerCase().startsWith(want) && !c.is_archived); if (pre.length === 1) hit = pre; else if (pre.length > 1) log(`meta ${client.id}: "${client.metaPurchase}" matches ${pre.length} custom conversions (${pre.map((c) => c.name).join(', ').slice(0, 200)}), using the fallback`); }
       if (hit.length) types = hit.map((c) => `offsite_conversion.custom.${c.id}`);
       log(`meta ${client.id}: purchases counted from custom conversion "${client.metaPurchase}"${types ? ` (${types.join(', ')})` : ' NOT FOUND on act_' + id + ' (it has: ' + list.map((c) => `${c.name} ${c.id}`).join(', ').slice(0, 300) + '), falling back to standard purchases'}`);
-    } catch (e) { log(`meta ${client.id}: could not list custom conversions (${String(e.message || e).slice(0, 120)}), using standard purchases`); }
-    if (types) convCache.set(key, types); else return STD_PURCHASE;
+    } catch (e) { log(`meta ${client.id}: could not list custom conversions (${String(e.message || e).slice(0, 120)}), using the fallback`); }
+    if (types) convCache.set(key, types); else return fallback;
   }
   return convCache.get(key);
 }
@@ -675,3 +680,6 @@ function mergeEntityParts(parts) {
   return { ...parts[0], campaigns: cat('campaigns'), adsets: cat('adsets'), ads: cat('ads'), issues: cat('issues'), account: { ...worst, name: parts.map((p) => p.account?.name).filter(Boolean).join(' + '), amountSpent: parts.reduce((t, p) => t + (p.account?.amountSpent || 0), 0), accounts: parts.map((p) => p.account) } };
 }
 export async function testToken(client) { const r = await each(client, (c) => testTokenOne(c)); return r[0]; }
+
+// Which action types a client's Meta purchases resolve to on each of its accounts (for checks).
+export async function purchaseTypesFor(client) { const out = {}; for (const id of metaIds(client)) out[id] = await purchaseTypes(client, id); return out; }

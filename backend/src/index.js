@@ -558,6 +558,8 @@ async function main() {
             log(`access tz ${cl.id}: meta ${e?.account?.timezone || '?'}${cl.tz ? ' (set ' + cl.tz + ')' : ''}`);
           }
         }
+        // q = "convs:<client>": which Meta action types that client's purchases resolve to.
+        if (q.startsWith('convs:')) { const cl = (await loadClients()).find((x) => x.id === q.slice(6)); if (cl) out.convs = await meta.purchaseTypesFor(cl); }
         if (q === 'adsets') {
           for (const cl of (await loadClients()).filter((x) => x.active !== false)) {
             const e = await store.get('entities', cl.id).catch(() => null); if (!e) continue;

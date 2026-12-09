@@ -1879,7 +1879,8 @@
       "id": "berkowits-services",
       "label": "Services + Grow page"
     },
-    "campaignDays": 60
+    "campaignDays": 60,
+    "metaPurchase": "ConfmPag"
   },
   {
     "id": "berkowits-services",
