@@ -5,12 +5,14 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
-      - name: find each brand's myshopify address from its public storefront
+      - name: Berkowits - confirm ConfmPageView is used, then re-pull 60 days
+        env:
+          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
+          API: https://desk-api-si2w.onrender.com
         run: |
-          for s in earthgarden.in hideandleather.com hideandleather.in honestenergyplus.com septfragrances.com kbeautyuae.com kbeauty.ae kbeautyuae.ae; do
-            echo "== $s"
-            curl -sL --max-time 25 -A "Mozilla/5.0" "https://$s/" | grep -oE '[a-z0-9-]+\.myshopify\.com' | sort | uniq -c | sort -rn | head -3
-            curl -sIL --max-time 25 -A "Mozilla/5.0" "https://$s/admin" | grep -iE '^location' | head -3
-          done
+          H="Authorization: Bearer $DESK_SYNC_KEY"
+          sleep 330
+          echo "== convs"; curl -sS --max-time 300 -X POST -H "$H" "$API/sync?mode=access&q=convs:berkowits"; echo
+          echo "== daily"; curl -sS --max-time 1500 -X POST -H "$H" "$API/sync?mode=daily&client=berkowits&days=60" | head -c 3000; echo
