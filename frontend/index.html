@@ -3366,14 +3366,18 @@ function ecomKpis(x,V){
   const gTimeRow=()=>SHOW_GTIME&&(gt.spend||pgt.spend)?row('r-google','Google, by conversion time',gTime):'';
   let h='<div class="kpi-rows">';
   h+=row('r-store','Store and blended',store);
-  if(c.metaPurchase){
+  // A custom conversion that carries an order value (Berkowits: ConfmPageView) reads like normal
+  // purchases: Meta spend, sales, ROAS and orders straight from Meta. The UTM / CAC row is kept for a
+  // conversion with no value at all.
+  const metaValued=c.metaPurchase&&x.rows.some(r=>r.platform==='meta'&&(r.revenue||0)>0);
+  if(c.metaPurchase&&!metaValued){
     h+=row('r-meta','Meta: spend and '+esc(c.metaPurchase)+' as Meta reports them, sales as per Shopify UTMs',metaCacCards(x,C,P,card,d,m14,isM,share));
     h+=row('r-google','Google, as Google reports it',[g[0],g[3],g[1],g[2]]);
     h+=gTimeRow();
     h+='<div class="note kpi-rows-note">'+esc(c.name)+' is in a category where Meta does not report purchases, so Meta counts sales with the custom conversion '+esc(c.metaPurchase)+'. It has no order value, which is why Meta shows CAC (spend per '+esc(c.metaPurchase)+') instead of ROAS, and Meta sales are the Shopify orders whose last UTM before purchase was a Meta ad. Store sales and blended ROAS come from Shopify, one count per order. The combined Meta + Google row is left out because the two platforms count different things here.</div>';
     return h+'</div>';
   }
-  h+=row('r-meta','Meta, as Meta reports it',plat(C.m,P.m,isM,'kc-meta',['meta'],'Meta'));
+  h+=row('r-meta','Meta, as Meta reports it'+(metaValued?' (sales and orders = '+esc(c.metaPurchase)+')':''),plat(C.m,P.m,isM,'kc-meta',['meta'],'Meta'));
   h+=row('r-google','Google, as Google reports it',[g[0],g[3],g[1],g[2]]);
   h+=gTimeRow();
   h+=row('r-mix','Meta + Google combined',plat(C.a,P.a,isA,'kc-mix',['meta','google'],'Meta + Google'));
