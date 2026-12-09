@@ -708,6 +708,16 @@ export async function diagConvs(client, date, like) {
       for (const a of row.actions || []) if (/offsite_conversion|purchase|custom/i.test(a.action_type)) (r.types[a.action_type] = r.types[a.action_type] || {}).n = a.value;
       for (const a of row.action_values || []) if (/offsite_conversion|purchase|custom/i.test(a.action_type)) (r.types[a.action_type] = r.types[a.action_type] || {}).v = a.value;
     } catch (e) { r.insError = String(e.message || e).slice(0, 160); }
+    // The same day under each ad set's own attribution setting, as Ads Manager shows it.
+    try {
+      const seg = client.segment && client.segment.match && client.segment.match.meta;
+      const params = { level: 'account', time_range: JSON.stringify({ since: date, until: date }), fields: 'spend,actions,action_values', use_unified_attribution_setting: 'true' };
+      if (seg) params.filtering = JSON.stringify([{ field: 'campaign.name', operator: 'CONTAIN', value: seg }]);
+      const b = await metaGet(`${BASE()}/act_${id}/insights?${new URLSearchParams({ access_token: config.meta.token, ...params })}`);
+      const row = (b.data || [])[0] || {}; r.unified = {};
+      for (const a of row.actions || []) if (/offsite_conversion|purchase|custom/i.test(a.action_type)) (r.unified[a.action_type] = r.unified[a.action_type] || {}).n = a.value;
+      for (const a of row.action_values || []) if (/offsite_conversion|purchase|custom/i.test(a.action_type)) (r.unified[a.action_type] = r.unified[a.action_type] || {}).v = a.value;
+    } catch (e) { r.uniError = String(e.message || e).slice(0, 160); }
     out[id] = r;
   }
   return out;
