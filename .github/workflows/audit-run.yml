@@ -14,5 +14,4 @@ jobs:
         run: |
           H="Authorization: Bearer $DESK_SYNC_KEY"
           sleep 330
-          echo "== convs"; curl -sS --max-time 300 -X POST -H "$H" "$API/sync?mode=access&q=convs:berkowits"; echo
-          echo "== daily"; curl -sS --max-time 1500 -X POST -H "$H" "$API/sync?mode=daily&client=berkowits&days=60" | head -c 3000; echo
+          echo "== diag"; curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=convdiag:berkowits:2026-12-08:confm"; echo
