@@ -560,6 +560,8 @@ async function main() {
         }
         // q = "convs:<client>": which Meta action types that client's purchases resolve to.
         if (q.startsWith('convs:')) { const cl = (await loadClients()).find((x) => x.id === q.slice(6)); if (cl) out.convs = await meta.purchaseTypesFor(cl); }
+        // q = "convdiag:<client>:<YYYY-MM-DD>:<name part>": custom conversions and the day's conversion types from Meta.
+        if (q.startsWith('convdiag:')) { const [, cid, day, like] = q.split(':'); const cl = (await loadClients()).find((x) => x.id === cid); if (cl && /^\d{4}-\d{2}-\d{2}$/.test(day || '')) out.convdiag = await meta.diagConvs(cl, day, like || ''); }
         if (q === 'adsets') {
           for (const cl of (await loadClients()).filter((x) => x.active !== false)) {
             const e = await store.get('entities', cl.id).catch(() => null); if (!e) continue;

@@ -683,3 +683,32 @@ export async function testToken(client) { const r = await each(client, (c) => te
 
 // Which action types a client's Meta purchases resolve to on each of its accounts (for checks).
 export async function purchaseTypesFor(client) { const out = {}; for (const id of metaIds(client)) out[id] = await purchaseTypes(client, id); return out; }
+
+// Read-only check for a client's sales column: its account's custom conversions whose name contains
+// `like`, and every conversion type Meta reports for one day (value and count), for the client's
+// segment campaigns when it has one. Names of other conversions are left out.
+export async function diagConvs(client, date, like) {
+  const out = {};
+  for (const id of metaIds(client)) {
+    const r = { convs: [], types: {} };
+    try {
+      const q = new URLSearchParams({ access_token: config.meta.token, fields: 'id,name,custom_event_type,is_archived,rule', limit: '200' });
+      const list = await paged(`${BASE()}/act_${id}/customconversions?${q}`);
+      r.convTotal = list.length;
+      r.convs = list.filter((c) => !like || String(c.name || '').toLowerCase().includes(like)).map((c) => ({ id: c.id, name: c.name, type: c.custom_event_type, archived: !!c.is_archived, rule: String(c.rule || '').slice(0, 160) }));
+    } catch (e) { r.convError = String(e.message || e).slice(0, 160); }
+    try {
+      const seg = client.segment && client.segment.match && client.segment.match.meta;
+      const params = { level: 'account', time_range: JSON.stringify({ since: date, until: date }), fields: 'spend,actions,action_values', action_attribution_windows: JSON.stringify(config.meta.attribution.split(',')) };
+      if (seg) params.filtering = JSON.stringify([{ field: 'campaign.name', operator: 'CONTAIN', value: seg }]);
+      const q = new URLSearchParams({ access_token: config.meta.token, ...params });
+      const b = await metaGet(`${BASE()}/act_${id}/insights?${q}`);
+      const row = (b.data || [])[0] || {};
+      r.spend = row.spend;
+      for (const a of row.actions || []) if (/offsite_conversion|purchase|custom/i.test(a.action_type)) (r.types[a.action_type] = r.types[a.action_type] || {}).n = a.value;
+      for (const a of row.action_values || []) if (/offsite_conversion|purchase|custom/i.test(a.action_type)) (r.types[a.action_type] = r.types[a.action_type] || {}).v = a.value;
+    } catch (e) { r.insError = String(e.message || e).slice(0, 160); }
+    out[id] = r;
+  }
+  return out;
+}
