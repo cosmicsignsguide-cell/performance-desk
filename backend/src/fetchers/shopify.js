@@ -30,8 +30,11 @@ const SHOP_Q = `query DeskShop { shop { name myshopifyDomain currencyCode ianaTi
 // those bugs pushed net sales UP, which is the direction a performance dashboard must never be wrong in.
 // Needs the read_reports scope; where a store's token predates it, fetchDaily quietly keeps the old
 // per-order arithmetic so that client does not simply go blank.
-const SALES_QL = (since, until) =>
-  `FROM sales SHOW orders, gross_sales, discounts, returns, net_sales, taxes, total_sales TIMESERIES day SINCE ${since} UNTIL ${until}`;
+// sales_reversals is Shopify's "Sales reversals" (returns, cancellations and edits that take money
+// back, dated the day they happen). Older report versions may not know the column, so the query is
+// tried with it first and without it on a parse error.
+const SALES_QL = (since, until, rev = true) =>
+  `FROM sales SHOW orders, gross_sales, discounts, returns, net_sales, taxes, total_sales${rev ? ', sales_reversals' : ''} TIMESERIES day SINCE ${since} UNTIL ${until}`;
 
 async function gql(client, query, variables) {
   const token = shopifyTokenFor(client);
@@ -88,8 +91,10 @@ async function shopTz(client) {
 // are stored positive here so the dashboard can show "returned" as a quantity rather than a subtraction.
 export async function salesByDay(client, since, until) {
   let body;
+  const Q = `query DeskSales($q: String!) { shopifyqlQuery(query: $q) { parseErrors tableData { columns { name } rows } } }`;
   try {
-    body = await gql(client, `query DeskSales($q: String!) { shopifyqlQuery(query: $q) { parseErrors tableData { columns { name } rows } } }`, { q: SALES_QL(since, until) });
+    body = await gql(client, Q, { q: SALES_QL(since, until, true) });
+    if (body?.shopifyqlQuery?.parseErrors?.length) { log(`shopify ${client.id}: sales_reversals not available (${body.shopifyqlQuery.parseErrors.join('; ').slice(0, 120)}), asking without it`); body = await gql(client, Q, { q: SALES_QL(since, until, false) }); }
   } catch (e) {
     log(`shopify ${client.id}: reports unavailable (${String(e.message || e).slice(0, 120)}), falling back to per-order totals`);
     return null;
@@ -110,6 +115,7 @@ export async function salesByDay(client, since, until) {
       netSales: round(num(r.net_sales)),
       taxes: round(num(r.taxes)),
       totalSales: round(num(r.total_sales)),
+      ...(r.sales_reversals != null ? { reversals: round(Math.abs(num(r.sales_reversals))) } : {}),
     };
   }
   return out;
