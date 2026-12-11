@@ -3338,11 +3338,14 @@ function ecomKpis(x,V){
   const tgt=['Target',kpiTarget(c)?fmtX(kpiTarget(c)):'not set'];
   const share=(v,tot)=>tot?Math.round(v/tot*100)+'% of spend':'--';
   // Store
-  const blended=hasShop?roas(sales(C.s),C.a.spend):null, blendedP=roas(sales(P.s),P.a.spend);
+  // Blended ROAS as the team reads it: (Total sales + sales reversals) ÷ ad spend, so returns and
+  // cancellations booked today against older orders do not drag today's ROAS down.
+  const bsales=o=>sales(o)+(o.reversals||o.refunds||0);
+  const blended=hasShop?roas(bsales(C.s),C.a.spend):null, blendedP=roas(bsales(P.s),P.a.spend);
   const store=[
     card('kc-shop',['shop'],ICONS.target,'Total sales, '+spec.label,hasShop?fmtMoney(sales(C.s),c):'--',hasShop?d(sales(C.s),sales(P.s)):none,'',hasShop?(C.s.reversals||C.s.refunds?['Net sales · reversals',fmtMoney(C.s.netSales,c)+' · −'+fmtMoney(C.s.reversals||C.s.refunds,c)]:['Net sales',fmtMoney(C.s.netSales,c)]):null,m14(isS,m=>Math.max(m.totalSales||0,m.netSales||0)),'money'),
     card('kc-mix',['meta','google'],ICONS.spend,'Total ad spend',fmtMoney(C.a.spend,c),C.a.spend?d(C.a.spend,P.a.spend):'no spend in this period','',['Meta · Google',fmtMoney(C.m.spend,c)+' · '+fmtMoney(C.g.spend,c)],m14(isA,m=>m.spend),'money'),
-    card('kc-mix',['shop','meta','google'],ICONS.trend,'Blended ROAS',blended!=null?fmtX(blended):'--',hasShop?(C.a.spend?d(blended,blendedP):'needs spend'):none,t(blended),['Total sales after reversals ÷ ad spend',tgt[0]+' '+tgt[1]],series14(mine,m=>m.spend?Math.max(m.totalSales||0,m.netSales||0)/m.spend:0),'x'),
+    card('kc-mix',['shop','meta','google'],ICONS.trend,'Blended ROAS',blended!=null?fmtX(blended):'--',hasShop?(C.a.spend?d(blended,blendedP):'needs spend'):none,t(blended),['(Total sales + reversals) ÷ ad spend',tgt[0]+' '+tgt[1]],series14(mine,m=>m.spend?(Math.max(m.totalSales||0,m.netSales||0)+(m.reversals||m.refunds||0))/m.spend:0),'x'),
     card('kc-shop',['shop'],ICONS.users,'Conversion rate',hasShop&&cvr(C.s,C.ga)!=null?fmtPct(cvr(C.s,C.ga)):'--',hasShop?(sess(C.s,C.ga)?d(cvr(C.s,C.ga),cvr(P.s,P.ga)):'needs store sessions'):none,'',hasShop?['Sessions',fmtNum(sess(C.s,C.ga))]:null,series14(r=>mine(r)&&(isS(r)||isGa(r)),m=>{const n=m.shSessions||m.sessions||0; return n?m.orders/n*100:0;}),'pct'),
     card('kc-shop',['shop'],ICONS.bag,'Average order value',hasShop&&aov(C.s)!=null?fmtMoney(aov(C.s),c):'--',hasShop?d(aov(C.s),aov(P.s)):none,'',hasShop?['Orders',fmtNum(C.s.orders)]:null,m14(isS,m=>m.orders?Math.max(m.totalSales||0,m.netSales||0)/m.orders:0),'money'),
   ];
