@@ -778,7 +778,7 @@ tr.ob-kid.ob-ctwa>td{background:rgba(14,159,120,.05)} tr.ob-kid.ob-vol>td{backgr
 @media (max-width:560px){.client-logo{height:26px;margin-bottom:8px}}
 .cat-simple th.grp{text-align:center;border-bottom:1px solid var(--line)}.cat-simple th.grp .srcdot{display:inline-block;vertical-align:0}
 .cat-simple td.g{background:rgba(242,162,12,.05)} .cat-simple td.tt{background:var(--accent-soft)} .cat-simple td.sh,.cat-simple th.gs{background:rgba(22,121,79,.05)}
-.cat-simple td.num:nth-child(2),.cat-simple td.num:nth-child(5),.cat-simple td.num:nth-child(9){border-left:1px solid var(--line)}
+.cat-simple td.num:nth-child(2),.cat-simple td.num:nth-child(5),.cat-simple td.num:nth-child(8){border-left:1px solid var(--line)} .cat-simple td.lc,.cat-simple th.lc{background:rgba(64,96,200,.05)}
 /* top bar: bigger mark, single-line range buttons */
 .rail .rail-mark{width:38px;height:38px;border-radius:11px}
 .rail .rail-name{font-size:17px}.rail .rail-name u{font-size:11px;margin-top:3px}
@@ -2081,7 +2081,7 @@ const ICONS={
 /* ============================== STATE / RENDER =========================== */
 let D=null, S={};
 window.__desk={get D(){return D;},set D(v){D=v;},srcSample:(t)=>srcSample(t)};   // read-only hook for tests
-const state={plRange:'7d',plSort:{key:'dev',dir:'asc'},view:'overview',clientId:null,range:'today',tab:'campaigns',crf:'spending',crcall:'',cmpf:'all',cmpp:'all',crView:'grid',q:'',ovView:'table',showInfo:false,expanded:new Set(),sort:{overview:{key:'health',dir:'asc'},campaigns:{key:'spend',dir:'desc'},ads:{key:'spend',dir:'desc'},products:{key:'revenue',dir:'desc'},orders:{key:'at',dir:'desc'}}};
+const state={plRange:'7d',plSort:{key:'dev',dir:'asc'},view:'overview',clientId:null,range:'today',tab:'campaigns',crf:'spending',crcall:'',crcat:'',cmpf:'all',cmpp:'all',crView:'grid',q:'',ovView:'table',showInfo:false,expanded:new Set(),sort:{overview:{key:'health',dir:'asc'},campaigns:{key:'spend',dir:'desc'},ads:{key:'spend',dir:'desc'},products:{key:'revenue',dir:'desc'},orders:{key:'at',dir:'desc'}}};
 const root=document.getElementById('root');
 // #c/<client> opens a client; #c/<client>/<tab> also opens that tab, so a tab can be linked to.
 const TAB_SLUG={campaigns:'campaigns',creatives:'ads',products:'products',sources:'sources',utm:'sources',tracker:'tracker'};
@@ -3673,23 +3673,24 @@ function metaByCategory(x,S){
   shRows.forEach(r=>{ for(const k in r.catd||{}) for(const l in r.catd[k]){ const t=r.catd[k][l]||[]; dput(k,'s',l,t[1],t[0]); } });
   const detRow=n=>{ const o=DET[n]; if(!o) return '';
     const col=(pl,ttl,isS)=>{ const e=Object.entries(o[pl]||{}).sort((a,b)=>b[1].v-a[1].v).slice(0,10); return '<div class="catdet-col"><div class="catdet-h">'+ttl+'</div>'+(e.length?e.map(([l,y])=>'<div class="catdet-i"><span title="'+esc(l)+'">'+esc(l)+'</span><b>'+(isS?fmtNum(y.n)+' · ':'')+money(y.v)+'</b></div>').join(''):'<div class="faint">Nothing in this period</div>')+'</div>'; };
-    return '<tr class="catdet"><td colspan="8"><details><summary>What is in '+esc(n)+'</summary><div class="catdet-g">'+col('m','Meta: ad sets and catalog products (spend)')+col('g','Google: campaigns and feed products (spend)')+col('s','Shopify: products sold (lines · net sales)',true)+'</div></details></td></tr>'; };
+    return '<tr class="catdet"><td colspan="11"><details><summary>What is in '+esc(n)+'</summary><div class="catdet-g">'+col('m','Meta: ad sets and catalog products (spend)')+col('g','Google: campaigns and feed products (spend)')+col('s','Shopify: products sold (lines · net sales)',true)+'</div></details></td></tr>'; };
   const money=v=>(c.currency==='INR'||!c.currency?'₹':'')+Math.round(v||0).toLocaleString('en-IN');
   const rows=names.filter(n=>M[n].s||G[n].s||SH[n].o).sort((a,b)=>(a===UNT)-(b===UNT)||((M[b].s+G[b].s)-(M[a].s+G[a].s)));
   if(!rows.length) return '';
   const na='<span class="faint">n/a</span>';
   const line=(n,t)=>{ const sp=t.ms+t.gs; return '<tr'+(n===UNT?' class="cat-unt"':'')+(n==='Total'?' class="cat-tot"':'')+'><td class="row-title">'+esc(n)+'</td>'
     +'<td class="num">'+(t.ms?money(t.ms):'--')+'</td><td class="num g">'+(t.gs?money(t.gs):'--')+'</td><td class="num tt"><b>'+money(sp)+'</b></td>'
+    +'<td class="num lc">'+(t.mo+t.go?fmtNum(t.mo+t.go):'--')+'</td><td class="num lc">'+(t.mv+t.gv?money(t.mv+t.gv):'--')+'</td><td class="num lc"><b>'+(sp&&(t.mv+t.gv)?fmtX((t.mv+t.gv)/sp):'--')+'</b></td>'
     +'<td class="num sh">'+(shHas?fmtNum(t.so):na)+'</td><td class="num sh">'+(shHas?money(t.sg):na)+'</td><td class="num sh">'+(shHas?money(t.sv):na)+'</td><td class="num sh"><b>'+(shHas&&sp?fmtX(t.sv/sp):'--')+'</b></td>'
     +'</tr>'; };
-  const T=n=>({ms:M[n].s,gs:G[n].s,so:SH[n].o,sg:SH[n].g,sv:SH[n].v,mo:M[n].o,go:G[n].o});
-  const tot=rows.reduce((a,n)=>{ const t=T(n); for(const k in t) a[k]+=t[k]; return a; },{ms:0,gs:0,so:0,sg:0,sv:0,mo:0,go:0});
+  const T=n=>({ms:M[n].s,gs:G[n].s,so:SH[n].o,sg:SH[n].g,sv:SH[n].v,mo:M[n].o,go:G[n].o,mv:M[n].v,gv:G[n].v});
+  const tot=rows.reduce((a,n)=>{ const t=T(n); for(const k in t) a[k]+=t[k]; return a; },{ms:0,gs:0,so:0,sg:0,sv:0,mo:0,go:0,mv:0,gv:0});
   const shTot=shRows.reduce((a,r)=>a+(r.orders||0),0);
   return '<section class="srcpanel catpanel"><div class="srcph"><div><h3>Spend and sales by category</h3><p>'+esc(spec.label)+'. Spend from Meta and Google, store sales from Shopify, by product category. Change the period with the date bar at the top.</p></div></div>'
-    +'<div class="data-table-wrap" style="overflow:auto"><table class="dtable cat-t cat-simple"><thead><tr><th rowspan="2">Category</th><th class="grp" colspan="3">Ad spend</th><th class="grp gs" colspan="4">Shopify store</th></tr><tr>'
-    +'<th class="num">Meta</th><th class="num">Google</th><th class="num">Total</th><th class="num">Orders</th><th class="num">Gross sales</th><th class="num">Net sales</th><th class="num">Net ÷ spend</th></tr></thead><tbody>'
+    +'<div class="data-table-wrap" style="overflow:auto"><table class="dtable cat-t cat-simple"><thead><tr><th rowspan="2">Category</th><th class="grp" colspan="3">Ad spend</th><th class="grp lc" colspan="3" title="Paid orders whose last UTM before purchase was a Meta or Google ad, put in a category by the ad, then ad set, then campaign name">Last click (ad UTM)</th><th class="grp gs" colspan="4">Shopify store</th></tr><tr>'
+    +'<th class="num">Meta</th><th class="num">Google</th><th class="num">Total</th><th class="num">Orders</th><th class="num">Sales</th><th class="num">ROAS</th><th class="num">Orders</th><th class="num">Gross sales</th><th class="num">Net sales</th><th class="num">Net ÷ spend</th></tr></thead><tbody>'
     +rows.map(n=>line(n,T(n))+(n===UNT||n===names[names.length-2]?detRow(n):'')).join('')+line('Total',tot)+'</tbody></table></div>'
-    +'<div class="note" style="margin-top:8px">Store orders are product-wise: an order with two products in one category counts twice there, so category orders add up to more than the '+(shHas?fmtNum(shTot)+' ':'')+'store orders. Net sales are after discounts and returns, before tax and shipping. Untagged / mixed is spend and products whose names carry no category (catalog, sale and brand campaigns).'+(shHas?'':' Store sales by category fill in from the next sync.')+'</div></section>';
+    +'<div class="note" style="margin-top:8px">Store orders are product-wise: an order with two products in one category counts twice there, so category orders add up to more than the '+(shHas?fmtNum(shTot)+' ':'')+'store orders. Net sales are after discounts and returns, before tax and shipping. Last click ROAS is last-click sales ÷ total ad spend of the category: paid Meta and Google orders by their last UTM, one count per order, so it sits below what the ad platforms report. Untagged / mixed is spend and products whose names carry no category (catalog, sale and brand campaigns).'+(shHas?'':' Store sales by category fill in from the next sync.')+'</div></section>';
 }
 function srcScale(S,c,w,spec){
   const pw=window_(D.today,spec.prev), PLS=['Meta','Google'];
@@ -3925,7 +3926,7 @@ function entityTable(x){
       {key:'orders',label:'Total orders',num:1,f:r=>fmtNum(r.e.orders),v:r=>r.e.orders},
       {key:'inventory',label:'Stock',num:1,f:r=>stockCell(r.e),v:r=>r.e.inventory==null?-1:r.e.inventory}];
     empty='No Shopify product data yet. Connect the store token to see best sellers and stock.'; note='Top 25 products by revenue in the last 30 days. Revenue is line-item value before discounts. Stock in red means out of stock or under about 14 days left at the last 7 days sales pace.';
-  } else { rows=(x.ads||[]).map(e=>({e,m:entRange(e,spec)})).filter(r=>crMatch(r,state.crf)); x._callBar=crCallBar(rows); if(state.crcall) rows=rows.filter(r=>crCallOf(r)===state.crcall); const adTotal=rows.reduce((s,r)=>s+r.m.spend,0); title='Creatives <span class="sub">spend, CTR and results for '+spec.label+' · hook, hold, frequency and the call use the last 30 days</span>';
+  } else { rows=(x.ads||[]).map(e=>({e,m:entRange(e,spec)})).filter(r=>crMatch(r,state.crf)); x._catBar=''; if((c.categories||[]).length){ x._catBar=crCatBar(rows,c); if(state.crcat) rows=rows.filter(r=>crCatOf(r,c)===state.crcat); } x._callBar=crCallBar(rows); if(state.crcall) rows=rows.filter(r=>crCallOf(r)===state.crcall); const adTotal=rows.reduce((s,r)=>s+r.m.spend,0); title='Creatives <span class="sub">spend, CTR and results for '+spec.label+' · hook, hold, frequency and the call use the last 30 days</span>';
     cols=[{key:'name',label:'Creative',f:r=>'<td class="row-title"><span class="adname">'+crThumb(r.e,c)+'<span>'+esc(r.e.name)+'<span class="sub">'+esc(r.e.adsetName||'')+'</span></span></span></td>',v:r=>r.e.name},{key:'format',label:'Format',f:r=>'<td>'+esc(r.e.format||'')+'</td>',v:r=>r.e.format||''},{key:'spend',label:'Spend',num:1,f:r=>fmtMoney(r.m.spend,c)+' <span class="faint">'+pct(adTotal?r.m.spend/adTotal:0)+'</span>',v:r=>r.m.spend},{key:'hookRate',label:'Hook',num:1,f:r=>r.e.hookRate==null?'<span class="faint">static</span>':fmtPct(r.e.hookRate),v:r=>r.e.hookRate==null?-1:r.e.hookRate},{key:'holdRate',label:'Hold',num:1,f:r=>r.e.holdRate==null?'<span class="faint">static</span>':fmtPct(r.e.holdRate),v:r=>r.e.holdRate==null?-1:r.e.holdRate},{key:'ctr',label:'CTR',num:1,f:r=>fmtPct(r.m.ctr)+(r.e.ctrTrend?' <span class="delta '+(r.e.ctrTrend<0.9?'down':(r.e.ctrTrend>1.05?'up':'flat'))+'" title="last 7 days vs the 7 before">'+(r.e.ctrTrend>=1?'+':'')+Math.round((r.e.ctrTrend-1)*100)+'%</span>':''),v:r=>r.m.ctr},{key:res,label:cap(res),num:1,f:r=>fmtNum(r.m[res]),v:r=>r.m[res]},kpiCol,{key:'freq',label:'Freq',num:1,f:r=>((r.e.last7&&r.e.last7.freq)||r.e.freq||0).toFixed(1),v:r=>(r.e.last7&&r.e.last7.freq)||r.e.freq||0},{key:'daysLive',label:'Days',num:1,f:r=>r.e.daysLive==null?'<span class="faint">n/a</span>':r.e.daysLive,v:r=>r.e.daysLive||0},{key:'status',label:'Call',f:r=>'<td class="call"><span class="chip '+r.e.tone+'">'+r.e.status+'</span><span class="sub">'+esc(r.e.why)+'</span></td>',v:r=>({Pause:0,Fatiguing:1,Watch:2,Testing:3,Steady:4,Scale:5}[r.e.status]??-1)}];
     if(D.leadgen&&D.leadgen[c.id]){ const na='<span class="faint">n/a</span>', at=Math.max(1,cols.findIndex(cl=>cl.key==='spend')+1);
       cols.splice(at,0,{key:'qualified',label:'QL',num:1,f:r=>isWAad(r.e)?na:fmtNum(r.m.qualified),v:r=>r.m.qualified},{key:'cql',label:'CQL',num:1,f:r=>isWAad(r.e)?na:(r.m.qualified?fmtMoney(r.m.cql,c):na),v:r=>r.m.cql},{key:'convos',label:'Convos',num:1,f:r=>isWAad(r.e)?fmtNum(r.m.convos):na,v:r=>r.m.convos});
@@ -3934,7 +3935,7 @@ function entityTable(x){
   }
   const so=state.sort[tab]; const sorted=rows.slice().sort((a,b)=>{ const col=cols.find(cl=>cl.key===so.key)||cols[0]; let va=col.v(a),vb=col.v(b); if(typeof va==='number'&&!isFinite(va)) va=so.dir==='asc'?Infinity:-Infinity; if(typeof vb==='number'&&!isFinite(vb)) vb=so.dir==='asc'?Infinity:-Infinity; if(typeof va==='string') return so.dir==='asc'?va.localeCompare(vb):vb.localeCompare(va); return so.dir==='asc'?va-vb:vb-va; });
   if(tab==='ads'&&state.crView!=='table') return creativeGrid(x,sorted,kpiCol,title,note,empty);
-  let h='<div class="glass-panel"><h2>'+title+crChips(x)+'</h2>'+(tab==='ads'?x._callBar||'':'')+'<div class="data-table-wrap"><table class="dtable">'+thead(cols,tab)+'<tbody>';
+  let h='<div class="glass-panel"><h2>'+title+crChips(x)+'</h2>'+(tab==='ads'?(x._catBar||'')+(x._callBar||''):'')+'<div class="data-table-wrap"><table class="dtable">'+thead(cols,tab)+'<tbody>';
   if(!sorted.length) h+='<tr><td colspan="'+cols.length+'" class="faint">'+empty+'</td></tr>';
   sorted.forEach(r=>{h+='<tr>'+cols.map(cl=>{const v=String(cl.f(r));return v.startsWith('<td')?v:'<td class="'+(cl.num?'num':'')+'">'+v+'</td>'}).join('')+'</tr>'});
   return h+'</tbody></table></div>'+(note?'<div class="note">'+note+'</div>':'')+'</div>';
@@ -3975,7 +3976,7 @@ function creativeGrid(x,rows,kpiCol,title,note,empty){ const lgC=!!(D.leadgen&&D
   const c=x.c, isE=c.type==='ecom', res=isE?'purchases':isApp(c)?'installs':'leads', resLab=isE?'Orders':isApp(c)?'Installs':LW(c), so=state.sort.ads;
   const sorts=[['spend','Spend'],[kpiCol.key,kpiCol.label],['ctr','CTR'],['hookRate','Hook'],['status','Call']];
   let h='<div class="glass-panel"><h2>'+title+crChips(x)+'</h2>';
-  h+=(x._callBar||'')+'<div class="crsort"><span>Sort by</span>'+sorts.map(k=>'<button class="crchip'+(so.key===k[0]?' on':'')+'" data-act="sort" data-table="ads" data-key="'+k[0]+'">'+k[1]+(so.key===k[0]?(so.dir==='asc'?' \u2191':' \u2193'):'')+'</button>').join('')+'</div>';
+  h+=(x._catBar||'')+(x._callBar||'')+'<div class="crsort"><span>Sort by</span>'+sorts.map(k=>'<button class="crchip'+(so.key===k[0]?' on':'')+'" data-act="sort" data-table="ads" data-key="'+k[0]+'">'+k[1]+(so.key===k[0]?(so.dir==='asc'?' \u2191':' \u2193'):'')+'</button>').join('')+'</div>';
   if(!rows.length) return h+'<div class="note">'+empty+'</div></div>';
   h+='<div class="crgrid">'+rows.map(r=>{ const e=r.e, m=r.m, hook=e.hookRate==null?'':fmtPct(e.hookRate), idle=!(m.spend>0), tone=idle?'neutral':(e.tone||'neutral'), callTxt=idle?'No spend':(e.status||''), why=idle?'No spend in '+x.spec.label+'. Pick 7d or 14d above to judge this creative.':(e.why||''), na='<span class="faint">n/a</span>';
     const img=e.thumb?'<img src="'+esc(e.thumb)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'';
@@ -3993,6 +3994,23 @@ function creativeGrid(x,rows,kpiCol,title,note,empty){ const lgC=!!(D.leadgen&&D
 // The call on every creative, as a row of filter chips with counts, so each tag the dashboard
 // gives (Scale, Steady, Watch, Fatiguing, Pause, Testing, No spend) is visible at a glance and
 // one click narrows the grid or the table to it. Counts follow the Spending / Running filter.
+// Product category of a creative, from the client's own naming (c.categories), first match wins:
+// the ad name, then its ad set, then its campaign. Catalog ads whose names say no product land in
+// "Catalog / mixed". Shown as a chip row on the Creatives tab, with count and spend per category.
+const CAT_NONE='Catalog / mixed';
+function catOfC(c,...texts){ const n0=t=>' '+String(t||'').toLowerCase().replace(/[_|\-\/.:+,#()\[\]]+/g,' ').replace(/\s+/g,' ')+' ';
+  for(const t of texts){ if(!t) continue; const n=n0(t); for(const [name,kws] of (c.categories||[])) if((kws||[]).some(k=>n.includes(String(k).toLowerCase()))) return name; } return null; }
+function crCatOf(r,c){ return catOfC(c,r.e.name,r.e.adsetName,r.e.campaignName)||CAT_NONE; }
+function crCatBar(rows,c){
+  if(state.crcat&&state.crcat!==CAT_NONE&&!(c.categories||[]).some(z=>z[0]===state.crcat)) state.crcat='';
+  const n={}, sp={}; rows.forEach(r=>{ const k=crCatOf(r,c); n[k]=(n[k]||0)+1; sp[k]=(sp[k]||0)+(r.m&&r.m.spend||0); });
+  if(state.crcat&&!n[state.crcat]) n[state.crcat]=0;
+  const list=[...(c.categories||[]).map(z=>z[0]),CAT_NONE].filter(k=>n[k]!=null);
+  if(!list.length) return '';
+  const tip=k=>sp[k]?' title="'+esc(fmtMoney(sp[k],c))+' spend"':'';
+  return '<div class="crsort crcats"><span>Category</span><button class="crchip'+(!state.crcat?' on':'')+'" data-act="crcat" data-cat="">All '+rows.length+'</button>'
+    +list.map(k=>'<button class="crchip'+(state.crcat===k?' on':'')+'" data-act="crcat" data-cat="'+esc(k)+'"'+tip(k)+'>'+esc(k)+' '+(n[k]||0)+(sp[k]?' <span class="faint">'+fmtMoney(sp[k],c)+'</span>':'')+'</button>').join('')+'</div>';
+}
 const CALLS=[['Scale','good'],['Steady','accent'],['Watch','warn'],['Fatiguing','warn'],['Pause','bad'],['Testing','neutral'],['No spend','neutral']];
 function crCallOf(r){ return r.m&&r.m.spend>0?(r.e.status||'Other'):'No spend'; }
 function crCallBar(rows){
@@ -4308,6 +4326,7 @@ document.addEventListener('click',e=>{
   else if(act==='srcsort'){ const k=el.dataset.k, o=state.srcSort||{k:'n',dir:-1}; state.srcSort={k,dir:o.k===k?-o.dir:(k==='p'?1:-1)}; render(); }
   else if(act==='srcreload'){ delete SRC[el.dataset.client]; render(); }
   else if(act==='crcall'){ state.crcall=el.dataset.call||''; render(); }
+  else if(act==='crcat'){ state.crcat=el.dataset.cat||''; state.crcall=''; render(); }
   else if(act==='crshare'){ crShare(el.dataset.ad); }
   else if(act==='cmpp'){ state.cmpp=el.dataset.p; render(); }
   else if(act==='cmpf'){ state.cmpf=el.dataset.f; render(); }

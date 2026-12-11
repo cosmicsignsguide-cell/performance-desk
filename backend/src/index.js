@@ -32,6 +32,7 @@ import { buildSourceFeed } from './orderSources.js';
 import { handleShopifyInstall, loadShopTokens } from './shopifyInstall.js';
 import { saveTarget, remind as remindTargets, withMonthTargets } from './targets.js';
 import { saveWeekNote } from './weeknotes.js';
+import { catDiag } from './catdiag.js';
 import Sample from './sample.cjs';
 
 const SAMPLE_FALLBACK = /^(1|true|yes)$/i.test(process.env.DESK_SAMPLE_FALLBACK || '');
@@ -562,6 +563,8 @@ async function main() {
         if (q.startsWith('convs:')) { const cl = (await loadClients()).find((x) => x.id === q.slice(6)); if (cl) out.convs = await meta.purchaseTypesFor(cl); }
         // q = "convdiag:<client>:<YYYY-MM-DD>:<name part>": custom conversions and the day's conversion types from Meta.
         if (q.startsWith('convdiag:')) { const [, cid, day, like] = q.split(':'); const cl = (await loadClients()).find((x) => x.id === cid); if (cl && /^\d{4}-\d{2}-\d{2}$/.test(day || '')) out.convdiag = await meta.diagConvs(cl, day, like || ''); }
+        // q = "catdiag:<client>:<since>:<until>": where the client's ad spend lands by category.
+        if (q.startsWith('catdiag:')) { const [, cid, a, b] = q.split(':'); const cl = (await loadClients()).find((x) => x.id === cid); if (cl && /^\d{4}-\d{2}-\d{2}$/.test(a || '') && /^\d{4}-\d{2}-\d{2}$/.test(b || '')) out.catdiag = await catDiag(store, cl, a, b); }
         if (q === 'adsets') {
           for (const cl of (await loadClients()).filter((x) => x.active !== false)) {
             const e = await store.get('entities', cl.id).catch(() => null); if (!e) continue;
