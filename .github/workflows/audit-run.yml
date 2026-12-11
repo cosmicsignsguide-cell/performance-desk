@@ -5,13 +5,23 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
-      - name: Berkowits - confirm ConfmPageView is used, then re-pull 60 days
+      - uses: actions/checkout@v4
+      - name: Hokipo - re-pull 14 days, then category check (output encrypted)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
         run: |
           H="Authorization: Bearer $DESK_SYNC_KEY"
-          sleep 330
-          echo "== diag"; curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=convdiag:berkowits:2026-12-08:confm"; echo
+          sleep 420
+          echo "== daily 14"; curl -sS --max-time 1800 -X POST -H "$H" "$API/sync?mode=daily&client=hokipo&days=14" -o /dev/null -w "HTTP %{http_code}\n"
+          curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=catdiag:hokipo:2026-12-04:2026-12-10" -o out.json -w "HTTP %{http_code}\n"
+          curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=catdiag:hokipo:2026-11-11:2026-12-10" -o out30.json -w "HTTP %{http_code}\n"
+          wc -c out.json out30.json
+          for f in out.json out30.json; do
+            openssl rand -hex 32 > k.txt
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in $f -out $f.enc -pass file:k.txt
+            echo "== $f KEY"; openssl pkeyutl -encrypt -pubin -inkey .github/diag/pub.pem -in k.txt | base64 -w0; echo
+            echo "== $f DATA"; base64 -w0 $f.enc; echo
+          done
