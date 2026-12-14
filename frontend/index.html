@@ -4513,7 +4513,7 @@ function startLive(){
         const lr=await fb.db.collection(PFX+'meta').doc('lastRun').get().then(d=>d.exists?d.data():{});
         const sig=o=>JSON.stringify([o&&o.touched,o&&o.hourly,o&&o.daily,o&&o.weekly]);
         if(sig(lr)===sig(D.lastRun)&&Date.now()-(window.__lastFull||0)<30*60000) return;
-      } else if(Date.now()-(window.__lastFull||0)<10*60000) return;
+      } else if(Date.now()-(window.__lastFull||0)<30*60000) return;   // client reports: every 30 min, each reload is a few MB
       const fresh=SHARE?await loadShare():await loadLive();
       window.__lastFull=Date.now(); window.__loadErr='';
       const before=snapshotVals();

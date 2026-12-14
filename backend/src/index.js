@@ -34,6 +34,19 @@ import { saveTarget, remind as remindTargets, withMonthTargets } from './targets
 import { saveWeekNote } from './weeknotes.js';
 import { catDiag } from './catdiag.js';
 import Sample from './sample.cjs';
+import zlib from 'node:zlib';
+// Client report feeds are a few MB of JSON each and every open report tab reloads them. Sent raw,
+// that used up Render's 5 GB free bandwidth and the workspace was suspended (Dec 2026). Gzipped
+// they are a fraction of the size; every browser asks for gzip.
+function sendJsonZ(req, res, obj) {
+  const body = Buffer.from(JSON.stringify(obj));
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Vary', 'Accept-Encoding');
+  if (/\bgzip\b/.test(req.headers['accept-encoding'] || '') && body.length > 1024) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.end(zlib.gzipSync(body, { level: 6 }));
+  } else res.end(body);
+}
 
 const SAMPLE_FALLBACK = /^(1|true|yes)$/i.test(process.env.DESK_SAMPLE_FALLBACK || '');
 
@@ -831,16 +844,14 @@ async function main() {
           const leadgen = await store.get('leadgen', clientId).catch(() => null);
           const odDocs = od.filter((x) => x.clientId === clientId);
           const sources = odDocs.some((x) => Array.isArray(x.g)) ? { client: { id: clientId, name: c.name, currency: c.currency || 'INR' }, since, until, ...buildSourceFeed(odDocs, { internal: true, entities: ent }) } : null;
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({ today: until, client, daily, entities: { ...entOut, clientId }, signals: sig || { clientId, items: [] }, syncs: sy || {}, intraday: intra.filter((x) => x.clientId === clientId), leadgen: leadgen || null, lastRun: lastRun ? { hourly: lastRun.hourly || '', daily: lastRun.daily || '' } : {}, sources }));
+          sendJsonZ(req, res, ({ today: until, client, daily, entities: { ...entOut, clientId }, signals: sig || { clientId, items: [] }, syncs: sy || {}, intraday: intra.filter((x) => x.clientId === clientId), leadgen: leadgen || null, lastRun: lastRun ? { hourly: lastRun.hourly || '', daily: lastRun.daily || '' } : {}, sources }));
           return;
         }
         if (kind) { res.writeHead(404); res.end('not found'); return; }
 
         const data = await reportPayload(store, clientId);
         if (!data) { res.writeHead(404); res.end('not found'); return; }
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify(data));
+        sendJsonZ(req, res, data);
         return;
       }
 
