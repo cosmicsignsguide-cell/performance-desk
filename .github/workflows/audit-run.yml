@@ -8,15 +8,9 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Hokipo 60 days in the background, then watch it land
+      - name: Every client 7 days, in the background (fill the Render outage)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
         run: |
-          H="Authorization: Bearer $DESK_SYNC_KEY"
-          curl -sS --max-time 60 -X POST -H "$H" "$API/run?mode=daily&client=hokipo&days=60" -w " start HTTP %{http_code}\n"
-          for i in $(seq 1 25); do
-            sleep 120
-            curl -sS --max-time 300 -X POST -H "$H" "$API/sync?mode=access&q=catdiag:hokipo:2026-10-15:2026-12-14" -o o.json || true
-            python3 -c "import json;d=json.load(open('o.json'))['catdiag'];m=d['meta'];g=d['google'];s=d['shopify'];print('t',$i,'metaUpd',m.get('updatedAt'),'metaDays',m['days'],'metaSpend',m['dailyTotal'],'treeLast',m['treeLastDay'],'gDays',g['days'],'gSpend',g['dailyTotal'],'shopDays',s['days'],'orders',s['orders'],flush=True)" || true
-          done
+          curl -sS --max-time 60 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/run?mode=daily&days=7" -w " start HTTP %{http_code}\n"
