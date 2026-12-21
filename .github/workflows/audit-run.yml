@@ -8,9 +8,13 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Every client 7 days, in the background (fill the Render outage)
+      - name: Berkowits re-pull 14 days, then today
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
         run: |
-          curl -sS --max-time 60 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/run?mode=daily&days=7" -w " start HTTP %{http_code}\n"
+          H="Authorization: Bearer $DESK_SYNC_KEY"
+          for c in berkowits berkowits-services; do
+            curl -sS --max-time 2400 -X POST -H "$H" "$API/sync?mode=daily&client=$c&days=14" -o /dev/null -w "$c daily14 HTTP %{http_code}\n"
+            curl -sS --max-time 900 -X POST -H "$H" "$API/sync?mode=hourly&client=$c" -o /dev/null -w "$c hourly HTTP %{http_code}\n"
+          done
