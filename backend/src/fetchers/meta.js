@@ -722,3 +722,28 @@ export async function diagConvs(client, date, like) {
   }
   return out;
 }
+
+// Month-to-date check for one client: Meta's own totals over a date range, for the client's segment
+// and for the whole account, under the configured windows and under Ads Manager's own (unified)
+// attribution. Aggregates only, no names, so it is safe in a public log.
+export async function diagRange(client, since, until) {
+  const out = {};
+  const seg = client.segment && client.segment.match && client.segment.match.meta;
+  const pick = (row) => { const t = {}; for (const a of row.actions || []) if (/offsite_conversion\.fb_pixel_custom|purchase|offsite_conversion\.custom/i.test(a.action_type)) (t[a.action_type] = t[a.action_type] || {}).n = Number(a.value); for (const a of row.action_values || []) if (/offsite_conversion\.fb_pixel_custom|purchase|offsite_conversion\.custom/i.test(a.action_type)) (t[a.action_type] = t[a.action_type] || {}).v = Number(a.value); return { spend: Number(row.spend || 0), types: t }; };
+  for (const id of metaIds(client)) {
+    const r = {};
+    for (const [name, filt, uni] of [['segment', seg, false], ['segmentUnified', seg, true], ['account', null, false], ['accountUnified', null, true]]) {
+      if (!filt && name.startsWith('segment') && !seg) continue;
+      try {
+        const params = { level: 'account', time_range: JSON.stringify({ since, until }), fields: 'spend,actions,action_values' };
+        if (uni) params.use_unified_attribution_setting = 'true'; else params.action_attribution_windows = JSON.stringify(config.meta.attribution.split(','));
+        if (filt) params.filtering = JSON.stringify([{ field: 'campaign.name', operator: 'CONTAIN', value: filt }]);
+        const b = await metaGet(`${BASE()}/act_${id}/insights?${new URLSearchParams({ access_token: config.meta.token, ...params })}`);
+        r[name] = pick((b.data || [])[0] || {});
+      } catch (e) { r[name] = { error: String(e.message || e).slice(0, 160) }; }
+    }
+    r.attribution = config.meta.attribution;
+    out[id] = r;
+  }
+  return out;
+}
