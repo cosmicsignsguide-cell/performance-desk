@@ -8,13 +8,13 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Berkowits re-pull 14 days, then today
+      - name: Berkowits MTD check (Meta vs stored)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
         run: |
           H="Authorization: Bearer $DESK_SYNC_KEY"
-          for c in berkowits berkowits-services; do
-            curl -sS --max-time 2400 -X POST -H "$H" "$API/sync?mode=daily&client=$c&days=14" -o /dev/null -w "$c daily14 HTTP %{http_code}\n"
-            curl -sS --max-time 900 -X POST -H "$H" "$API/sync?mode=hourly&client=$c" -o /dev/null -w "$c hourly HTTP %{http_code}\n"
+          sleep 420
+          for r in 2026-12-01:2026-12-20 2026-12-20:2026-12-20 2026-12-21:2026-12-21; do
+            echo "== $r"; curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=metamtd:berkowits:$r"; echo
           done
