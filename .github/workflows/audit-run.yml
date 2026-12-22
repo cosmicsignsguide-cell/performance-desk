@@ -8,20 +8,9 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Spy tool feasibility (Ad Library from a GitHub runner)
+      - name: Scout scroll check (spy/scrape.cjs from main)
         run: |
-          mkdir -p /tmp/spy && cp .github/spytest/test.cjs /tmp/spy/ && cd /tmp/spy
+          git fetch -q origin main && git checkout -q origin/main -- spy
+          mkdir -p /tmp/spy && cp spy/scrape.cjs .github/spytest/collect.cjs /tmp/spy/ && cd /tmp/spy
           npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          node test.cjs
-      - name: Hokipo lifetime history (after the deploy)
-        env:
-          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
-          API: https://desk-api-si2w.onrender.com
-        run: |
-          sleep 240
-          curl -sS --max-time 1800 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=history&client=hokipo&full=1" -w "\nhistory HTTP %{http_code}\n"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: spy-shots
-          path: /tmp/spy/*.png
+          node collect.cjs /tmp/spy/scrape.cjs
