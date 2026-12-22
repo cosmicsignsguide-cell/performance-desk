@@ -75,6 +75,7 @@
   {
     "id": "hokipo",
     "lifetime": true,
+    "stock": true,
     "reportCustom": true,
     "name": "HOKIPO",
     "type": "ecom",

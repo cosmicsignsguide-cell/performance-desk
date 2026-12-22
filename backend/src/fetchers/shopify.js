@@ -279,6 +279,48 @@ export async function fetchProducts(client, until) {
   });
 }
 
+// Stock for the client page: every active product with its live stock, 100 a page, no orders.
+// totalInventory adds up all variants; hasOutOfStockVariants flags a product whose total looks
+// fine while one size or colour has already sold out.
+const STOCK_Q = `query DeskStock($after: String) { products(first: 100, after: $after, query: "status:active") { pageInfo { hasNextPage endCursor } nodes { id title productType handle onlineStoreUrl totalInventory tracksInventory hasOutOfStockVariants featuredMedia { preview { image { url } } } priceRangeV2 { minVariantPrice { amount } } } } }`;
+export async function fetchStock(client) {
+  const nodes = []; let after = null;
+  do {
+    const data = await gql(client, STOCK_Q, { after });
+    nodes.push(...data.products.nodes);
+    after = data.products.pageInfo.hasNextPage ? data.products.pageInfo.endCursor : null;
+  } while (after && nodes.length < 4000);
+  const base = String(client.site?.url || (client.accounts?.shopify?.shop ? `https://${client.accounts.shopify.shop}` : '')).replace(/\/$/, '');
+  return nodes.map((n) => ({
+    id: n.id, t: n.title || '', cat: catOf(client, n.productType, n.title) || UNTAGGED,
+    inv: n.totalInventory ?? null, tr: n.tracksInventory !== false, oosv: !!n.hasOutOfStockVariants,
+    img: n.featuredMedia?.preview?.image?.url || '', price: round(num(n.priceRangeV2?.minVariantPrice?.amount)),
+    url: /^https:\/\//.test(n.onlineStoreUrl || '') ? n.onlineStoreUrl : (n.handle && base ? `${base}/products/${n.handle}` : ''),
+  }));
+}
+
+// Units sold per product over the last 30 days (and the last 7), from orders only: the pace that
+// turns stock into days left. One lean order pull, used once a day by the stock sync.
+const SOLD_Q = `query DeskSold($q: String!, $after: String) { orders(first: 100, after: $after, query: $q, sortKey: CREATED_AT) { pageInfo { hasNextPage endCursor } nodes { createdAt cancelledAt test lineItems(first: 50) { nodes { quantity product { id } originalUnitPriceSet { shopMoney { amount } } } } } } }`;
+export async function soldByProduct(client, until) {
+  const since = addDays(until, -29), from7 = addDays(until, -6);
+  const tz = await shopTz(client);
+  const off = tzOffset(new Date(`${since}T12:00:00Z`), tz), offU = tzOffset(new Date(`${until}T12:00:00Z`), tz);
+  const orders = await allPages(client, SOLD_Q, `created_at:>='${since}T00:00:00${off}' created_at:<='${until}T23:59:59${offU}'`, 'orders');
+  const sold = {};
+  for (const o of orders) {
+    if (o.cancelledAt || o.test) continue;
+    const d = dayOfTz(o.createdAt, tz);
+    for (const li of o.lineItems?.nodes || []) {
+      const id = li.product?.id; if (!id) continue;
+      const x = (sold[id] = sold[id] || [0, 0, 0]);
+      x[0] += li.quantity; if (d >= from7) x[1] += li.quantity;
+      x[2] = round(x[2] + li.quantity * num(li.originalUnitPriceSet?.shopMoney?.amount));
+    }
+  }
+  return { sold, orders: orders.length, since, until };
+}
+
 export async function testToken(client) {
   const data = await gql(client, SHOP_Q, {});
   log(`shopify ok: ${data.shop.name} (${data.shop.currencyCode}, ${data.shop.plan?.publicDisplayName}, ${data.shop.primaryDomain?.url})`);

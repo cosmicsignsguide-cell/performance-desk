@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Performance report</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FF5A1F'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='800' font-size='38' text-anchor='middle' fill='%23fff'%3E4%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js" onerror="void 0"></script>
+<style>
+/* Client page, second edition (a copy: the live client link is untouched).
+   Built for one question a brand owner asks: is the ad money coming back, where, and do we have
+   the stock to keep selling? Two colours carry it everywhere: blue is money out (ad spend),
+   orange is money back (last-click sales). The top of the page is the ROAS sum itself,
+   sales ÷ spend = ROAS, so the one number everyone argues about is shown with its working. */
+:root{
+  --canvas:#F0F1F3; --paper:#FFFFFF; --ink:#1C1D1F; --muted:#5B6068; --faint:#80868F;
+  --line:#E0E2E6; --line2:#ECEDF0; --chip:#E4E6EA; --hover:rgba(28,29,31,.04);
+  --spend:#257de0; --spend-soft:rgba(37,125,224,.14); --sales:#f47230; --sales-soft:rgba(244,114,48,.16);
+  --brand:#FF5A1F; --sel:#1C1D1F; --sel-ink:#FFFFFF; --focus:#257de0;
+  --good:#1E7F45; --good-bg:#E5F2EA; --warn:#8A5500; --warn-bg:#FBEFD8; --crit:#B42323; --crit-bg:#FAE6E6;
+  --disp:"Bricolage Grotesque","Hanken Grotesk",system-ui,sans-serif;
+  --ui:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --canvas:#111214; --paper:#18191C; --ink:#ECEDEF; --muted:#A5AAB2; --faint:#7E848D;
+  --line:#2C2E33; --line2:#222428; --chip:#26282C; --hover:rgba(255,255,255,.04);
+  --spend:#338ced; --spend-soft:rgba(51,140,237,.2); --sales:#e76624; --sales-soft:rgba(231,102,36,.22);
+  --sel:#ECEDEF; --sel-ink:#111214; --focus:#5AA2F0;
+  --good:#53C483; --good-bg:rgba(83,196,131,.14); --warn:#E8A93F; --warn-bg:rgba(232,169,63,.15); --crit:#F27777; --crit-bg:rgba(242,119,119,.15);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--canvas);color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.num,.t td,.big,.stat b{font-variant-numeric:tabular-nums}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* Top bar: who this is for, and the period. Stays put while the page scrolls. */
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--canvas) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-top:12px;padding-bottom:12px}
+.who{display:flex;align-items:baseline;gap:12px;margin-right:auto;min-width:0}
+.who h1{font:700 26px/1.1 var(--disp);letter-spacing:-.02em;white-space:nowrap}
+.who .by{font-size:13px;color:var(--muted);white-space:nowrap}
+.who .by i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--brand);margin-right:6px;vertical-align:1px}
+.ranges{display:flex;gap:2px;background:var(--chip);padding:3px;border-radius:999px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.ranges::-webkit-scrollbar{display:none}
+.ranges button{padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--muted);white-space:nowrap}
+.ranges button:hover{color:var(--ink)}
+.ranges button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink)}
+.custom{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);width:100%;justify-content:flex-end}
+.custom input{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.custom button{background:var(--sel);color:var(--sel-ink);border-radius:8px;padding:6px 12px;font-weight:600}
+.custom .err{color:var(--crit);width:100%;text-align:right}
+
+main{padding:28px 0 64px}
+.section{margin-top:28px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+h2{font:600 21px/1.2 var(--disp);letter-spacing:-.012em}
+.lede{color:var(--muted);font-size:14px;margin-top:4px;max-width:72ch}
+.note{color:var(--muted);font-size:13px;margin-top:12px;max-width:90ch}
+.note b{color:var(--ink);font-weight:600}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+
+/* The sum at the top. */
+.when{font-size:14px;color:var(--muted)}
+.when b{color:var(--ink);font-weight:600}
+.eq{display:grid;grid-template-columns:auto auto auto auto auto;justify-content:start;align-items:start;gap:0 clamp(14px,3vw,34px);margin-top:14px}
+.term .big{font:700 clamp(36px,5.2vw,60px)/1 var(--disp);letter-spacing:-.03em;white-space:nowrap}
+.term .lab{margin-top:10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.term .lab i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.term.sales .lab i{background:var(--sales)}
+.term.spend .lab i{background:var(--spend)}
+.term.roas .lab i{background:var(--ink)}
+.term .chg{margin-top:4px;font-size:13px;color:var(--muted);white-space:nowrap}
+.op{font:400 clamp(30px,4.4vw,52px)/1 var(--disp);color:var(--faint);padding-top:2px}
+.cover{margin-top:14px;font-size:13.5px;color:var(--warn);background:var(--warn-bg);border-radius:10px;padding:8px 12px;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:14px 16px 14px 0}
+.stat+.stat{padding-left:16px;border-left:1px solid var(--line)}
+.stat span{display:block;font-size:13px;color:var(--muted)}
+.stat b{display:block;font:600 22px/1.25 var(--disp);letter-spacing:-.01em;margin-top:2px}
+.stat em{display:block;font-style:normal;font-size:12.5px;color:var(--faint);margin-top:2px}
+
+/* Chart and channels */
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.legend i.l{height:3px;border-radius:2px;width:16px}
+.chart{position:relative;margin-top:10px;touch-action:pan-y}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .gl{stroke:var(--line2);stroke-width:1}
+.chart .ax{fill:var(--faint);font-size:11.5px;font-family:var(--ui)}
+.chart .bar{fill:var(--spend)}
+.chart .bar.dim{opacity:.35}
+.chart .ln{fill:none;stroke:var(--sales);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .dot{fill:var(--sales);stroke:var(--paper);stroke-width:2}
+.chart .xh{stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.tip{position:absolute;pointer-events:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.08);min-width:170px;z-index:5}
+.tip b{display:block;font-weight:600;margin-bottom:4px}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.linkbtn{font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--ink)}
+
+/* Tables */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{font-weight:500;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px;vertical-align:bottom}
+.t th:first-child,.t td:first-child{text-align:left;padding-left:0}
+.t td{padding:10px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap}
+.t tbody tr:last-child td{border-bottom:none}
+.t tfoot td{border-top:1px solid var(--line);border-bottom:none;font-weight:600}
+.t td.l{text-align:left}
+.t .sub{display:block;font-size:12px;color:var(--faint);font-weight:400}
+.t tr.on td{background:var(--hover)}
+.t td.wrapc{white-space:normal;min-width:120px}
+.t tr.grp td{padding:14px 0 6px;font-size:12.5px;color:var(--faint);border-bottom:1px solid var(--line2)}
+/* The first column stays in view while a wide table scrolls sideways on a phone. */
+.t.stick td:first-child,.t.stick th:first-child{position:sticky;left:0;background:var(--paper);z-index:1}
+.t.stick tr.on td:first-child{background:color-mix(in srgb,var(--paper) 94%,var(--ink))}
+.rowbtn{text-align:left;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.rowbtn:hover{text-decoration:underline;text-underline-offset:3px}
+.bar2{display:block;height:4px;border-radius:2px;margin-top:5px;margin-left:auto}
+.bar2.s{background:var(--spend)}
+.bar2.v{background:var(--sales)}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+
+/* Chips and filters */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;color:var(--muted)}
+.chip:hover{color:var(--ink);border-color:var(--faint)}
+.chip[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.chip small{font-size:12px;opacity:.75;margin-left:4px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.ctl label{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.ctl select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.filtering{display:inline-flex;align-items:center;gap:8px;font-size:13px;background:var(--chip);border-radius:999px;padding:4px 6px 4px 12px}
+.filtering button{font-size:12.5px;text-decoration:underline;text-underline-offset:2px;color:var(--muted)}
+
+/* Creatives: the ads themselves, on the page background rather than in a box */
+.crgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:14px}
+.cr{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.cr .media{position:relative;aspect-ratio:4/5;background:var(--chip);overflow:hidden}
+.cr .media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cr .media .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13px}
+.cr .tag{position:absolute;left:8px;top:8px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff}
+.cr .play{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.66);color:#fff}
+.cr .play svg{width:12px;height:12px}
+.cr .body{padding:12px 12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.cr .name{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.cr .cat{font-size:12.5px;color:var(--muted);margin-top:-4px}
+.pair{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;align-items:center}
+.pair dt{color:var(--muted)}
+.pair dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.pair .trk{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line2);overflow:hidden;margin-top:-2px}
+.pair .trk i{display:block;height:100%;border-radius:2px}
+.cr .foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-top:auto;padding-top:8px;border-top:1px solid var(--line2)}
+.cr .foot b{color:var(--ink);font-weight:600}
+.more{display:block;margin:16px auto 0;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:600}
+.more:hover{border-color:var(--faint)}
+
+/* Stock */
+.sline{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 16px}
+.sbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:140px}
+.sbox span{display:block;font-size:13px;color:var(--muted)}
+.sbox b{display:block;font:600 22px/1.25 var(--disp)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.st svg{width:12px;height:12px;flex:none}
+.st.out{color:var(--crit);background:var(--crit-bg)}
+.st.low{color:var(--warn);background:var(--warn-bg)}
+.st.ok{color:var(--good);background:var(--good-bg)}
+.st.na{color:var(--muted);background:var(--chip)}
+.prod{display:flex;align-items:center;gap:10px;max-width:420px;white-space:normal}
+.prod img,.prod .noimg{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none;background:var(--chip)}
+.prod a{text-decoration:none}
+.prod a:hover{text-decoration:underline;text-underline-offset:3px}
+.prod .pn{font-weight:600;line-height:1.3}
+.sizes{display:block;font-size:12px;color:var(--warn);font-weight:500}
+
+
+/* Phone lists, shown instead of the wide tables under 640px */
+.mlist{display:none;list-style:none}
+.mlist li{padding:12px 0;border-bottom:1px solid var(--line2)}
+.mlist li:last-child{border-bottom:none}
+.mrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mrow .nm{font-weight:600}
+.mrow .rs{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mnums{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.mnums b{color:var(--ink);font-weight:600}
+.mbars{display:flex;flex-direction:column;gap:3px;margin-top:7px}
+.mbars i{display:block;height:4px;border-radius:2px}
+.mlist .prod{max-width:none}
+.mlist .mrow .st{flex:none}
+
+/* Method notes */
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px;margin-top:12px}
+.how dt{font-weight:600;font-size:14px}
+.how dd{color:var(--muted);font-size:13.5px;margin-top:2px}
+.foot-note{margin-top:20px;font-size:13px;color:var(--faint)}
+
+/* Video and messages */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{position:relative;max-width:min(480px,92vw);width:100%}
+.modal video{width:100%;max-height:82vh;border-radius:12px;background:#000;display:block}
+.modal .x{position:absolute;right:-6px;top:-44px;color:#fff;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.14)}
+.modal .msg{color:#fff;text-align:center;font-size:14px;margin-top:12px}
+.state{max-width:560px;margin:80px auto;text-align:center;padding:0 24px}
+.state h2{margin-bottom:8px}
+.state p{color:var(--muted)}
+.skel{height:14px;border-radius:7px;background:var(--chip);margin:10px 0}
+
+@media (max-width:980px){
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat:nth-child(4){border-left:none;padding-left:0}
+  .stat:nth-child(n+4){border-top:1px solid var(--line)}
+  .how{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .top .wrap{gap:8px}
+  .who h1{font-size:22px}
+  .who .by{display:none}
+  .ranges{width:100%}
+  main{padding-top:20px}
+  .eq{grid-template-columns:auto 1fr;gap:6px 12px}
+  .eq .op{grid-column:1;font-size:28px;padding-top:4px}
+  .eq .term{grid-column:2}
+  .eq .term.sales{grid-column:1/-1}
+  .term .big{font-size:40px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat,.stat+.stat{padding:12px 12px 12px 0;border-left:none}
+  .stat:nth-child(even){padding-left:12px;border-left:1px solid var(--line)}
+  .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .panel{padding:16px 14px;border-radius:14px}
+  .crgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .cr .body{padding:10px}
+  .pair{font-size:12.5px}
+  .hide-sm{display:none}
+  .t td,.t th{padding:9px 6px}
+  table.t{font-size:13.5px}
+  .tw.desk{display:none}
+  .mlist{display:block}
+  .mlist.cats li .mrow .nm{max-width:62%}
+  .sline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sbox{min-width:0}
+  .ctl .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}
+  .ctl .chips::-webkit-scrollbar{display:none}
+  .ctl .chips .chip{flex:none}
+}
+@media (prefers-reduced-motion:no-preference){.ranges button,.chip{transition:background-color .15s,color .15s}}
+</style>
+</head>
+<body>
+<header class="top" id="top" hidden></header>
+<main id="app"><div class="wrap"><div class="state" id="loading"><div class="skel" style="width:60%;margin:0 auto 18px"></div><div class="skel"></div><div class="skel" style="width:80%"></div><p style="margin-top:16px">Loading your numbers.</p></div></div></main>
+<script>
+(function(){
+'use strict';
+var CFG=window.DESK_CONFIG||{};
+var API=String(CFG.syncUrl||'').replace(/\/(sync|run)(\?.*)?$/,'').replace(/\/$/,'');
+var TOKEN=(function(){ try{ var sp=new URLSearchParams(location.search); var t=sp.get('s')||(location.hash||'').replace(/^#/,''); return /^[A-Za-z0-9_-]{16,80}$/.test(t)?t:''; }catch(e){ return ''; } })();
+
+/* ------------------------------------------------------------ helpers */
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var SYM={INR:'₹',USD:'$',AED:'AED ',LKR:'Rs ',CAD:'C$',AUD:'A$',GBP:'£',EUR:'€'};
+var UNT='Untagged / mixed', UNT_LABEL='Mixed and catalog';
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
+function safeUrl(u){ u=String(u||''); return /^https:\/\//i.test(u)?u:''; }
+function addDays(s,n){ var d=new Date(s+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function diffDays(a,b){ return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5); }
+function dm(d){ return (+d.slice(8))+' '+MON[+d.slice(5,7)-1]; }
+function dmy(d){ return dm(d)+' '+d.slice(0,4); }
+function spanTxt(a,b){ if(a===b) return dmy(a); if(a.slice(0,7)===b.slice(0,7)) return (+a.slice(8))+' to '+dmy(b); if(a.slice(0,4)===b.slice(0,4)) return dm(a)+' to '+dmy(b); return dmy(a)+' to '+dmy(b); }
+function catLabel(k){ return k===UNT?UNT_LABEL:k; }
+function daysTxt(d){ return d<1?'under a day':d>90?'over 90 days':Math.round(d)+' day'+(Math.round(d)===1?'':'s'); }
+var CUR='INR';
+function money(v){ if(v==null||!isFinite(v)) return 'n/a'; var s=SYM[CUR]||CUR+' ', a=Math.abs(v), neg=v<0?'−':'';
+  if(CUR==='INR'){ if(a>=1e7) return neg+s+(a/1e7).toFixed(2)+' Cr'; if(a>=1e5) return neg+s+(a/1e5).toFixed(a>=1e6?1:2)+' L'; return neg+s+Math.round(a).toLocaleString('en-IN'); }
+  if(a>=1e6) return neg+s+(a/1e6).toFixed(2)+'M'; if(a>=1e4) return neg+s+(a/1e3).toFixed(1)+'K'; return neg+s+Math.round(a).toLocaleString('en-US'); }
+function moneyAxis(v){ var s=SYM[CUR]||'', a=Math.abs(v); if(CUR==='INR'){ if(a>=1e7) return s+(+(a/1e7).toFixed(1))+'Cr'; if(a>=1e5) return s+(+(a/1e5).toFixed(1))+'L'; if(a>=1e3) return s+(+(a/1e3).toFixed(0))+'K'; return s+Math.round(a); } if(a>=1e6) return s+(+(a/1e6).toFixed(1))+'M'; if(a>=1e3) return s+(+(a/1e3).toFixed(0))+'K'; return s+Math.round(a); }
+function num(v){ return v==null||!isFinite(v)?'n/a':Math.round(v).toLocaleString('en-IN'); }
+function xr(v){ return v==null||!isFinite(v)?'n/a':v.toFixed(2)+'x'; }
+function pct(v){ return v==null||!isFinite(v)?'n/a':Math.round(v*100)+'%'; }
+function chg(cur,prev,kind){ // the change against the period before, in words a client reads at a glance
+  if(cur==null||prev==null||!isFinite(cur)||!isFinite(prev)) return '';
+  if(kind==='x'){ var dd=cur-prev; if(Math.abs(dd)<0.005) return 'same as before'; return (dd>0?'▲ ':'▼ ')+Math.abs(dd).toFixed(2)+'x'; }
+  if(!prev) return cur?'new in this period':'';
+  var p=(cur-prev)/prev; if(Math.abs(p)<0.005) return 'same as before'; return (p>0?'▲ ':'▼ ')+Math.abs(Math.round(p*100))+'%';
+}
+function ago(iso){ if(!iso) return ''; var m=Math.round((Date.now()-Date.parse(iso))/60000); if(!isFinite(m)) return ''; if(m<2) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<36) return h+' hour'+(h>1?'s':'')+' ago'; var d=Math.round(h/24); return d+' days ago'; }
+function norm(t){ return ' '+String(t||'').toLowerCase().replace(/[_|\-\/.:+,#()\[\]]+/g,' ').replace(/\s+/g,' ')+' '; }
+function normName(v){ return String(v==null?'':v).trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+var ICON={
+  out:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 12 12 4" stroke="currentColor" stroke-width="1.8"/></svg>',
+  low:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="currentColor"/></svg>',
+  ok:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  na:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  play:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>'
+};
+
+/* ------------------------------------------------------------ state */
+var ST={range:'7d',from:'',to:'',cat:'',crSort:'spend',crIdle:false,crShow:24,stView:'attention',stShow:25,table:false,customErr:''};
+var M=null;
+
+/* ------------------------------------------------------------ data */
+function load(){
+  if(!TOKEN||!API){ return fail('This link is not complete.','Open the full link your Per4mance Guru account manager sent you.'); }
+  var base=API+'/r/'+encodeURIComponent(TOKEN);
+  var feed=fetch(base+'/d',{cache:'no-store'}).then(function(r){ if(r.status===404) throw new Error('gone'); if(!r.ok) throw new Error('http'); return r.json(); });
+  var stock=fetch(base+'/s',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+  Promise.all([feed,stock]).then(function(a){ M=prepare(a[0],a[1]); if(M.c.lifetime&&!M.lifeFrom&&ST.range==='lifetime') ST.range='7d'; render(); })
+    .catch(function(e){ if(String(e&&e.message)==='gone') fail('This link is no longer active.','Ask your Per4mance Guru account manager for a new link.'); else fail('The numbers did not load.','Check your connection and reload the page. If it keeps happening, tell your account manager.'); });
+}
+function fail(h,p){ document.getElementById('app').innerHTML='<div class="wrap"><div class="state"><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></div></div>'; }
+
+function prepare(d,s){
+  var c=d.client||{}; CUR=c.currency||'INR';
+  var daily=(d.daily||[]).filter(function(r){ return r&&r.date&&!r.sample; });
+  // Older days (Lifetime clients) join only where a platform has no stored day yet, never twice.
+  if(Array.isArray(d.history)&&d.history.length){ var first={}; daily.forEach(function(r){ if(!first[r.platform]||r.date<first[r.platform]) first[r.platform]=r.date; });
+    daily=daily.concat(d.history.filter(function(r){ return r&&r.date&&(!first[r.platform]||r.date<first[r.platform]); })); }
+  var life=null; daily.forEach(function(r){ if((r.spend||r.orders||r.totalSales||r.netSales)&&(!life||r.date<life)) life=r.date; });
+  var S=d.sources||null, ledger=(S&&S.ledger)||[];
+  var lcFrom=null; ((S&&S.days)||[]).forEach(function(x){ if(x[4]&&(!lcFrom||x[0]<lcFrom)) lcFrom=x[0]; });
+  if(!lcFrom&&ledger.length){ ledger.forEach(function(r){ if(!lcFrom||r[0]<lcFrom) lcFrom=r[0]; }); }
+  var ent=d.entities||{};
+  var adFrom=null; (ent.adsets||[]).concat(ent.ads||[]).forEach(function(e){ for(var k in (e.days||{})) if(!adFrom||k<adFrom) adFrom=k; });
+  // Entity names by id, for UTMs that carry ids instead of names.
+  var idName={}; (ent.campaigns||[]).concat(ent.adsets||[],ent.ads||[]).forEach(function(e){ if(e&&e.id) idName[String(e.id)]=e.name; });
+  var products=null, stockAt='', stockFull=false;
+  if(s&&Array.isArray(s.products)&&s.products.length){ products=s.products; stockAt=s.updatedAt||''; stockFull=true; }
+  else if(Array.isArray(ent.products)&&ent.products.length){ products=ent.products.map(function(p){ return {id:p.id,t:p.title||'',cat:catOf(c,p.title)||UNT,inv:p.inventory==null?null:p.inventory,tr:p.inventory!=null,img:p.image||'',price:p.price||0,url:p.url||'',u30:p.units||0,u7:p.units7||0,r30:p.revenue||0}; }); stockAt=(ent.entitiesAt&&ent.entitiesAt.shopify)||''; }
+  return {c:c,today:d.today,daily:daily,lifeFrom:life,S:S,ledger:ledger,lcFrom:lcFrom,ent:ent,adFrom:adFrom,idName:idName,products:products,stockAt:stockAt,stockFull:stockFull,lastRun:(d.lastRun&&d.lastRun.hourly)||''};
+}
+function catOf(c){ var cats=c.categories||[]; for(var i=1;i<arguments.length;i++){ var t=arguments[i]; if(!t) continue; var n=norm(t); for(var j=0;j<cats.length;j++){ var kws=cats[j][1]||[]; for(var k=0;k<kws.length;k++) if(n.indexOf(String(kws[k]).toLowerCase())>=0) return cats[j][0]; } } return null; }
+
+/* ------------------------------------------------------------ periods */
+function rangeSpec(range){ var today=M.today, dom=parseInt(today.slice(8),10);
+  switch(range){
+    case 'today': return {days:1,offset:0,prev:{days:1,offset:7},label:'Today',prevLabel:'the same day last week'};
+    case 'yesterday': return {days:1,offset:1,prev:{days:1,offset:8},label:'Yesterday',prevLabel:'the same day last week'};
+    case '14d': return {days:14,offset:1,prev:{days:14,offset:15},label:'Last 14 days',prevLabel:'the 14 days before'};
+    case '30d': return {days:30,offset:1,prev:{days:30,offset:31},label:'Last 30 days',prevLabel:'the 30 days before'};
+    case 'MTD': return {days:dom,offset:0,prev:{days:dom,offset:dom},label:'This month',prevLabel:'the same days last month'};
+    case 'LM': { var lmEnd=addDays(today,-dom), lmDays=parseInt(lmEnd.slice(8),10), pEnd=addDays(lmEnd,-lmDays), pDays=parseInt(pEnd.slice(8),10);
+      return {days:lmDays,offset:dom,prev:{days:pDays,offset:dom+lmDays},label:'Last month ('+MONF[+lmEnd.slice(5,7)-1]+')',prevLabel:MONF[+pEnd.slice(5,7)-1]}; }
+    case 'lifetime': { var f=M.lifeFrom; if(!f) return rangeSpec('7d'); var n=diffDays(f,today)+1; return {days:n,offset:0,prev:null,label:'Lifetime',prevLabel:''}; }
+    case 'custom': { var a=ST.from, b=ST.to; if(!a||!b) return rangeSpec('7d'); var nn=diffDays(a,b)+1, off=diffDays(b,today); return {days:nn,offset:off,prev:{days:nn,offset:off+nn},label:'Custom',prevLabel:'the '+nn+' day'+(nn>1?'s':'')+' before'}; }
+    default: return {days:7,offset:1,prev:{days:7,offset:8},label:'Last 7 days',prevLabel:'the 7 days before'};
+  } }
+function win(spec){ var end=addDays(M.today,-spec.offset); return {start:addDays(end,-(spec.days-1)),end:end}; }
+function inW(d,w){ return d>=w.start&&d<=w.end; }
+// Last-click numbers exist from the first day the store's orders were read with their UTMs.
+function lcWin(w){ if(!M.lcFrom||M.lcFrom>w.end) return null; return {start:w.start<M.lcFrom?M.lcFrom:w.start,end:w.end,cut:w.start<M.lcFrom}; }
+// Categories and creatives need ad-level days (kept for the last 35 to 62 days) and last-click days;
+// both sides of their ROAS use only the days that have both.
+function effWin(w){ var st=w.start; if(M.adFrom&&M.adFrom>st) st=M.adFrom; if(M.lcFrom&&M.lcFrom>st) st=M.lcFrom; if(st>w.end) return null; return {start:st,end:w.end,cut:st>w.start}; }
+
+/* ------------------------------------------------------------ numbers */
+function spendIn(w){ var o={m:0,g:0}; M.daily.forEach(function(r){ if(!inW(r.date,w)) return; if(r.platform==='meta') o.m+=r.spend||0; else if(r.platform==='google') o.g+=r.spend||0; }); o.t=o.m+o.g; return o; }
+function storeIn(w){ var o={has:false,ts:0,ns:0,rv:0,rf:0,orders:0}; M.daily.forEach(function(r){ if(r.platform!=='shopify'||!inW(r.date,w)) return; o.has=true; o.ts+=r.totalSales||0; o.ns+=r.netSales||0; o.rv+=r.reversals||0; o.rf+=r.refunds||0; o.orders+=r.orders||0; });
+  o.sales=Math.max(o.ts,o.ns); o.bsales=o.sales+(o.rv||o.rf||0); return o; }
+function isPaid(r){ return /\(paid\)/.test(r[2]||'')&&(r[1]==='Meta'||r[1]==='Google'); }
+function lcIn(w){ var o={n:0,v:0,mn:0,mv:0,gn:0,gv:0,alln:0,allv:0,other:{}}; if(!w) return null;
+  M.ledger.forEach(function(r){ if(!inW(r[0],w)) return; var n=r[9]||0, v=r[10]||0; o.alln+=n; o.allv+=v;
+    if(isPaid(r)){ o.n+=n; o.v+=v; if(r[1]==='Meta'){ o.mn+=n; o.mv+=v; } else { o.gn+=n; o.gv+=v; } }
+    else { var k=r[2]||'Other'; var x=o.other[k]||(o.other[k]={n:0,v:0}); x.n+=n; x.v+=v; } });
+  return o; }
+
+/* Spend and last-click sales by product category. The same rules as the team's dashboard, so the
+   two pages always agree: Meta spend by ad set name, an ad set with no category in its name split
+   by its ads' names and by the catalog products Meta spent on, the rest by campaign name; Google
+   spend by product type and title (Shopping) or campaign name; last-click orders by the ad, then
+   the ad set, then the campaign their UTMs name. */
+function categories(w0){
+  var w=effWin(w0)||{start:w0.end,end:w0.end,cut:true,none:true}, c=M.c, ent=M.ent, names=(c.categories||[]).map(function(z){ return z[0]; }).concat([UNT]);
+  var A={}; names.forEach(function(n){ A[n]={ms:0,gs:0,n:0,v:0,so:0,sv:0}; });
+  var add=function(k,days){ k=A[k]?k:UNT; for(var d in days||{}) if(inW(d,w)) A[k].ms+=((days[d]||[])[0]||0); };
+  var catx={}; M.daily.forEach(function(r){ if(r.platform==='meta'&&r.catx&&inW(r.date,w)) catx[r.date]=r.catx; });
+  var metaCamps=(ent.campaigns||[]).filter(function(e){ return e.platform==='meta'; }), campName={}; metaCamps.forEach(function(e){ campName[e.id]=e.name; });
+  var sets=ent.adsets||[], ads=ent.ads||[], setCamp={};
+  sets.forEach(function(st){ setCamp[st.campaignId]=1;
+    var k=catOf(c,st.name); if(k){ add(k,st.days); return; }
+    var left={}; for(var d in st.days||{}) left[d]=((st.days[d]||[])[0]||0);
+    ads.forEach(function(a){ if(a.adsetId!==st.id) return; var ka=catOf(c,a.name); if(!ka) return; add(ka,a.days); for(var dd in a.days||{}) if(left[dd]!=null) left[dd]-=((a.days[dd]||[])[0]||0); });
+    for(var d2 in left){ var x=(catx[d2]||{})[st.id]; if(!x||!inW(d2,w)) continue; var base=Math.max(0,left[d2]); for(var kc in x){ if(!A[kc]) continue; var take=Math.min(base*(x[kc]||0),Math.max(0,left[d2])); if(take<=0) continue; A[kc].ms+=take; left[d2]-=take; } }
+    var rest={}; for(var d3 in left) rest[d3]=[left[d3]];
+    add(catOf(c,st.campaignName||campName[st.campaignId])||UNT,rest);
+  });
+  metaCamps.forEach(function(e){ if(!setCamp[e.id]) add(catOf(c,e.name)||UNT,e.days); });
+  var gRows=M.daily.filter(function(r){ return r.platform==='google'&&inW(r.date,w); });
+  if(gRows.some(function(r){ return r.cats; })){ gRows.forEach(function(r){ for(var k in r.cats||{}){ var n=A[k]?k:UNT; A[n].gs+=r.cats[k]||0; } }); }
+  else (ent.campaigns||[]).filter(function(e){ return e.platform==='google'; }).forEach(function(e){ var k=catOf(c,e.name)||UNT; for(var d in e.days||{}) if(inW(d,w)) A[k].gs+=((e.days[d]||[])[0]||0); });
+  M.daily.forEach(function(r){ if(r.platform!=='shopify'||!inW(r.date,w)) return; for(var k in r.cats||{}){ var n=A[k]?k:UNT, t=r.cats[k]||[]; A[n].so+=t[0]||0; A[n].sv+=t[2]||0; } });
+  var look=function(v){ var t=String(v||'').trim(); return /^\d{6,}$/.test(t)&&M.idName[t]?M.idName[t]:t; };
+  var lw=M.lcFrom&&!w.none?w:null;
+  if(lw) M.ledger.forEach(function(r){ if(!inW(r[0],lw)||!isPaid(r)) return; var m=M.S&&M.S.camps&&M.S.camps[r[12]];
+    var k=catOf(c,look(r[7]))||catOf(c,look(r[6]))||catOf(c,m&&m.name)||catOf(c,look(r[5]))||UNT; A[k].n+=r[9]||0; A[k].v+=r[10]||0; });
+  return {names:names,A:A,hasStore:M.daily.some(function(r){ return r.platform==='shopify'&&r.cats&&inW(r.date,w); }),lw:lw,w:w};
+}
+
+/* Creatives: Meta ads grouped by name, so one creative running in several ad sets is one card.
+   Its last-click sales are the orders whose utm_content (or, failing that, utm_term) names it,
+   by ad id or by ad name. */
+function creatives(w0){
+  var w=effWin(w0)||{start:w0.end,end:w0.end,none:true}, c=M.c, ads=(M.ent.ads||[]).filter(function(a){ return !a.platform||a.platform==='meta'; });
+  var G={}, byId={}, byName={};
+  ads.forEach(function(a){ var key=normName(a.name)||String(a.id); var g=G[key];
+    if(!g) g=G[key]={key:key,name:a.name||'(no name)',ads:[],thumb:'',isVideo:false,videoAd:'',active:false,cat:'',spend:0,imp:0,clk:0,n:0,v:0,created:''};
+    g.ads.push(a); if(!g.thumb&&safeUrl(a.thumb)) g.thumb=a.thumb; if(a.isVideo&&!g.videoAd){ g.isVideo=true; g.videoAd=String(a.id); }
+    if(/^active/i.test(String(a.pstatus||a.status||''))) g.active=true;
+    if(!g.cat) g.cat=catOf(c,a.name,a.adsetName,a.campaignName)||'';
+    if(a.createdDate&&(!g.created||a.createdDate<g.created)) g.created=a.createdDate;
+    for(var d in a.days||{}) if(inW(d,w)){ var t=a.days[d]||[]; g.spend+=t[0]||0; g.imp+=t[1]||0; g.clk+=t[2]||0; }
+    byId[String(a.id)]=key; byName[normName(a.name)]=key; });
+  var lw=M.lcFrom&&!w.none?w:null, tot={n:0,v:0,mn:0,mv:0};
+  if(lw) M.ledger.forEach(function(r){ if(!inW(r[0],lw)||r[1]!=='Meta'||!isPaid(r)) return; var n=r[9]||0, v=r[10]||0; tot.n+=n; tot.v+=v;
+    var hit=function(x){ x=String(x||'').trim(); if(!x) return ''; return byId[x]||byName[normName(x)]||''; };
+    var key=hit(r[7])||hit(r[6]); if(key&&G[key]){ G[key].n+=n; G[key].v+=v; tot.mn+=n; tot.mv+=v; } });
+  var list=Object.keys(G).map(function(k){ var g=G[k]; g.cat=g.cat||UNT; g.roas=g.spend?g.v/g.spend:null; return g; });
+  return {list:list,tot:tot,lw:lw,w:w};
+}
+
+/* Stock: days left = units in stock ÷ units sold per day (last 7 days, else the last 30). */
+function stockRows(){ var P=M.products||[]; return P.map(function(p){
+    var pace=(p.u7||0)>0?(p.u7/7):((p.u30||0)>0?p.u30/30:0), inv=p.inv;
+    var days=(inv==null||!p.tr)?null:(inv<=0?0:(pace>0?inv/pace:Infinity));
+    var s=(inv==null||!p.tr)?'na':(inv<=0?'out':(days<14?'low':'ok'));
+    return {p:p,pace:pace,days:days,s:s,cat:p.cat||UNT}; }); }
+function stockByCat(rows){ var o={}; rows.forEach(function(r){ var k=r.cat, x=o[k]||(o[k]={units:0,pace:0,out:0,low:0,n:0,tracked:0}); x.n++; if(r.s==='na') return; x.tracked++; x.units+=Math.max(0,r.p.inv||0); x.pace+=r.pace; if(r.s==='out'&&(r.p.u30||0)>0) x.out++; if(r.s==='low') x.low++; }); return o; }
+
+/* ------------------------------------------------------------ render */
+var RANGES=[['today','Today'],['yesterday','Yesterday'],['7d','7 days'],['14d','14 days'],['30d','30 days'],['MTD','This month'],['LM','Last month'],['lifetime','Lifetime'],['custom','Custom']];
+function allowed(k){ if(k==='lifetime') return !!(M.c.lifetime&&M.lifeFrom); if(k==='custom') return !!M.c.reportCustom; return true; }
+
+function render(){
+  if(!allowed(ST.range)) ST.range='7d';
+  var c=M.c; document.title=(c.name||'Performance')+' performance report';
+  var spec=rangeSpec(ST.range), w=win(spec), pw=spec.prev?win(spec.prev):null;
+  var top=document.getElementById('top'); top.hidden=false;
+  var minD=M.lifeFrom||addDays(M.today,-94);
+  top.innerHTML='<div class="wrap"><div class="who"><h1>'+esc(c.name||'')+'</h1><span class="by"><i></i>Performance report by Per4mance Guru'+(M.lastRun?', updated '+esc(ago(M.lastRun)):'')+'</span></div>'
+    +'<div class="ranges" role="group" aria-label="Period">'+RANGES.filter(function(r){ return allowed(r[0]); }).map(function(r){ return '<button type="button" data-act="range" data-v="'+r[0]+'" aria-pressed="'+(ST.range===r[0])+'">'+r[1]+'</button>'; }).join('')+'</div>'
+    +(ST.range==='custom'?'<form class="custom" data-act="custom"><label>From <input type="date" name="from" min="'+minD+'" max="'+M.today+'" value="'+esc(ST.from||addDays(M.today,-7))+'" required></label><label>To <input type="date" name="to" min="'+minD+'" max="'+M.today+'" value="'+esc(ST.to||addDays(M.today,-1))+'" required></label><button type="submit">Show</button>'+(ST.customErr?'<span class="err">'+esc(ST.customErr)+'</span>':'')+'</form>':'')
+    +'</div>';
+  var h='<div class="wrap">';
+  h+=hero(spec,w,pw);
+  h+='<div class="section grid2">'+trend(spec,w)+channels(w)+'</div>';
+  h+=catSection(w);
+  h+=crSection(spec,w);
+  h+=stockSection();
+  h+=howSection();
+  h+='</div>';
+  document.getElementById('app').innerHTML=h;
+  drawChart();
+}
+
+function hero(spec,w,pw){
+  var lw=lcWin(w), sp=spendIn(lw||w), lc=lcIn(lw), store=storeIn(w), spAll=spendIn(w);
+  var plw=pw&&M.lcFrom&&pw.start>=M.lcFrom?pw:null, psp=pw?spendIn(plw||pw):null, plc=plw?lcIn(plw):null, pstore=pw?storeIn(pw):null;
+  var roas=lc&&sp.t?lc.v/sp.t:null, proas=plc&&psp&&psp.t?plc.v/psp.t:null;
+  var when='<div class="when"><b>'+esc(spec.label)+'</b>, '+esc(spanTxt(w.start,w.end))+(spec.prevLabel?'. Changes are against '+esc(spec.prevLabel)+'.':'.')+'</div>';
+  var t=function(cls,big,lab,ch){ return '<div class="term '+cls+'"><div class="big">'+big+'</div><div class="lab"><i></i>'+lab+'</div><div class="chg">'+(ch||'&nbsp;')+'</div></div>'; };
+  var h='<section class="hero">'+when+'<div class="eq" aria-label="Last-click sales divided by ad spend equals last-click ROAS">'
+    +t('sales',lc?money(lc.v):'n/a','Last-click sales',lc&&plc?chg(lc.v,plc.v):'')
+    +'<div class="op" aria-hidden="true">÷</div>'
+    +t('spend',money(sp.t),'Ad spend',psp?chg(sp.t,psp.t):'')
+    +'<div class="op" aria-hidden="true">=</div>'
+    +t('roas',roas!=null?xr(roas):'n/a','Last-click ROAS',roas!=null&&proas!=null?chg(roas,proas,'x'):'')+'</div>';
+  if(!M.lcFrom) h+='<div class="cover">Last-click numbers are not set up for this store yet, so sales and ROAS show as n/a.</div>';
+  else if(lw&&lw.cut) h+='<div class="cover">Last-click data starts on '+esc(dmy(M.lcFrom))+', so the sum above covers '+esc(spanTxt(lw.start,lw.end))+'. Ad spend for the whole period is '+esc(money(spAll.t))+'.</div>';
+  var aov=lc&&lc.n?lc.v/lc.n:null, paov=plc&&plc.n?plc.v/plc.n:null;
+  var blended=store.has&&spAll.t?store.bsales/spAll.t:null, pblended=pstore&&pstore.has&&pw&&spendIn(pw).t?pstore.bsales/spendIn(pw).t:null;
+  var share=lc&&lc.alln?lc.n/lc.alln:null, pshare=plc&&plc.alln?plc.n/plc.alln:null;
+  var stat=function(lab,val,sub){ return '<div class="stat"><span>'+lab+'</span><b>'+val+'</b><em>'+(sub||'&nbsp;')+'</em></div>'; };
+  h+='<div class="stats">'
+    +stat('Last-click orders',lc?num(lc.n):'n/a',lc&&plc?chg(lc.n,plc.n):'')
+    +stat('Average order',aov!=null?money(aov):'n/a',aov!=null&&paov!=null?chg(aov,paov):'')
+    +stat('Ads\u2019 share of store orders',share!=null?pct(share):'n/a',share!=null?num(lc.n)+' of '+num(lc.alln)+' orders':'')
+    +stat('Store sales (Shopify)',store.has?money(store.sales):'n/a',store.has&&pstore&&pstore.has?chg(store.sales,pstore.sales):'')
+    +stat('Blended ROAS',blended!=null?xr(blended):'n/a',blended!=null&&pblended!=null?chg(blended,pblended,'x'):'store sales ÷ ad spend')
+    +'</div></section>';
+  return h;
+}
+
+/* Daily spend (bars) and last-click sales (line) on one money axis. A one-day period shows the
+   14 days up to it, with that day picked out. Long periods fold into weeks or months. */
+var CH=null;
+function trend(spec,w){
+  var cw=w, focus=null;
+  if(spec.days<2){ focus=w.start; cw={start:addDays(w.end,-13),end:w.end}; }
+  var n=diffDays(cw.start,cw.end)+1, unit=n>400?'month':n>92?'week':'day';
+  var B=[], idx={};
+  for(var d=cw.start; d<=cw.end; d=addDays(d,1)){ var k=unit==='day'?d:unit==='week'?addDays(cw.start,Math.floor(diffDays(cw.start,d)/7)*7):d.slice(0,7);
+    if(idx[k]==null){ idx[k]=B.length; B.push({k:k,from:d,to:d,spend:0,lc:null,n:0}); } B[idx[k]].to=d; }
+  M.daily.forEach(function(r){ if(!inW(r.date,cw)||(r.platform!=='meta'&&r.platform!=='google')) return; var k=unit==='day'?r.date:unit==='week'?addDays(cw.start,Math.floor(diffDays(cw.start,r.date)/7)*7):r.date.slice(0,7); var i=idx[k]; if(i!=null) B[i].spend+=r.spend||0; });
+  if(M.lcFrom) M.ledger.forEach(function(r){ if(!inW(r[0],cw)||r[0]<M.lcFrom||!isPaid(r)) return; var k=unit==='day'?r[0]:unit==='week'?addDays(cw.start,Math.floor(diffDays(cw.start,r[0])/7)*7):r[0].slice(0,7); var i=idx[k]; if(i==null) return; B[i].lc=(B[i].lc||0)+(r[10]||0); B[i].n+=r[9]||0; });
+  if(M.lcFrom) B.forEach(function(b){ if(b.lc==null&&b.to>=M.lcFrom) b.lc=0; });
+  CH={B:B,unit:unit,focus:focus};
+  var title=unit==='day'?'Spend and sales by day':unit==='week'?'Spend and sales by week':'Spend and sales by month';
+  var h='<section class="panel"><div class="head"><div><h2>'+title+'</h2><p class="lede">'+(focus?'The 14 days up to '+esc(dmy(focus))+', with that day picked out.':esc(spanTxt(cw.start,cw.end))+'.')+'</p></div>'
+    +'<div class="legend"><span><i style="background:var(--spend)"></i>Ad spend</span><span><i class="l" style="background:var(--sales)"></i>Last-click sales</span></div></div>'
+    +'<div class="chart" id="chart" role="img" aria-label="'+esc(title)+': ad spend as bars and last-click sales as a line"></div>'
+    +'<div style="margin-top:8px"><button type="button" class="linkbtn" data-act="table">'+(ST.table?'Hide the numbers':'Show the numbers as a table')+'</button></div>';
+  if(ST.table){ h+='<div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th scope="col">'+(unit==='day'?'Day':unit==='week'?'Week from':'Month')+'</th><th scope="col">Ad spend</th><th scope="col">Last-click sales</th><th scope="col">ROAS</th></tr></thead><tbody>'
+      +B.slice().reverse().map(function(b){ return '<tr><td>'+esc(unit==='month'?MONF[+b.k.slice(5,7)-1]+' '+b.k.slice(0,4):dmy(b.from))+'</td><td>'+money(b.spend)+'</td><td>'+(b.lc==null?'<span class="faint">n/a</span>':money(b.lc))+'</td><td>'+(b.lc!=null&&b.spend?xr(b.lc/b.spend):'<span class="faint">n/a</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }
+  return h+'</section>';
+}
+function niceMax(v){ if(v<=0) return 1; var raw=v/4, p=Math.pow(10,Math.floor(Math.log10(raw))), steps=[1,2,2.5,5,10]; for(var i=0;i<steps.length;i++){ if(steps[i]*p>=raw) return steps[i]*p*4; } return 10*p*4; }
+function drawChart(){
+  var el=document.getElementById('chart'); if(!el||!CH) return;
+  var B=CH.B, W=Math.max(280,el.clientWidth||600), H=W<520?220:280, pl=50, pr=8, pt=12, pb=28;
+  var maxV=0; B.forEach(function(b){ maxV=Math.max(maxV,b.spend,b.lc||0); }); var top=niceMax(maxV);
+  var iw=W-pl-pr, ih=H-pt-pb, bw=iw/Math.max(1,B.length), barW=Math.max(2,Math.min(26,bw*0.58));
+  var y=function(v){ return pt+ih-(v/top)*ih; };
+  var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+  for(var g=0; g<=4; g++){ var v=top*g/4, yy=y(v); s+='<line class="gl" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'"/><text class="ax" x="'+(pl-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(moneyAxis(v))+'</text>'; }
+  B.forEach(function(b,i){ var x=pl+i*bw+(bw-barW)/2, yv=y(b.spend), hh=Math.max(0,pt+ih-yv); if(hh<=0) return; var r=Math.min(3,barW/2,hh);
+    s+='<path class="bar'+(CH.focus&&b.from!==CH.focus?' dim':'')+'" d="M'+x+' '+(pt+ih)+'V'+(yv+r)+'Q'+x+' '+yv+' '+(x+r)+' '+yv+'H'+(x+barW-r)+'Q'+(x+barW)+' '+yv+' '+(x+barW)+' '+(yv+r)+'V'+(pt+ih)+'Z"/>'; });
+  var path='', on=false; B.forEach(function(b,i){ if(b.lc==null){ on=false; return; } var x=pl+i*bw+bw/2, yy=y(b.lc); path+=(on?'L':'M')+x.toFixed(1)+' '+yy.toFixed(1); on=true; });
+  if(path) s+='<path class="ln" d="'+path+'"/>';
+  B.forEach(function(b,i){ if(b.lc==null) return; var prev=B[i-1], next=B[i+1]; if((prev&&prev.lc!=null)||(next&&next.lc!=null)) return; s+='<circle class="dot" cx="'+(pl+i*bw+bw/2)+'" cy="'+y(b.lc)+'" r="4"/>'; });
+  var every=Math.max(1,Math.ceil(B.length/(W<520?4:7)));
+  B.forEach(function(b,i){ if(i%every&&i!==B.length-1) return; if(i!==B.length-1&&B.length-1-i<every/2&&i%every===0&&i!==0) return; var lab=CH.unit==='month'?MON[+b.k.slice(5,7)-1]+(b.k.slice(5,7)==='01'||i===0?' '+b.k.slice(2,4):''):dm(b.from); s+='<text class="ax" x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(lab)+'</text>'; });
+  s+='<line class="xh" id="xh" x1="0" x2="0" y1="'+pt+'" y2="'+(pt+ih)+'" visibility="hidden"/><circle class="dot" id="xd" r="5" visibility="hidden"/>';
+  s+='<rect x="'+pl+'" y="'+pt+'" width="'+iw+'" height="'+ih+'" fill="transparent" id="hit"/></svg><div class="tip" id="tip" hidden></div>';
+  el.innerHTML=s;
+  var hit=el.querySelector('#hit'), tip=el.querySelector('#tip'), xh=el.querySelector('#xh'), xd=el.querySelector('#xd');
+  var show=function(ev){ var r=el.getBoundingClientRect(), px=ev.clientX-r.left, i=Math.max(0,Math.min(B.length-1,Math.floor((px-pl)/bw))), b=B[i], cx=pl+i*bw+bw/2;
+    xh.setAttribute('x1',cx); xh.setAttribute('x2',cx); xh.setAttribute('visibility','visible');
+    if(b.lc!=null){ xd.setAttribute('cx',cx); xd.setAttribute('cy',y(b.lc)); xd.setAttribute('visibility','visible'); } else xd.setAttribute('visibility','hidden');
+    var lab=CH.unit==='month'?MONF[+b.k.slice(5,7)-1]+' '+b.k.slice(0,4):CH.unit==='week'?spanTxt(b.from,b.to):dmy(b.from);
+    tip.innerHTML='<b>'+esc(lab)+'</b><div><span><i style="background:var(--spend)"></i>Ad spend</span><span>'+money(b.spend)+'</span></div><div><span><i style="background:var(--sales)"></i>Last-click sales</span><span>'+(b.lc==null?'n/a':money(b.lc))+'</span></div><div><span>ROAS</span><span>'+(b.lc!=null&&b.spend?xr(b.lc/b.spend):'n/a')+'</span></div>';
+    tip.hidden=false; var tw=tip.offsetWidth, left=cx+12; if(left+tw>W) left=cx-12-tw; tip.style.left=Math.max(0,left)+'px'; tip.style.top='8px'; };
+  var hide=function(){ tip.hidden=true; xh.setAttribute('visibility','hidden'); xd.setAttribute('visibility','hidden'); };
+  hit.addEventListener('pointermove',show); hit.addEventListener('pointerdown',show); hit.addEventListener('pointerleave',hide);
+}
+
+function channels(w){
+  var lw=lcWin(w), sp=spendIn(lw||w), lc=lcIn(lw);
+  var h='<section class="panel"><div class="head"><div><h2>Channels</h2><p class="lede">'+(lw&&lw.cut?'From '+esc(dmy(lw.start))+', when last-click data starts.':'Where the orders came from, by the last link the customer clicked.')+'</p></div></div>';
+  if(!lc){ return h+'<p class="note">Last-click data is not available for this period.</p></section>'; }
+  var row=function(name,s,n,v){ return '<tr><td class="l wrapc">'+name+'</td><td>'+(s==null?'':money(s))+'</td><td>'+num(n)+'</td><td>'+money(v)+'</td><td>'+(s==null?'':s?'<b>'+xr(v/s)+'</b>':'<span class="faint">n/a</span>')+'</td></tr>'; };
+  var other=Object.keys(lc.other).map(function(k){ return [k,lc.other[k]]; }).sort(function(a,b){ return b[1].v-a[1].v; });
+  var top=other.slice(0,5), rest=other.slice(5).reduce(function(a,x){ a.n+=x[1].n; a.v+=x[1].v; return a; },{n:0,v:0});
+  h+='<div class="tw"><table class="t"><thead><tr><th scope="col">Channel</th><th scope="col">Spend</th><th scope="col">Orders</th><th scope="col">Sales</th><th scope="col">ROAS</th></tr></thead><tbody>'
+    +row('<b>Meta ads</b>',sp.m,lc.mn,lc.mv)+row('<b>Google ads</b>',sp.g,lc.gn,lc.gv)
+    +(top.length?'<tr class="grp"><td colspan="5">Not from an ad</td></tr>':'')
+    +top.map(function(x){ return row(esc(x[0]),null,x[1].n,x[1].v); }).join('')
+    +(rest.n?row('Everything else',null,rest.n,rest.v):'')
+    +'</tbody><tfoot><tr><td class="l">All store orders</td><td>'+money(sp.t)+'</td><td>'+num(lc.alln)+'</td><td>'+money(lc.allv)+'</td><td></td></tr></tfoot></table></div>'
+    +'<p class="note">Orders not from an ad came in by the address typed in, search results, emails, WhatsApp and so on. Test and cancelled orders are left out.</p></section>';
+  return h;
+}
+
+function catSection(w){
+  var c=M.c; if(!(c.categories||[]).length) return '';
+  var C=categories(w), A=C.A, S=M.products?stockByCat(stockRows()):null;
+  var rows=C.names.filter(function(n){ var a=A[n]; return a.ms||a.gs||a.n||a.so||(S&&S[n]&&S[n].n); })
+    .sort(function(a,b){ return (a===UNT)-(b===UNT)||((A[b].ms+A[b].gs)-(A[a].ms+A[a].gs))||(A[b].v-A[a].v); });
+  var maxB=0; rows.forEach(function(n){ maxB=Math.max(maxB,A[n].ms+A[n].gs,A[n].v); });
+  var bar=function(v,cls){ return maxB&&v>0?'<span class="bar2 '+cls+'" style="width:'+Math.max(2,Math.round(v/maxB*120))+'px"></span>':''; };
+  var stockCell=function(n){ if(!S) return ''; var x=S[n]; if(!x||!x.tracked) return '<td><span class="faint">n/a</span></td>';
+    var days=x.pace>0?x.units/x.pace:null;
+    return '<td>'+num(x.units)+'<span class="sub">'+(days!=null?daysTxt(days)+' left':'no recent sales')+(x.out?', '+x.out+' seller'+(x.out>1?'s':'')+' out':'')+'</span></td>'; };
+  var tot={ms:0,gs:0,n:0,v:0,so:0,sv:0}; rows.forEach(function(n){ for(var k in tot) tot[k]+=A[n][k]; });
+  var h='<section class="section panel" id="cats"><div class="head"><div><h2>Categories</h2><p class="lede">Ad spend and the last-click sales it brought, by product category'+(C.w.cut&&!C.w.none?', for '+esc(spanTxt(C.w.start,C.w.end)):'')+'. Pick a category to see its creatives and stock below.</p></div></div>'
+    +'<div class="tw desk"><table class="t stick"><thead><tr><th scope="col">Category</th><th scope="col">Ad spend</th><th scope="col">Last-click orders</th><th scope="col">Last-click sales</th><th scope="col">ROAS</th>'+(C.hasStore?'<th scope="col" class="hide-sm">All store sales</th>':'')+(S?'<th scope="col">In stock</th>':'')+'</tr></thead><tbody>'
+    +rows.map(function(n){ var a=A[n], s=a.ms+a.gs;
+      return '<tr'+(ST.cat===n?' class="on"':'')+'><td><button type="button" class="rowbtn" data-act="cat" data-v="'+esc(n)+'" aria-pressed="'+(ST.cat===n)+'">'+esc(catLabel(n))+'</button>'+(a.gs&&a.ms?'<span class="sub">Meta '+money(a.ms)+', Google '+money(a.gs)+'</span>':a.gs?'<span class="sub">Google</span>':'')+'</td>'
+        +'<td>'+(s?money(s):'<span class="faint">0</span>')+bar(s,'s')+'</td><td>'+(a.n?num(a.n):'<span class="faint">0</span>')+'</td><td>'+(a.v?money(a.v):'<span class="faint">0</span>')+bar(a.v,'v')+'</td>'
+        +'<td><b>'+(s&&a.v?xr(a.v/s):'<span class="faint">n/a</span>')+'</b></td>'+(C.hasStore?'<td class="hide-sm">'+(a.sv?money(a.sv):'<span class="faint">0</span>')+'</td>':'')+stockCell(n)+'</tr>'; }).join('')
+    +'</tbody><tfoot><tr><td>Total</td><td>'+money(tot.ms+tot.gs)+'</td><td>'+num(tot.n)+'</td><td>'+money(tot.v)+'</td><td>'+(tot.ms+tot.gs?xr(tot.v/(tot.ms+tot.gs)):'')+'</td>'+(C.hasStore?'<td class="hide-sm">'+money(tot.sv)+'</td>':'')+(S?'<td></td>':'')+'</tr></tfoot></table></div>'
+    +'<ul class="mlist cats">'+rows.map(function(n){ var a=A[n], s=a.ms+a.gs, x=S&&S[n], days=x&&x.tracked&&x.pace>0?x.units/x.pace:null;
+      return '<li><div class="mrow"><button type="button" class="rowbtn nm" data-act="cat" data-v="'+esc(n)+'" aria-pressed="'+(ST.cat===n)+'">'+esc(catLabel(n))+'</button><span class="rs">'+(s&&a.v?xr(a.v/s)+' ROAS':'<span class="faint">no ROAS</span>')+'</span></div>'
+        +'<div class="mnums"><span>Spend <b>'+money(s)+'</b></span><span>Last-click <b>'+money(a.v)+'</b>, '+num(a.n)+' order'+(a.n===1?'':'s')+'</span>'+(x&&x.tracked?'<span>Stock <b>'+num(x.units)+'</b>'+(days!=null?', '+daysTxt(days)+' left':'')+(x.out?', '+x.out+' seller'+(x.out>1?'s':'')+' out':'')+'</span>':'')+'</div>'
+        +(maxB&&(s||a.v)?'<div class="mbars"><i style="width:'+Math.max(1,Math.round(s/maxB*100))+'%;background:var(--spend)"></i><i style="width:'+Math.max(1,Math.round(a.v/maxB*100))+'%;background:var(--sales)"></i></div>':'')+'</li>'; }).join('')
+      +'<li><div class="mrow"><span class="nm">Total</span><span class="rs">'+(tot.ms+tot.gs?xr(tot.v/(tot.ms+tot.gs))+' ROAS':'')+'</span></div><div class="mnums"><span>Spend <b>'+money(tot.ms+tot.gs)+'</b></span><span>Last-click <b>'+money(tot.v)+'</b>, '+num(tot.n)+' orders</span></div></li></ul>'
+    +'<p class="note">Categories come from the product names in the campaigns, ad sets and ads. '+esc(UNT_LABEL)+' is spend on catalog and sale ads that show many products. All store sales are Shopify net sales of each category\u2019s products from every channel, counted product by product.'+(C.w.cut&&!C.w.none?' Category numbers start on '+esc(dmy(C.w.start))+', the first day with both ad-level spend and last-click data.':'')+'</p></section>';
+  return h;
+}
+
+function crSection(spec,w){
+  var R=creatives(w), c=M.c, list=R.list;
+  var spending=list.filter(function(g){ return g.spend>0||g.v>0; });
+  var pool=ST.crIdle?list:spending;
+  var cats={}; pool.forEach(function(g){ cats[g.cat]=(cats[g.cat]||0)+1; });
+  var shown=pool.filter(function(g){ return !ST.cat||g.cat===ST.cat; });
+  var key=ST.crSort, val=function(g){ return key==='sales'?g.v:key==='roas'?(g.roas==null?-1:g.roas):key==='orders'?g.n:g.spend; };
+  shown.sort(function(a,b){ return val(b)-val(a)||b.spend-a.spend; });
+  var maxB=0; shown.forEach(function(g){ maxB=Math.max(maxB,g.spend,g.v); });
+  var h='<section class="section" id="creatives"><div class="head"><div><h2>Creatives</h2><p class="lede">Every Meta ad that spent in this period, with the last-click sales it brought. The same creative running in several ad sets is one card.</p></div></div>';
+  h+='<div class="ctl"><div class="chips" role="group" aria-label="Category"><button type="button" class="chip" data-act="cat" data-v="" aria-pressed="'+(!ST.cat)+'">All<small>'+pool.length+'</small></button>'
+    +Object.keys(cats).sort(function(a,b){ return (a===UNT)-(b===UNT)||cats[b]-cats[a]; }).map(function(k){ return '<button type="button" class="chip" data-act="cat" data-v="'+esc(k)+'" aria-pressed="'+(ST.cat===k)+'">'+esc(catLabel(k))+'<small>'+cats[k]+'</small></button>'; }).join('')+'</div>'
+    +'<label>Sort by <select data-act="crsort"><option value="spend"'+(key==='spend'?' selected':'')+'>Ad spend</option><option value="sales"'+(key==='sales'?' selected':'')+'>Last-click sales</option><option value="roas"'+(key==='roas'?' selected':'')+'>ROAS</option><option value="orders"'+(key==='orders'?' selected':'')+'>Orders</option></select></label>'
+    +'<label><input type="checkbox" data-act="cridle"'+(ST.crIdle?' checked':'')+'> Include ads with no spend</label></div>';
+  if(ST.cat&&!cats[ST.cat]) h+='<p class="note">No creatives in '+esc(catLabel(ST.cat))+' spent in this period.</p>';
+  if(!shown.length&&!(ST.cat&&!cats[ST.cat])) h+='<p class="note">No Meta ads spent in this period.</p>';
+  h+='<div class="crgrid">'+shown.slice(0,ST.crShow).map(function(g){
+    var img=safeUrl(g.thumb)?'<img src="'+esc(g.thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'';
+    var tr=function(v,cls){ return '<div class="trk"><i style="width:'+(maxB&&v>0?Math.max(2,Math.round(v/maxB*100)):0)+'%;background:var(--'+cls+')"></i></div>'; };
+    return '<article class="cr"><div class="media"><div class="ph">'+(g.isVideo?'Video':'Image')+'</div>'+img+'<span class="tag">'+(g.active?'Running':'Paused')+'</span>'
+      +(g.isVideo&&g.videoAd?'<button type="button" class="play" data-act="play" data-ad="'+esc(g.videoAd)+'" aria-label="Play '+esc(g.name)+'">'+ICON.play+'Play</button>':'')+'</div>'
+      +'<div class="body"><div class="name" title="'+esc(g.name)+'">'+esc(g.name)+'</div><div class="cat">'+esc(catLabel(g.cat))+(g.ads.length>1?', in '+g.ads.length+' ad sets':'')+'</div>'
+      +'<dl class="pair"><dt>Ad spend</dt><dd>'+money(g.spend)+'</dd>'+tr(g.spend,'spend')+'<dt>Last-click sales</dt><dd>'+money(g.v)+'</dd>'+tr(g.v,'sales')+'</dl>'
+      +'<div class="foot"><span>ROAS <b>'+(g.roas!=null?xr(g.roas):'n/a')+'</b></span><span><b>'+num(g.n)+'</b> order'+(g.n===1?'':'s')+'</span></div></div></article>'; }).join('')+'</div>';
+  if(shown.length>ST.crShow) h+='<button type="button" class="more" data-act="crmore">Show '+Math.min(24,shown.length-ST.crShow)+' more of '+shown.length+'</button>';
+  var t=R.tot; if(R.lw&&t.v) h+='<p class="note">'+pct(t.mv/t.v)+' of Meta last-click sales ('+money(t.mv)+' of '+money(t.v)+') tie to a creative through the ad name or id in the link\u2019s utm_content tag. The rest came through links that did not name the ad.'+(R.w.cut&&!R.w.none?' Creative numbers cover '+esc(spanTxt(R.w.start,R.w.end))+', the days with both ad-level spend and last-click data.':'')+'</p>';
+  return h+'</section>';
+}
+
+function stockSection(){
+  if(!M.products) return M.c.stock?'<section class="section panel" id="stock"><h2>Stock</h2><p class="lede">Stock appears here after the next hourly update.</p></section>':'';
+  var rows=stockRows(), all=rows.filter(function(r){ return !ST.cat||r.cat===ST.cat; });
+  var outSell=all.filter(function(r){ return r.s==='out'&&(r.p.u30||0)>0; }).length, outAll=all.filter(function(r){ return r.s==='out'; }).length, low=all.filter(function(r){ return r.s==='low'; }).length, sizes=all.filter(function(r){ return r.s!=='out'&&r.p.oosv&&(r.p.u30||0)>0; }).length;
+  var view=ST.stView, list;
+  if(view==='best') list=all.filter(function(r){ return (r.p.u30||0)>0; }).sort(function(a,b){ return (b.p.r30||0)-(a.p.r30||0)||b.p.u30-a.p.u30; });
+  else if(view==='all') list=all.slice().sort(function(a,b){ var o={out:0,low:1,ok:2,na:3}; return o[a.s]-o[b.s]||b.pace-a.pace; });
+  else list=all.filter(function(r){ return (r.s==='out'||r.s==='low'||(r.p.oosv&&r.s!=='na'))&&(r.p.u30||0)>0; }).sort(function(a,b){ var o={out:0,low:1,ok:2,na:3}; return o[a.s]-o[b.s]||b.pace-a.pace; });
+  var stc=function(r){ if(r.s==='out') return '<span class="st out">'+ICON.out+'Out of stock</span>'; if(r.s==='low') return '<span class="st low">'+ICON.low+'Low</span>'; if(r.s==='ok') return '<span class="st ok">'+ICON.ok+'In stock</span>'; return '<span class="st na">'+ICON.na+'Not tracked</span>'; };
+  var h='<section class="section panel" id="stock"><div class="head"><div><h2>Stock</h2><p class="lede">'+(M.stockFull?'Every product on sale, live from Shopify':'Best-selling products, from Shopify')+(M.stockAt?', updated '+esc(ago(M.stockAt)):'')+'. Days left is the stock divided by the units sold per day over the last 7 days.</p></div>'
+    +(ST.cat?'<span class="filtering">'+esc(catLabel(ST.cat))+' only <button type="button" data-act="cat" data-v="">Show all</button></span>':'')+'</div>';
+  h+='<div class="sline"><div class="sbox"><span>Sellers out of stock</span><b>'+num(outSell)+'</b></div><div class="sbox"><span>Under 14 days left</span><b>'+num(low)+'</b></div><div class="sbox"><span>Some sizes or colours out</span><b>'+num(sizes)+'</b></div><div class="sbox"><span>Products on sale</span><b>'+num(all.length)+'</b></div></div>';
+  h+='<div class="ctl"><div class="chips" role="group" aria-label="Which products"><button type="button" class="chip" data-act="stview" data-v="attention" aria-pressed="'+(view==='attention')+'">Needs attention</button><button type="button" class="chip" data-act="stview" data-v="best" aria-pressed="'+(view==='best')+'">Best sellers</button><button type="button" class="chip" data-act="stview" data-v="all" aria-pressed="'+(view==='all')+'">All products</button></div></div>';
+  if(!list.length) h+='<p class="note">'+(view==='attention'?'Nothing needs attention: every product that sold in the last 30 days has more than 14 days of stock.':'No products to show.')+'</p>';
+  else h+='<div class="tw desk"><table class="t stick"><thead><tr><th scope="col">Product</th><th scope="col" class="hide-sm">Price</th><th scope="col">Sold, 30 days</th><th scope="col">In stock</th><th scope="col">Days left</th><th scope="col">Status</th></tr></thead><tbody>'
+    +list.slice(0,ST.stShow).map(function(r){ var p=r.p, img=safeUrl(p.img)?'<img src="'+esc(p.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="noimg"></span>', nm=safeUrl(p.url)?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">'+esc(p.t||'(no name)')+'</a>':esc(p.t||'(no name)');
+      return '<tr><td><div class="prod">'+img+'<div><div class="pn">'+nm+'</div><span class="sub">'+esc(catLabel(r.cat))+'</span>'+(p.oosv&&r.s!=='out'?'<span class="sizes">Some sizes or colours are out</span>':'')+'</div></div></td>'
+        +'<td class="hide-sm">'+(p.price?money(p.price):'<span class="faint">n/a</span>')+'</td><td>'+num(p.u30||0)+'</td><td>'+(p.inv==null||!p.tr?'<span class="faint">n/a</span>':num(p.inv))+'</td>'
+        +'<td>'+(r.days==null?'<span class="faint">n/a</span>':r.days===Infinity?'<span class="faint">no recent sales</span>':r.days===0?'0':r.days>90?'over 90':r.days<1?'under 1':num(r.days))+'</td><td>'+stc(r)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  if(list.length) h+='<ul class="mlist">'+list.slice(0,ST.stShow).map(function(r){ var p=r.p, img=safeUrl(p.img)?'<img src="'+esc(p.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="noimg"></span>';
+      return '<li><div class="mrow"><div class="prod">'+img+'<div><div class="pn">'+esc(p.t||'(no name)')+'</div><span class="sub" style="font-size:12px;color:var(--faint)">'+esc(catLabel(r.cat))+'</span></div></div>'+stc(r)+'</div>'
+        +'<div class="mnums"><span>Sold <b>'+num(p.u30||0)+'</b> in 30 days</span><span>In stock <b>'+(p.inv==null||!p.tr?'n/a':num(p.inv))+'</b></span>'+(r.days!=null&&r.days!==Infinity&&r.days>0?'<span><b>'+daysTxt(r.days)+'</b> left</span>':'')+(p.oosv&&r.s!=='out'?'<span style="color:var(--warn)">Some sizes or colours are out</span>':'')+'</div></li>'; }).join('')+'</ul>';
+  if(list.length>ST.stShow) h+='<button type="button" class="more" data-act="stmore">Show '+Math.min(25,list.length-ST.stShow)+' more of '+list.length+'</button>';
+  if(outAll>outSell) h+='<p class="note">'+num(outAll-outSell)+' more product'+(outAll-outSell>1?'s are':' is')+' out of stock but did not sell in the last 30 days, so '+(outAll-outSell>1?'they are':'it is')+' only listed under All products.</p>';
+  return h+'</section>';
+}
+
+function howSection(){
+  return '<section class="section panel"><h2>How these numbers are counted</h2><dl class="how">'
+    +'<div><dt>Last-click sales</dt><dd>An order counts for the ad the customer last clicked before buying, read from the UTM tags on the ad link. Each order counts once. This is lower than what Meta or Google report, because the ad platforms also count views and earlier clicks.</dd></div>'
+    +'<div><dt>Last-click ROAS</dt><dd>Last-click sales divided by ad spend on Meta and Google for the same days.</dd></div>'
+    +'<div><dt>Store sales and blended ROAS</dt><dd>Store sales are Shopify\u2019s total sales from every channel. Blended ROAS is store sales, with returns and cancellations booked in the period added back, divided by ad spend.</dd></div>'
+    +'<div><dt>Categories</dt><dd>Read from the product names used in the campaigns, ad sets and ads. Catalog and sale ads that show many products are split by the products Meta spent on where Meta reports it.</dd></div>'
+    +'<div><dt>Stock</dt><dd>Live from Shopify, refreshed every hour. A product counts as low when its stock would run out in under 14 days at the last 7 days\u2019 pace.</dd></div>'
+    +'<div><dt>Orders left out</dt><dd>Test orders and cancelled orders are not counted anywhere on this page.</dd></div>'
+    +'</dl><p class="foot-note">Prepared by Per4mance Guru. Ad numbers refresh every hour; the last 7 days are read again each night, because Meta and Google keep adding conversions to recent days.</p></section>';
+}
+
+/* ------------------------------------------------------------ actions */
+document.addEventListener('click',function(ev){ var b=ev.target.closest('[data-act]'); if(!b||!M) return; var a=b.getAttribute('data-act'), v=b.getAttribute('data-v');
+  if(a==='range'){ ST.range=v; ST.crShow=24; ST.customErr=''; if(v==='custom'&&!ST.from){ ST.from=addDays(M.today,-7); ST.to=addDays(M.today,-1); } render(); }
+  else if(a==='cat'){ ST.cat=(ST.cat===v||!v)?'':v; ST.crShow=24; ST.stShow=25; var y=window.scrollY; render(); window.scrollTo(0,y); }
+  else if(a==='crmore'){ ST.crShow+=24; render(); }
+  else if(a==='stmore'){ ST.stShow+=25; render(); }
+  else if(a==='stview'){ ST.stView=v; ST.stShow=25; var y2=window.scrollY; render(); window.scrollTo(0,y2); }
+  else if(a==='table'){ ST.table=!ST.table; var y3=window.scrollY; render(); window.scrollTo(0,y3); }
+  else if(a==='play') play(b.getAttribute('data-ad'));
+});
+document.addEventListener('change',function(ev){ var t=ev.target; if(!M) return;
+  if(t.matches('[data-act="crsort"]')){ ST.crSort=t.value; var y=window.scrollY; render(); window.scrollTo(0,y); }
+  else if(t.matches('[data-act="cridle"]')){ ST.crIdle=t.checked; var y2=window.scrollY; render(); window.scrollTo(0,y2); }
+});
+document.addEventListener('submit',function(ev){ var f=ev.target; if(!f.matches('[data-act="custom"]')) return; ev.preventDefault();
+  var a=f.elements.from.value, b=f.elements.to.value, min=M.lifeFrom||addDays(M.today,-94);
+  if(!a||!b){ ST.customErr='Pick both dates.'; }
+  else if(a>b){ ST.customErr='The start date is after the end date.'; }
+  else if(b>M.today||a<min){ ST.customErr='Pick dates between '+dmy(min)+' and '+dmy(M.today)+'.'; }
+  else { ST.from=a; ST.to=b; ST.customErr=''; }
+  render(); });
+function play(adId){ if(!adId) return; var m=document.createElement('div'); m.className='modal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label','Video');
+  m.innerHTML='<div class="box"><button type="button" class="x" data-close>Close</button><video controls autoplay playsinline src="'+esc(API+'/r/'+encodeURIComponent(TOKEN)+'/v/'+encodeURIComponent(adId))+'"></video><p class="msg" hidden>Meta has no playable file for this video.</p></div>';
+  var close=function(){ m.remove(); document.removeEventListener('keydown',key); }, key=function(e){ if(e.key==='Escape') close(); };
+  m.addEventListener('click',function(e){ if(e.target===m||e.target.hasAttribute('data-close')) close(); });
+  m.querySelector('video').addEventListener('error',function(){ this.remove(); m.querySelector('.msg').hidden=false; });
+  document.addEventListener('keydown',key); document.body.appendChild(m); m.querySelector('[data-close]').focus(); }
+var rt=null; window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(drawChart,150); });
+
+load();
+})();
+</script>
+</body>
+</html>

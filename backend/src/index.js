@@ -435,6 +435,29 @@ async function syncHistory(store, client, { full = false } = {}) {
   return { ...report, rows: rows.length };
 }
 
+// Stock for clients with "stock" on (Hokipo): every active product's live stock, merged with its
+// units sold over the last 30 and 7 days so the client page can show days left. Stock is a cheap
+// products-only query and runs hourly; the sales pace needs an order pull, so it is redone only
+// when the stored one is over 20 hours old. Kept in its own document, read only by the stock route.
+async function syncStock(store, client) {
+  const prev = await store.get('stock', client.id).catch(() => null);
+  let sold = prev?.sold || null, soldAt = prev?.soldAt || '', soldUntil = prev?.soldUntil || '';
+  if (!sold || !soldAt || Date.now() - Date.parse(soldAt) > 20 * 3600e3) {
+    try {
+      const r = await shopify.soldByProduct(client, todayStr());
+      sold = r.sold; soldAt = nowIso(); soldUntil = r.until;
+      log(`${client.id}/stock: sales pace from ${r.orders} orders, ${r.since} to ${r.until}, ${Object.keys(sold).length} products sold`);
+    } catch (e) { log(`${client.id}/stock: sales pace failed ${String(e.message || e).slice(0, 160)}`); }
+  }
+  const items = await shopify.fetchStock(client);
+  const sl = sold || {};
+  const products = items.map((p) => { const x = sl[p.id] || [0, 0, 0]; return { ...p, u30: x[0], u7: x[1], r30: x[2] }; });
+  await store.set('stock', client.id, { clientId: client.id, updatedAt: nowIso(), soldAt, soldUntil, sold: sl, products, count: products.length });
+  const out = products.filter((p) => p.tr && p.inv !== null && p.inv <= 0).length;
+  log(`${client.id}/stock: ${products.length} active products, ${out} out of stock, ${products.filter((p) => p.u30 > 0).length} sold in 30 days`);
+  return { client: client.id, products: products.length, outOfStock: out, paced: Object.keys(sl).length };
+}
+
 export const ROLLUP_DAYS = 95;   // the dashboard's 95: Last month plus the month before it, for the comparison
 async function writeRollup(store, client, today) {
   try {
@@ -562,6 +585,13 @@ async function main() {
         await runSitewatch(clients);
         await store.merge('meta', 'lastRun', { sitewatch: nowIso() });
         return { mode, clients: clients.length };
+      }
+      if (mode === 'stock') {
+        const only = String(url.searchParams.get('client') || '').trim().toLowerCase();
+        const pick = clients.filter((c) => c.active !== false && c.stock && c.accounts?.shopify?.shop && (!only || c.id === only));
+        const out = [];
+        for (const c of pick) { try { out.push(await syncStock(store, c)); } catch (e) { log(`${c.id}/stock: FAILED ${String(e.message || e).slice(0, 200)}`); out.push({ client: c.id, error: String(e.message || e).slice(0, 200) }); } }
+        return { mode, clients: out };
       }
       if (mode === 'history') {
         const only = String(url.searchParams.get('client') || '').trim().toLowerCase();
@@ -799,6 +829,7 @@ async function main() {
       setInterval(() => {
         const { h, m } = ist(); const key = `${h}:${m}`; if (key === last) return; last = key;
         if (m === 5) job('hourly', () => runMode('hourly', NaN)).then((r) => { if (r) log(`clock: hourly done (${r.clients} clients)${r.failures?.length ? ', ' + r.failures.length + ' failure(s)' : ''}`); if (h !== 2) job('creatives', () => runMode('creatives', NaN)); });
+        if (m === 45) job('stock', () => runMode('stock', NaN)).then((r) => { if (r && r.clients?.length) log(`clock: stock done (${r.clients.length} client${r.clients.length > 1 ? 's' : ''})`); });
         if (h === 2 && m === 35) job('daily', () => runMode('daily', NaN)).then((r) => { if (r) log(`clock: daily done (${r.clients} clients)`); return job('history', () => runMode('history', NaN)); });
         if ((h === 9 || h === 16) && m === 22) hokipo();
       }, 20 * 1000);
@@ -898,6 +929,15 @@ async function main() {
           const odDocs = od.filter((x) => x.clientId === clientId);
           const sources = odDocs.some((x) => Array.isArray(x.g)) ? { client: { id: clientId, name: c.name, currency: c.currency || 'INR' }, since, until, ...buildSourceFeed(odDocs, { internal: true, entities: ent }) } : null;
           sendJsonZ(req, res, ({ today: until, client, daily, entities: { ...entOut, clientId }, signals: sig || { clientId, items: [] }, syncs: sy || {}, intraday: intra.filter((x) => x.clientId === clientId), leadgen: leadgen || null, lastRun: lastRun ? { hourly: lastRun.hourly || '', daily: lastRun.daily || '' } : {}, sources, history: hist && Array.isArray(hist.rows) ? hist.rows : null }));
+          return;
+        }
+        if (kind === 's' && !isTask) {
+          // Stock for the client page, only for clients with stock on. Product names, stock and
+          // sales pace; nothing about how the store is connected.
+          const c0 = await store.get('clients', clientId);
+          if (!c0 || c0.active === false || !c0.stock) { res.writeHead(404); res.end('not found'); return; }
+          const doc = await store.get('stock', clientId).catch(() => null);
+          sendJsonZ(req, res, doc ? { updatedAt: doc.updatedAt || '', soldAt: doc.soldAt || '', soldUntil: doc.soldUntil || '', products: Array.isArray(doc.products) ? doc.products : [] } : { updatedAt: '', products: [] });
           return;
         }
         if (kind) { res.writeHead(404); res.end('not found'); return; }
@@ -1162,7 +1202,7 @@ async function main() {
       }
 
       const asked = url.searchParams.get('mode');
-      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history'].includes(asked) ? asked : 'hourly';
+      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history', 'stock'].includes(asked) ? asked : 'hourly';
       // ?days=N restates N days of history instead of the usual 7. Ignored for hourly and
       // sitewatch, which have nothing to restate.
       const days = mode === 'daily' ? parseInt(url.searchParams.get('days') || '', 10) : NaN;
