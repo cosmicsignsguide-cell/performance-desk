@@ -113,7 +113,7 @@ export async function spyApi(store, who, method, path, params, payload) {
       await store.set('spyres', id, {
         id, query: req.query, country: req.country, page: payload.page || null,
         candidates: Array.isArray(payload.candidates) ? payload.candidates.slice(0, 10) : [],
-        ads, ai, total: String(payload.total || '').slice(0, 40), updatedAt: now,
+        ads, ai, total: String(payload.total || '').slice(0, 40), limited: !!payload.limited, updatedAt: now,
       });
       Object.assign(patch, {
         pageName: String((payload.page && payload.page.name) || '').slice(0, 120), pageId: String((payload.page && payload.page.id) || req.pageId || ''),

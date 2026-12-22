@@ -267,7 +267,8 @@ function draw() {
   let h = '<a class="back" href="#/">\u2190 All searches</a>';
   h += '<section class="card head">' + (safeMedia(page.pic) ? '<img src="' + esc(page.pic) + '" alt="" referrerpolicy="no-referrer">' : '')
     + '<div class="grow"><h1>' + esc(page.name || req.pageName || req.query) + '</h1><div class="meta">' + esc(countryName(req.country)) + ' · searched ' + esc(ago(req.at)) + ' by ' + esc(String(req.by || '').split('@')[0])
-    + (res && res.total ? ' · Ad Library shows ' + esc(res.total) : '') + '</div></div>'
+    + (res && res.total ? ' · Ad Library shows ' + esc(res.total) : '')
+    + (res && res.limited && ads.length ? ' · Scout read the first ' + ads.length + ' (Meta limits free lookups, so these are the ads Meta lists first)' : '') + '</div></div>'
     + (safeLink(page.libraryUrl) ? '<a class="btn small" target="_blank" rel="noopener noreferrer" href="' + esc(page.libraryUrl) + '">Open in Ad Library</a>' : '')
     + (!running ? '<button class="btn small" id="again">Search again</button>' : '') + '</section>';
 

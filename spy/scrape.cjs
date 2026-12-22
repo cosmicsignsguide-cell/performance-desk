@@ -24,7 +24,6 @@ const ID = process.env.SPY_ID || '';
 const GKEY = process.env.GEMINI_API_KEY || '';
 const MAX_ADS = Math.min(Number(process.env.SPY_MAX_ADS) || 300, 600);
 const AI_TOP = Math.min(Number(process.env.SPY_AI_TOP) || 20, 40);
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const LIB = 'https://www.facebook.com/ads/library/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -82,14 +81,16 @@ async function dismiss(page) {
 async function collect(ctx, url, { max = MAX_ADS, label = '', onProgress } = {}) {
   const page = await ctx.newPage();
   const found = new Map();
-  let gqlSeen = 0, gqlAds = 0;
+  // Meta answers "Rate limit exceeded" (code 1675004) when a logged-out visitor asks for more ads.
+  // Scout respects that: it stops scrolling at once and keeps the ads already on the page.
+  let gqlSeen = 0, gqlAds = 0, limited = false;
   page.on('response', async (r) => {
     if (!r.url().includes('/api/graphql')) return;
     gqlSeen++;
     try {
       const t = await r.text();
+      if (/Rate limit exceeded|"code":\s*1675004/.test(t.slice(0, 600))) { limited = true; return; }
       if (t.includes('ad_archive_id')) gqlAds++;
-      else if (process.env.SPY_DEBUG && /error|login|rate/i.test(t.slice(0, 400))) log(label, 'gql note', t.slice(0, 160).replace(/\s+/g, ' '));
       parseChunk(t, found);
     } catch { /* body gone */ }
   });
@@ -103,12 +104,10 @@ async function collect(ctx, url, { max = MAX_ADS, label = '', onProgress } = {})
   const blobs = await page.$$eval('script', (s) => s.map((x) => x.textContent || '').filter((t) => t.includes('ad_archive_id'))).catch(() => []);
   for (const b of blobs) parseChunk(b, found);
   let still = 0, last = -1;
-  for (let i = 0; i < 70 && found.size < max; i++) {
+  for (let i = 0; i < 70 && found.size < max && !limited; i++) {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)).catch(() => {});
-    await page.mouse.move(683, 600).catch(() => {});
-    await page.mouse.wheel(0, 3000).catch(() => {});
-    await page.keyboard.press('End').catch(() => {});
     await sleep(2200);
+    if (limited) break;
     if (process.env.SPY_DEBUG) log(label, 'scroll', i, 'ads', found.size, 'gql', gqlSeen, 'gqlWithAds', gqlAds);
     if (i % 6 === 5) await dismiss(page);
     if (found.size === last) { if (++still >= 4) break; } else still = 0;
@@ -118,9 +117,9 @@ async function collect(ctx, url, { max = MAX_ADS, label = '', onProgress } = {})
   const body = await page.evaluate(() => (document.body ? document.body.innerText.slice(0, 3000) : '')).catch(() => '');
   total = (body.match(/~?\s?[\d,.]+[KkMm]?\s+results?/) || [''])[0].trim();
   if (!found.size && /temporarily blocked|log in to continue|you must log in|log into facebook/i.test(body)) blocked = true;
-  log(label, 'ads', found.size, total ? '(' + total + ')' : '', blocked ? 'BLOCKED' : '');
+  log(label, 'ads', found.size, total ? '(' + total + ')' : '', blocked ? 'BLOCKED' : '', limited ? 'stopped at Meta rate limit' : '');
   await page.close().catch(() => {});
-  return { raw: [...found.values()], blocked, total };
+  return { raw: [...found.values()], blocked, total, limited };
 }
 
 // ---------- shaping one ad ----------
@@ -279,7 +278,7 @@ async function gemini(parts, schema) {
 async function fetchB64(url, maxBytes) {
   if (!/^https:\/\//.test(url || '')) return null;
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) });
+    const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
     if (!r.ok) return null;
     const len = Number(r.headers.get('content-length') || 0); if (len && len > maxBytes) return null;
     const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > maxBytes) return null;
@@ -374,7 +373,8 @@ ${JSON.stringify(rows)}` }];
 }
 
 // ---------- the run ----------
-module.exports = { collect, libUrl, shape, parseQuery, pagesOf, matchScore, parseChunk };
+const newContext = (browser) => browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 900 } });
+module.exports = { collect, libUrl, shape, parseQuery, pagesOf, matchScore, parseChunk, newContext };
 if (require.main === module) (async () => {
   if (!ID || !KEY) { log('missing SPY_ID or DESK_SYNC_KEY'); process.exit(1); }
   const job = await api('/spy/job?id=' + encodeURIComponent(ID));
@@ -385,8 +385,9 @@ if (require.main === module) (async () => {
   const save = () => api('/spy/result', st);
   await progress();
 
-  const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled'] });
-  const ctx = await browser.newContext({ locale: 'en-US', userAgent: UA, viewport: { width: 1366, height: 900 } });
+  // A plain Playwright browser: Scout does not hide that it is automated.
+  const browser = await chromium.launch();
+  const ctx = await newContext(browser);
   try {
     const t = job.pageId ? { pageId: String(job.pageId) } : parseQuery(job.query);
     let pageId = t.pageId || '';
@@ -408,7 +409,7 @@ if (require.main === module) (async () => {
     const res = await collect(ctx, libUrl({ country, pageId }), { label: 'page', onProgress: (n) => progress({ adCount: n }) });
     if (res.blocked) { st.status = 'blocked'; st.stage = 'done'; st.message = 'Facebook blocked the free server this time. Try again in 10 to 15 minutes.'; await save(); return; }
     st.ads = shape(res.raw).filter((a) => !a.pageId || a.pageId === pageId);
-    st.total = res.total;
+    st.total = res.total; st.limited = !!res.limited;
     const first = st.ads[0] || {};
     st.page = { id: pageId, name: first.pageName || (st.candidates.find((c) => c.id === pageId) || {}).name || '', pic: first.pic || '', profileUrl: first.profileUrl || '', libraryUrl: libUrl({ country, pageId }) };
     if (!st.ads.length) { st.status = 'notfound'; st.stage = 'done'; st.message = 'This page has no live ads in this country right now.'; await save(); return; }
