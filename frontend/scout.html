@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PG Scout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ef; --card:#ffffff; --ink:#141312; --muted:#6c675f; --faint:#a19b92; --line:#e7e2da; --soft:#efebe4;
+  --accent:#ff5a1f; --accent-ink:#ffffff; --accent-soft:#fff0e9;
+  --t-proven:#0b6b39; --t-proven-bg:#e2f4e9; --t-winner:#1c8a4c; --t-winner-bg:#eaf7ef;
+  --t-prom:#a86b00; --t-prom-bg:#fff4dc; --t-test:#6c675f; --t-test-bg:#efebe4;
+  --bad:#b3261e; --radius:14px; --shadow:0 1px 2px rgba(20,19,18,.05),0 4px 16px rgba(20,19,18,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121110; --card:#1b1a18; --ink:#f3f0ea; --muted:#a8a197; --faint:#6f6a62; --line:#2c2a27; --soft:#24221f;
+    --accent:#ff6a33; --accent-soft:#2d1a12; --t-proven:#7fdca4; --t-proven-bg:#16301f; --t-winner:#9ae6b8; --t-winner-bg:#173023;
+    --t-prom:#f3c35c; --t-prom-bg:#33280f; --t-test:#b8b1a6; --t-test-bg:#26241f; --bad:#ff8a80; --shadow:none; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo b{white-space:nowrap;font-family:"Space Grotesk",Inter,sans-serif;font-size:19px;font-weight:700}
+.logo i{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.logo span{color:var(--muted);font-size:13px}
+.grow{flex:1}
+.who{color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font-weight:500}
+.btn:hover{border-color:var(--faint)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(.95)}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+main{padding:28px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.hero{padding:26px}
+.hero h1{font-size:26px}
+.hero p{color:var(--muted);margin:6px 0 18px}
+.search{display:flex;gap:10px;flex-wrap:wrap}
+.search input{flex:1 1 320px;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;font:inherit}
+.search input:focus,.search select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.search select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;font:inherit}
+.hint{color:var(--faint);font-size:13px;margin-top:10px}
+.section{margin-top:26px}
+.section h2{font-size:17px;margin-bottom:12px}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;text-decoration:none;cursor:pointer}
+.row:hover{border-color:var(--faint)}
+.row .q{font-weight:600}
+.row .meta{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.done{background:var(--t-winner-bg);color:var(--t-winner)}
+.pill.run{background:var(--accent-soft);color:var(--accent)}
+.pill.err{background:var(--soft);color:var(--bad)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.run .dot{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.empty{color:var(--muted);padding:18px}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+.head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:20px;margin-top:12px}
+.head img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--soft)}
+.head h1{font-size:24px}
+.head .meta{color:var(--muted);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.tile{padding:14px 16px}
+.tile b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;line-height:1.1}
+.tile span{color:var(--muted);font-size:12px}
+.tile.on{outline:2px solid var(--accent)}
+button.tile{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.notice{padding:14px 16px;margin-top:14px;border-left:4px solid var(--accent)}
+.notice.err{border-left-color:var(--bad)}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.step{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:13px}
+.step.now{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.step.ok{color:var(--t-winner)}
+.brand{padding:20px;margin-top:14px}
+.brand h3{font-size:16px;margin-bottom:8px}
+.brand .sum{font-size:15px;margin:0 0 14px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cols h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+.cols ul{margin:0;padding-left:18px}
+.cols li{margin:4px 0}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:10px;align-items:center;font-size:13px}
+.bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{display:block;height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar .fill{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar .fill.win{background:var(--t-winner)}
+.bar .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:22px 0 12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools select{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ad{display:flex;flex-direction:column;overflow:hidden}
+.media{position:relative;background:var(--soft);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+.media .none{color:var(--faint);font-size:13px;padding:20px;text-align:center}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%}
+.strip img{flex:0 0 100%;scroll-snap-align:start}
+.media .count{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:99px;padding:2px 9px;font-size:12px}
+.tier{position:absolute;left:10px;top:10px}
+.t-proven{background:var(--t-proven-bg);color:var(--t-proven)}
+.t-winner{background:var(--t-winner-bg);color:var(--t-winner)}
+.t-prom{background:var(--t-prom-bg);color:var(--t-prom)}
+.t-test,.t-stop{background:var(--t-test-bg);color:var(--t-test)}
+.ad .body{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.facts{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.facts span{background:var(--soft);border-radius:6px;padding:2px 7px}
+.ad .title{font-weight:600}
+.ad .copy{white-space:pre-line;font-size:14px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ad .copy.open{display:block}
+.linkish{background:none;border:0;padding:0;color:var(--accent);font-size:13px;font-weight:600;align-self:flex-start}
+.cta{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.cta a{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai{border-top:1px dashed var(--line);padding-top:10px;margin-top:2px;display:grid;gap:6px}
+.ai .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.ai .v{font-size:14px}
+.ai .more{display:none;gap:6px}
+.ai.open .more{display:grid}
+.ai .row2{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.noai{font-size:12px;color:var(--faint);border-top:1px dashed var(--line);padding-top:10px}
+.gate{max-width:460px;margin:12vh auto;padding:30px;text-align:center}
+.gate p{color:var(--muted)}
+.foot{color:var(--faint);font-size:12px;margin-top:26px}
+@media (max-width:900px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} .cols{grid-template-columns:1fr} }
+@media (max-width:560px){ .wrap{padding:0 16px} #who{display:none} .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .logo span{display:none} .grid{grid-template-columns:1fr} .search button{width:100%} }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#/"><i></i><b>PG Scout</b><span>Competitor ad intelligence</span></a>
+  <div class="grow"></div>
+  <span class="who" id="who"></span>
+  <button class="btn small" id="out" hidden>Sign out</button>
+</div></header>
+<main><div class="wrap" id="root"><div class="empty">Loading…</div></div></main>
+
+<script src="config.js"></script>
+<script>
+'use strict';
+const CFG = window.DESK_CONFIG || {};
+const API = String(CFG.syncUrl || '').replace(/\/(sync|run)(\?.*)?$/, '').replace(/\/$/, '');
+const root = document.getElementById('root');
+const COUNTRIES = [['IN','India'],['AE','UAE'],['US','United States'],['GB','United Kingdom'],['CA','Canada'],['AU','Australia'],['LK','Sri Lanka'],['SA','Saudi Arabia'],['SG','Singapore'],['ALL','All countries']];
+const TIERS = [['Proven winner','t-proven','60+ days live','Proven winners'],['Winner','t-winner','30+ days, or 14+ days in 5+ copies','Winners'],['Promising','t-prom','14+ days, or 7+ days in 3+ copies','Promising'],['Testing','t-test','Under 14 days','Testing']];
+const TIER_CLASS = { 'Proven winner': 't-proven', Winner: 't-winner', Promising: 't-prom', Testing: 't-test', Stopped: 't-stop' };
+let fb = null, user = null, view = { id: '', data: null, timer: 0, tier: '', format: '', sort: 'score', openCopy: new Set(), openAi: new Set() };
+
+// ---------- helpers ----------
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Ad text and media come from other brands' ads: links only if http(s), media only from Meta's CDN.
+const safeLink = (u) => /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+const safeMedia = (u) => { try { const h = new URL(u).hostname; return /^https:/.test(u) && /(^|\.)(fbcdn\.net|facebook\.com|fbsbx\.com|cdninstagram\.com)$/.test(h) ? u : ''; } catch { return ''; } };
+const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); if (!isFinite(m)) return ''; if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' d ago'; };
+const countryName = (c) => (COUNTRIES.find((x) => x[0] === c) || [c, c])[1];
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); }); }
+async function call(path, body) {
+  if (!user) throw new Error('Sign in first');
+  const tok = await user.getIdToken();
+  const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* text */ }
+  if (!r.ok) throw new Error((j && j.error) || t || ('HTTP ' + r.status));
+  return j;
+}
+function allowed(email) { const d = CFG.allowedDomains || [], u = CFG.allowedEmails || []; if (!d.length && !u.length) return true; const e = String(email || '').toLowerCase(); return u.map((x) => x.toLowerCase()).includes(e) || d.some((x) => e.endsWith('@' + x.toLowerCase())); }
+
+// ---------- sign in ----------
+function gate(title, msg, button) {
+  root.innerHTML = '<div class="card gate"><h1>' + esc(title) + '</h1><p>' + esc(msg) + '</p>' + (button ? '<button class="btn primary" id="signin">Sign in with Google</button>' : '') + '</div>';
+  const b = document.getElementById('signin'); if (b) b.onclick = signIn;
+}
+async function signIn() {
+  const p = new firebase.auth.GoogleAuthProvider();
+  if ((CFG.allowedDomains || []).length === 1 && !(CFG.allowedEmails || []).length) p.setCustomParameters({ hd: CFG.allowedDomains[0] });
+  try { await fb.auth().signInWithPopup(p); }
+  catch (e) { if (/popup/.test(e && e.code || '')) { await fb.auth().signInWithRedirect(p); return; } gate('Could not sign you in', e && e.message || String(e), true); }
+}
+async function boot() {
+  if (!CFG.firebase || !CFG.firebase.apiKey || !API) { gate('PG Scout is not set up here', 'config.js with the Firebase project and the desk-api address is missing.', false); return; }
+  const v = CFG.firebaseVersion || '10.14.1';
+  try { for (const f of ['app', 'auth']) await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-${f}-compat.js`); }
+  catch (e) { gate('Could not load sign-in', e.message, false); return; }
+  firebase.initializeApp(CFG.firebase); fb = firebase;
+  fb.auth().onAuthStateChanged((u) => {
+    if (!u) { user = null; document.getElementById('who').textContent = ''; document.getElementById('out').hidden = true; gate('PG Scout', 'See what competitors run on Meta, which ads are winning, and why. Team only.', true); return; }
+    if (!allowed(u.email)) { gate('Not on the team list', u.email + ' cannot use PG Scout. Sign in with your Per4mance Guru account.', true); fb.auth().signOut(); return; }
+    user = u; document.getElementById('who').textContent = u.email; const o = document.getElementById('out'); o.hidden = false; o.onclick = () => fb.auth().signOut();
+    route();
+  });
+}
+window.addEventListener('hashchange', () => user && route());
+function route() {
+  clearTimeout(view.timer);
+  const m = location.hash.match(/^#\/r\/([a-z0-9]{8,24})$/);
+  if (m) { if (view.id !== m[1]) view = { ...view, id: m[1], data: null, sig: '', tier: '', format: '', openCopy: new Set(), openAi: new Set() }; result(); }
+  else { view.id = ''; home(); }
+}
+
+// ---------- home ----------
+function searchBox(prefill) {
+  return '<form class="search" id="sf"><input id="q" placeholder="Brand name, website, Facebook page link or Ad Library link" value="' + esc(prefill || '') + '" autocomplete="off" required>'
+    + '<select id="c">' + COUNTRIES.map((c) => '<option value="' + c[0] + '"' + (c[0] === (localStorage.scoutC || 'IN') ? ' selected' : '') + '>' + esc(c[1]) + '</option>').join('') + '</select>'
+    + '<button class="btn primary" type="submit">Search ads</button></form>';
+}
+function wireSearch() {
+  const f = document.getElementById('sf'); if (!f) return;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const q = document.getElementById('q').value.trim(), c = document.getElementById('c').value;
+    try { localStorage.scoutC = c; } catch { /* private mode */ }
+    if (!q) return;
+    const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Starting…';
+    try { const r = await call('/spy/search', { query: q, country: c }); location.hash = '#/r/' + r.id; }
+    catch (err) { b.disabled = false; b.textContent = 'Search ads'; alert(err.message); }
+  };
+}
+function statusPill(r) {
+  if (r.status === 'done') return '<span class="pill done">' + (r.winners ? r.winners + ' winners' : 'Done') + '</span>';
+  if (r.status === 'queued' || r.status === 'running') return '<span class="pill run"><i class="dot"></i>' + esc(stageLabel(r.stage)) + '</span>';
+  return '<span class="pill err">' + esc({ blocked: 'Blocked', notfound: 'Not found', error: 'Failed' }[r.status] || r.status) + '</span>';
+}
+async function home() {
+  root.innerHTML = '<section class="card hero"><h1>Spy on any brand\u2019s Meta ads</h1><p>Every live ad, ranked by how likely it is a winner, with an AI breakdown of the hook, angle and concept. Free: Meta Ad Library + Gemini.</p>'
+    + searchBox('') + '<div class="hint">Examples: <b>mamaearth</b> · <b>thewholetruthfoods.com</b> · facebook.com/hokipo · an Ad Library link with view_all_page_id. A search takes 2 to 5 minutes; the same search within 6 hours opens the saved result.</div></section>'
+    + '<section class="section"><h2>Recent team searches</h2><div class="list" id="recent"><div class="empty">Loading…</div></div></section>';
+  wireSearch();
+  try {
+    const { rows } = await call('/spy/list');
+    const el = document.getElementById('recent'); if (!el) return;
+    el.innerHTML = rows.length ? rows.map((r) => '<a class="card row" href="#/r/' + r.id + '"><div class="grow"><div class="q">' + esc(r.pageName || r.query) + '</div><div class="meta">' + esc(countryName(r.country)) + ' · ' + (r.adCount ? r.adCount + ' live ads · ' : '') + esc(ago(r.at)) + ' · ' + esc(String(r.by || '').split('@')[0]) + '</div></div>' + statusPill(r) + '</a>').join('')
+      : '<div class="card empty">No searches yet. Try a competitor above.</div>';
+  } catch (e) { const el = document.getElementById('recent'); if (el) el.innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
+}
+
+// ---------- result ----------
+const STAGES = [['queued', 'Queued'], ['opening', 'Starting'], ['finding', 'Finding the brand'], ['collecting', 'Collecting ads'], ['analysing', 'AI breakdown'], ['done', 'Done']];
+function stageLabel(s) { return (STAGES.find((x) => x[0] === s) || [s, 'Working'])[1]; }
+async function result() {
+  const id = view.id;
+  if (!view.data) root.innerHTML = '<a class="back" href="#/">\u2190 All searches</a><div class="card notice">Loading…</div>';
+  try { view.data = await call('/spy/get?id=' + id); }
+  catch (e) { root.innerHTML = '<a class="back" href="#/">\u2190 All searches</a><div class="card notice err">' + esc(e.message) + '</div>'; return; }
+  if (view.id !== id) return;
+  // While a search runs the page polls; redraw only when something moved, so a video someone is
+  // watching is not reset every few seconds.
+  const r = view.data.req, sig = [r.status, r.stage, r.adCount, r.aiDone, r.updatedAt].join('|');
+  if (sig !== view.sig) { view.sig = sig; draw(); }
+  const s = view.data.req.status;
+  if (s === 'queued' || s === 'running') view.timer = setTimeout(() => { if (view.id === id) result(); }, 6000);
+}
+function draw() {
+  const { req, res } = view.data, running = req.status === 'queued' || req.status === 'running';
+  const ads = (res && res.ads) || [], ai = (res && res.ai && res.ai.ads) || {}, brand = res && res.ai && res.ai.brand;
+  const page = (res && res.page) || {};
+  let h = '<a class="back" href="#/">\u2190 All searches</a>';
+  h += '<section class="card head">' + (safeMedia(page.pic) ? '<img src="' + esc(page.pic) + '" alt="" referrerpolicy="no-referrer">' : '')
+    + '<div class="grow"><h1>' + esc(page.name || req.pageName || req.query) + '</h1><div class="meta">' + esc(countryName(req.country)) + ' · searched ' + esc(ago(req.at)) + ' by ' + esc(String(req.by || '').split('@')[0])
+    + (res && res.total ? ' · Ad Library shows ' + esc(res.total) : '') + '</div></div>'
+    + (safeLink(page.libraryUrl) ? '<a class="btn small" target="_blank" rel="noopener noreferrer" href="' + esc(page.libraryUrl) + '">Open in Ad Library</a>' : '')
+    + (!running ? '<button class="btn small" id="again">Search again</button>' : '') + '</section>';
+
+  if (running) {
+    const at = STAGES.findIndex((x) => x[0] === req.stage);
+    h += '<section class="card notice"><b>' + esc(stageLabel(req.stage)) + (req.stage === 'collecting' && req.adCount ? ': ' + req.adCount + ' ads so far' : '') + (req.stage === 'analysing' ? ': ' + (req.aiDone || 0) + ' of ' + (req.aiTotal || '?') + ' ads' : '') + '</b> · started ' + esc(ago(req.at)) + '. This page updates by itself.'
+      + '<div class="steps">' + STAGES.slice(1, 5).map((s, i) => '<span class="step ' + (i + 1 < at ? 'ok' : i + 1 === at ? 'now' : '') + '">' + (i + 1 < at ? '\u2713 ' : '') + esc(s[1]) + '</span>').join('') + '</div></section>';
+  } else if (req.message) {
+    h += '<section class="card notice' + (req.status === 'done' ? '' : ' err') + '">' + esc(req.message) + '</section>';
+  }
+  if (res && res.candidates && res.candidates.length > 1 && (req.status === 'notfound' || !running)) {
+    h += '<section class="section"><h2>' + (req.status === 'notfound' ? 'Pick the brand' : 'Not this brand? Try') + '</h2><div class="tools">'
+      + res.candidates.filter((c) => c.id !== page.id).map((c) => '<button class="chip" data-page="' + esc(c.id) + '" data-name="' + esc(c.name) + '">' + esc(c.name) + ' · ' + c.ads + ' ads</button>').join('') + '</div></section>';
+  }
+  if (ads.length) {
+    const live = ads.filter((a) => a.active), cnt = (t) => live.filter((a) => a.tier === t).length;
+    h += '<div class="tiles">' + '<button class="card tile' + (!view.tier ? ' on' : '') + '" data-tier=""><b>' + live.length + '</b><span>Live ads</span></button>'
+      + TIERS.map((t) => '<button class="card tile' + (view.tier === t[0] ? ' on' : '') + '" data-tier="' + esc(t[0]) + '" title="' + esc(t[2]) + '"><b>' + cnt(t[0]) + '</b><span>' + esc(t[3]) + '</span></button>').join('') + '</div>';
+    h += brandCard(ads, ai, brand);
+    const formats = [...new Set(ads.map((a) => a.format))];
+    h += '<div class="tools"><span class="who">Format</span>' + ['', ...formats].map((f) => '<button class="chip' + (view.format === f ? ' on' : '') + '" data-format="' + esc(f) + '">' + esc(f || 'All') + '</button>').join('')
+      + '<div class="grow"></div><select id="sort">' + [['score', 'Winner score'], ['days', 'Longest running'], ['copies', 'Most copies'], ['new', 'Newest']].map((s) => '<option value="' + s[0] + '"' + (view.sort === s[0] ? ' selected' : '') + '>Sort: ' + s[1] + '</option>').join('') + '</select></div>';
+    let list = ads.filter((a) => (!view.tier || a.tier === view.tier) && (!view.format || a.format === view.format));
+    const by = { score: (a, b) => b.score - a.score, days: (a, b) => b.days - a.days, copies: (a, b) => b.copies - a.copies || b.days - a.days, new: (a, b) => a.days - b.days };
+    list = list.slice().sort(by[view.sort] || by.score);
+    h += list.length ? '<div class="grid">' + list.map((a) => adCard(a, ai[a.id])).join('') + '</div>' : '<div class="card empty">No ads in this filter.</div>';
+    h += '<p class="foot">Meta does not show spend for normal ads, so winners are judged by how long an ad has stayed live and how many copies of it run. AI breakdowns cover the top ' + ((res.ai && res.ai.total) || 0) + ' ads and only use what is visible or audible in the ad. Images and videos are Meta\u2019s own links and stop loading after a few days: search again to refresh.</p>';
+  }
+  root.innerHTML = h;
+  wire();
+}
+function bars(rows, max, cls) {
+  return '<div class="bars">' + rows.map((r) => '<div class="bar"><span class="lab" title="' + esc(r[0]) + '">' + esc(r[0]) + '</span><span class="track"><span class="fill ' + (cls || '') + '" style="width:' + Math.max(4, Math.round(r[1] / (max || 1) * 100)) + '%"></span></span><span class="n">' + esc(r[2] != null ? r[2] : r[1]) + '</span></div>').join('') + '</div>';
+}
+function tally(list, f) { const m = {}; for (const x of list) { const k = f(x); if (k) m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); }
+function brandCard(ads, ai, brand) {
+  const live = ads.filter((a) => a.active), withAi = live.filter((a) => ai[a.id]);
+  const fm = tally(live, (a) => a.format), hk = tally(withAi, (a) => ai[a.id].hookType);
+  let h = '<section class="card brand">';
+  if (brand && brand.summary) h += '<h3>What this brand is betting on</h3><p class="sum">' + esc(brand.summary) + '</p>';
+  h += '<div class="cols">';
+  if (brand && Array.isArray(brand.angles) && brand.angles.length) {
+    const ang = brand.angles.slice().sort((a, b) => b.ads - a.ads).slice(0, 8), mx = Math.max(...ang.map((a) => a.ads), 1);
+    h += '<div><h4>Angles (ads · winners)</h4>' + bars(ang.map((a) => [a.angle, a.ads, a.ads + ' · ' + (a.winners || 0)]), mx, 'win') + '</div>';
+  }
+  h += '<div><h4>Formats (live ads)</h4>' + bars(fm.slice(0, 7).map((f) => [f[0], f[1]]), fm[0] ? fm[0][1] : 1) + '</div>';
+  if (hk.length) h += '<div><h4>Hook types (top ads)</h4>' + bars(hk.slice(0, 7).map((f) => [f[0], f[1]]), hk[0][1]) + '</div>';
+  h += '</div>';
+  if (brand) {
+    const li = (arr) => (arr || []).filter(Boolean).map((x) => '<li>' + esc(x) + '</li>').join('');
+    h += '<div class="cols" style="margin-top:18px">'
+      + '<div><h4>Leans on heavily</h4><ul>' + (li(brand.heavy) || '<li>Not clear yet</li>') + '</ul><h4 style="margin-top:12px">Touches lightly</h4><ul>' + (li(brand.light) || '<li>None</li>') + '</ul></div>'
+      + '<div><h4>Gaps we could own</h4><ul>' + (li(brand.gaps) || '<li>None found</li>') + '</ul></div>'
+      + '<div><h4>Hook patterns</h4><ul>' + li(brand.hooks) + '</ul><h4 style="margin-top:12px">Offers · proof · formats</h4><ul>' + li([brand.offers, brand.proof, brand.formats]) + '</ul></div></div>';
+  } else if (!withAi.length) {
+    h += '<p class="hint">The AI brand summary appears here once the AI breakdown has run.</p>';
+  }
+  return h + '</section>';
+}
+function media(a) {
+  const n = a.cards && a.cards.length;
+  if (a.format === 'Video' && a.video && safeMedia(a.video.sd || a.video.hd)) {
+    return '<video controls preload="none" playsinline' + (safeMedia(a.video.poster) ? ' poster="' + esc(a.video.poster) + '"' : '') + ' src="' + esc(a.video.sd || a.video.hd) + '"></video>';
+  }
+  if (n) {
+    const imgs = a.cards.map((c) => safeMedia(c.image || c.poster)).filter(Boolean);
+    if (imgs.length) return '<div class="strip">' + imgs.map((u) => '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(u) + '">').join('') + '</div><span class="count">' + imgs.length + ' cards \u2192</span>';
+  }
+  const img = safeMedia((a.images || [])[0]) || (a.video && safeMedia(a.video.poster));
+  return img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(img) + '">' : '<div class="none">No preview. Open it in the Ad Library.</div>';
+}
+const AI_MORE = [['customer', 'Customer'], ['tension', 'Tension'], ['objection', 'Objection handled'], ['belief', 'Belief it builds'], ['proof', 'Proof'], ['offer', 'Offer'], ['productRole', 'Product role'], ['cta', 'CTA'], ['execution', 'Execution'], ['learn', 'What we can test']];
+function adCard(a, x) {
+  const pl = (a.platforms || []).map((p) => ({ facebook: 'FB', instagram: 'IG', messenger: 'Msgr', audience_network: 'AN', threads: 'Threads', whatsapp: 'WA' }[p] || p)).join(' ');
+  const link = safeLink(a.link);
+  let h = '<article class="card ad"><div class="media">' + media(a) + '<span class="pill tier ' + (TIER_CLASS[a.tier] || 't-test') + '">' + esc(a.tier) + '</span></div><div class="body">'
+    + '<div class="facts"><span>' + a.days + ' days live</span>' + (a.copies > 1 ? '<span>\u00d7' + a.copies + ' copies</span>' : '') + '<span>' + esc(a.format) + '</span>' + (pl ? '<span>' + esc(pl) + '</span>' : '') + (a.start ? '<span>since ' + esc(a.start) + '</span>' : '') + '</div>'
+    + (a.title ? '<div class="title">' + esc(a.title) + '</div>' : '')
+    + (a.body ? '<div class="copy' + (view.openCopy.has(a.id) ? ' open' : '') + '">' + esc(a.body) + '</div>' + (a.body.length > 180 ? '<button class="linkish" data-copy="' + esc(a.id) + '">' + (view.openCopy.has(a.id) ? 'Less' : 'More') + '</button>' : '') : '')
+    + '<div class="cta"><span>' + esc(a.cta || '') + '</span>' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(a.domain || 'landing page') + ' \u2197</a>' : '') + '</div>';
+  if (x) {
+    h += '<div class="ai' + (view.openAi.has(a.id) ? ' open' : '') + '">'
+      + '<div><div class="k">Hook \u00b7 ' + esc(x.hookType || '') + '</div><div class="v">' + esc(x.hook) + '</div></div>'
+      + '<div><div class="k">Angle</div><div class="v">' + esc(x.angle) + '</div></div>'
+      + '<div><div class="k">Concept \u00b7 ' + esc(x.format || '') + '</div><div class="v">' + esc(x.concept) + '</div></div>'
+      + '<div class="more">' + AI_MORE.map((k) => x[k[0]] ? '<div><div class="k">' + esc(k[1]) + '</div><div class="v">' + esc(x[k[0]]) + '</div></div>' : '').join('') + '</div>'
+      + '<div class="row2"><button class="linkish" data-ai="' + esc(a.id) + '">' + (view.openAi.has(a.id) ? 'Show less' : 'Full breakdown') + '</button><button class="btn small" data-copyai="' + esc(a.id) + '">Copy</button></div></div>';
+  } else if (a.active) {
+    h += '<div class="noai">No AI breakdown for this one (only the top ads are analysed).</div>';
+  }
+  return h + '</div></article>';
+}
+function wire() {
+  const again = document.getElementById('again');
+  if (again) again.onclick = async () => { const { req } = view.data; again.disabled = true; try { const r = await call('/spy/search', { query: req.query, country: req.country, pageId: req.pageId || '', fresh: true }); location.hash = '#/r/' + r.id; } catch (e) { again.disabled = false; alert(e.message); } };
+  root.querySelectorAll('[data-page]').forEach((b) => b.onclick = async () => { b.disabled = true; try { const r = await call('/spy/search', { query: b.dataset.name, pageId: b.dataset.page, country: view.data.req.country }); location.hash = '#/r/' + r.id; } catch (e) { b.disabled = false; alert(e.message); } });
+  root.querySelectorAll('[data-tier]').forEach((b) => b.onclick = () => { view.tier = b.dataset.tier; draw(); });
+  root.querySelectorAll('[data-format]').forEach((b) => b.onclick = () => { view.format = b.dataset.format; draw(); });
+  const s = document.getElementById('sort'); if (s) s.onchange = () => { view.sort = s.value; draw(); };
+  root.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => { const id = b.dataset.copy; view.openCopy.has(id) ? view.openCopy.delete(id) : view.openCopy.add(id); draw(); });
+  root.querySelectorAll('[data-ai]').forEach((b) => b.onclick = () => { const id = b.dataset.ai; view.openAi.has(id) ? view.openAi.delete(id) : view.openAi.add(id); draw(); });
+  root.querySelectorAll('[data-copyai]').forEach((b) => b.onclick = async () => {
+    const a = view.data.res.ads.find((z) => z.id === b.dataset.copyai), x = view.data.res.ai.ads[b.dataset.copyai];
+    const lines = [(view.data.res.page && view.data.res.page.name || '') + ' · ' + a.tier + ' · ' + a.days + ' days · ' + a.format, 'Hook (' + x.hookType + '): ' + x.hook, 'Angle: ' + x.angle, 'Concept: ' + x.concept, ...AI_MORE.filter((k) => x[k[0]]).map((k) => k[1] + ': ' + x[k[0]]), 'Ad Library: https://www.facebook.com/ads/library/?id=' + a.id];
+    try { await navigator.clipboard.writeText(lines.join('\n')); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500); } catch { alert(lines.join('\n')); }
+  });
+}
+boot();
+</script>
+</body>
+</html>

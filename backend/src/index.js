@@ -33,6 +33,7 @@ import { handleShopifyInstall, loadShopTokens } from './shopifyInstall.js';
 import { saveTarget, remind as remindTargets, withMonthTargets } from './targets.js';
 import { saveWeekNote } from './weeknotes.js';
 import { catDiag } from './catdiag.js';
+import { spyApi } from './spy.js';
 import Sample from './sample.cjs';
 import zlib from 'node:zlib';
 // Client report feeds are a few MB of JSON each and every open report tab reloads them. Sent raw,
@@ -859,7 +860,8 @@ async function main() {
 
       const isCreatorRoute = url.pathname.startsWith('/creator/');
       const isChatRoute = url.pathname === '/chat' || url.pathname.startsWith('/chat/');
-      if (!isCreatorRoute && !isChatRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
+      const isSpyRoute = url.pathname.startsWith('/spy/');
+      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
 
       // Two ways in, and only one of them may ever reach a browser.
       //
@@ -951,6 +953,21 @@ async function main() {
         }
         res.writeHead(out.status, { 'Content-Type': typeof out.body === 'string' ? 'text/plain' : 'application/json' });
         res.end(typeof out.body === 'string' ? out.body : JSON.stringify(out.body));
+        return;
+      }
+
+      // PG Scout, the team's ad spy tool (see spy.js). Searches and results for signed-in
+      // teammates; /spy/job and /spy/result for the GitHub runner, which holds the sync key.
+      if (isSpyRoute) {
+        let body = '';
+        if (req.method === 'POST') {
+          const cap = url.pathname === '/spy/result' ? 12e6 : 20000;
+          await new Promise((resolve) => { req.on('data', (ch) => { body += ch; if (body.length > cap) req.destroy(); }); req.on('end', resolve); req.on('close', resolve); });
+        }
+        let payload = {}; try { payload = body ? JSON.parse(body) : {}; } catch { res.writeHead(400); res.end('bad json'); return; }
+        const out = await spyApi(store, who, req.method, url.pathname, url.searchParams, payload);
+        if (typeof out.body === 'string') { res.writeHead(out.status, { 'Content-Type': 'text/plain' }); res.end(out.body); return; }
+        res.statusCode = out.status; sendJsonZ(req, res, out.body);
         return;
       }
 

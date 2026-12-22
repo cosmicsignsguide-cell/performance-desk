@@ -1,0 +1,45 @@
+name: scout-search
+# One PG Scout search per run, started by desk-api (POST /spy/search) through workflow_dispatch.
+# Only the request id is passed in: the run page of a public repo is public, so the brand being
+# researched is fetched from desk-api inside the run and never appears in the inputs or the log.
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: PG Scout request id
+        required: true
+concurrency:
+  group: scout-${{ inputs.id }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: spy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cache the browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: scout-pw-1.63.0
+      - name: Install Playwright
+        working-directory: spy
+        run: |
+          npm i --no-audit --no-fund --silent playwright@1.63.0
+          npx playwright install --with-deps chromium > /dev/null
+      - name: Search
+        working-directory: spy
+        env:
+          SPY_ID: ${{ inputs.id }}
+          API: https://desk-api-si2w.onrender.com
+          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: node scrape.cjs
