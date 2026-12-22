@@ -12,7 +12,7 @@ const PACK_OVER_KB = 300;          // small trees stay plain, readable as before
 const CHUNK = 700 * 1024;          // characters per base64 chunk
 const INLINE_MAX = 850 * 1024;     // all chunks inside the doc up to this size
 const KEEP = ['clientId', 'updatedAt', 'entitiesAt', 'since', 'until', 'sample', 'v', 'match', 'generated'];
-const PACKED = new Set(['entities', 'leadgen', 'spyres']);
+const PACKED = new Set(['entities', 'leadgen', 'spyres', 'history']);
 const chunkCol = (col) => (col === 'entities' ? 'entchunks' : col + 'chunks');
 
 export function packedKb(ent) {

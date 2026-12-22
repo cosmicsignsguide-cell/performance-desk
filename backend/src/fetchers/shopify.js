@@ -299,3 +299,17 @@ export async function productCategories(client) {
   PCAT.set(client.id, { at: Date.now(), map });
   return map;
 }
+
+// Lifetime history: Shopify's own daily sales report (the same ShopifyQL figures the dashboard
+// shows), 180 days per query. No per-order pulls: three years of orders would take hours. Returns
+// null when the store has no reports access, so history then simply has no store rows.
+export async function fetchHistory(client, since, until) {
+  const out = [];
+  for (let s = since; s <= until; s = addDays(s, 180)) {
+    const u = addDays(s, 179) < until ? addDays(s, 179) : until;
+    const days = await salesByDay(client, s, u);
+    if (!days) return out.length ? out : null;
+    for (const [date, d] of Object.entries(days)) out.push({ ...emptyDaily(client.id, date, 'shopify'), ...d });
+  }
+  return out;
+}

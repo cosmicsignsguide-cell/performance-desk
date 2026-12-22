@@ -396,6 +396,45 @@ function segFilterEntities(client, e) {
 // documents, every single time anyone opened it. Firestore's free tier allows 50,000 reads a day,
 // so the whole team shared roughly thirteen page loads before the dashboard simply stopped
 // loading. This makes the same page cost 31.
+// Lifetime history for clients with "lifetime" on (Hokipo): one lean day row per platform for
+// every day older than the 95 days the rollup and the report feed carry, kept in history/{clientId}
+// (gzipped when big, see entpack.js). Up to 3 years back (Meta keeps insights for 37 months).
+// Old days do not change, so after the first full pull each night only adds the days that have
+// just left the 95-day window. The history ends 90 days back, a few days inside the rollup's
+// window, so a missed night leaves no gap; the dashboard uses a history row only for dates older
+// than the newest-stored rows of that platform, so the overlap is never counted twice.
+const HISTORY_MAX_DAYS = 1095;
+const lean = (r) => { const o = { date: r.date, platform: r.platform }; for (const [k, v] of Object.entries(r)) if (typeof v === 'number' && v) o[k] = v; return o; };
+async function syncHistory(store, client, { full = false } = {}) {
+  const today = todayStr(), until = addDays(today, -90);
+  const maxDays = Math.min(Number(client.lifetime?.days) || HISTORY_MAX_DAYS, HISTORY_MAX_DAYS);
+  const start = addDays(today, -(maxDays - 1));
+  const cur = full ? null : await store.get('history', client.id).catch(() => null);
+  const keep = cur && Array.isArray(cur.rows) && cur.from <= start ? cur.rows.filter((r) => r.date >= start && r.date <= until) : [];
+  const done = {};
+  for (const r of keep) if (!done[r.platform] || r.date > done[r.platform]) done[r.platform] = r.date;
+  const rows = [...keep], report = { client: client.id, from: start, to: until };
+  for (const source of ['meta', 'google', 'shopify']) {
+    if (sourceState(client, source) !== 'ready') continue;
+    const since = done[source] ? addDays(done[source], 1) : start;
+    if (since > until) { report[source] = 0; continue; }
+    try {
+      const got = source === 'meta' ? await meta.fetchHistory(client, since, until)
+        : source === 'google' ? await google.fetchHistory(client, since, until)
+        : await shopify.fetchHistory(client, since, until);
+      const fresh = (got || []).filter((r) => r.date >= since && r.date <= until).map(lean);
+      rows.push(...fresh); report[source] = fresh.length;
+    } catch (e) {
+      report[source] = 'failed: ' + String(e.message || e).slice(0, 100);
+      log(`history ${client.id}/${source}: ${report[source]}`);
+    }
+  }
+  rows.sort((a, b) => (a.date === b.date ? String(a.platform).localeCompare(b.platform) : a.date < b.date ? -1 : 1));
+  await store.set('history', client.id, { clientId: client.id, from: start, to: until, rows, count: rows.length, updatedAt: nowIso() });
+  log(`history ${client.id}: ${rows.length} day rows kept (${JSON.stringify(report)})`);
+  return { ...report, rows: rows.length };
+}
+
 export const ROLLUP_DAYS = 95;   // the dashboard's 95: Last month plus the month before it, for the comparison
 async function writeRollup(store, client, today) {
   try {
@@ -523,6 +562,13 @@ async function main() {
         await runSitewatch(clients);
         await store.merge('meta', 'lastRun', { sitewatch: nowIso() });
         return { mode, clients: clients.length };
+      }
+      if (mode === 'history') {
+        const only = String(url.searchParams.get('client') || '').trim().toLowerCase();
+        const pick = clients.filter((c) => c.active !== false && (only ? c.id === only : c.lifetime));
+        const out = [];
+        for (const c of pick) out.push(await syncHistory(store, c, { full: url.searchParams.get('full') === '1' }));
+        return { mode, clients: out };
       }
       if (mode === 'verify') {
         const r = await verifyShopify(store, clients, { only: String(url.searchParams.get('client') || '').trim().toLowerCase() });
@@ -753,7 +799,7 @@ async function main() {
       setInterval(() => {
         const { h, m } = ist(); const key = `${h}:${m}`; if (key === last) return; last = key;
         if (m === 5) job('hourly', () => runMode('hourly', NaN)).then((r) => { if (r) log(`clock: hourly done (${r.clients} clients)${r.failures?.length ? ', ' + r.failures.length + ' failure(s)' : ''}`); if (h !== 2) job('creatives', () => runMode('creatives', NaN)); });
-        if (h === 2 && m === 35) job('daily', () => runMode('daily', NaN)).then((r) => r && log(`clock: daily done (${r.clients} clients)`));
+        if (h === 2 && m === 35) job('daily', () => runMode('daily', NaN)).then((r) => { if (r) log(`clock: daily done (${r.clients} clients)`); return job('history', () => runMode('history', NaN)); });
         if ((h === 9 || h === 16) && m === 22) hokipo();
       }, 20 * 1000);
       log(`clock: internal schedule on (hourly at :05, daily 02:35, Hokipo 09:22 and 16:22 ${config.tz})${self ? ', keeping awake via ' + self : ', no RENDER_EXTERNAL_URL so no self-ping'}`);
@@ -845,9 +891,13 @@ async function main() {
           const { am, accounts, taskKeyHash, ...rest } = c;
           const client = { ...rest, id: clientId, accounts: { meta: accounts?.meta || '', google: accounts?.google || '', ga4: accounts?.ga4 ? 'yes' : '', shopify: accounts?.shopify?.shop ? { shop: accounts.shopify.shop } : null } };
           const leadgen = await store.get('leadgen', clientId).catch(() => null);
+          // Lifetime clients (Hokipo): older days ride along, lean, so the client can pick Lifetime
+          // or any custom dates on their own link. Only for those clients, to keep every other
+          // report as light as it was.
+          const hist = c.lifetime ? await store.get('history', clientId).catch(() => null) : null;
           const odDocs = od.filter((x) => x.clientId === clientId);
           const sources = odDocs.some((x) => Array.isArray(x.g)) ? { client: { id: clientId, name: c.name, currency: c.currency || 'INR' }, since, until, ...buildSourceFeed(odDocs, { internal: true, entities: ent }) } : null;
-          sendJsonZ(req, res, ({ today: until, client, daily, entities: { ...entOut, clientId }, signals: sig || { clientId, items: [] }, syncs: sy || {}, intraday: intra.filter((x) => x.clientId === clientId), leadgen: leadgen || null, lastRun: lastRun ? { hourly: lastRun.hourly || '', daily: lastRun.daily || '' } : {}, sources }));
+          sendJsonZ(req, res, ({ today: until, client, daily, entities: { ...entOut, clientId }, signals: sig || { clientId, items: [] }, syncs: sy || {}, intraday: intra.filter((x) => x.clientId === clientId), leadgen: leadgen || null, lastRun: lastRun ? { hourly: lastRun.hourly || '', daily: lastRun.daily || '' } : {}, sources, history: hist && Array.isArray(hist.rows) ? hist.rows : null }));
           return;
         }
         if (kind) { res.writeHead(404); res.end('not found'); return; }
@@ -1112,7 +1162,7 @@ async function main() {
       }
 
       const asked = url.searchParams.get('mode');
-      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen'].includes(asked) ? asked : 'hourly';
+      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history'].includes(asked) ? asked : 'hourly';
       // ?days=N restates N days of history instead of the usual 7. Ignored for hourly and
       // sitewatch, which have nothing to restate.
       const days = mode === 'daily' ? parseInt(url.searchParams.get('days') || '', 10) : NaN;

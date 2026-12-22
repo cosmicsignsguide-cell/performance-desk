@@ -747,3 +747,24 @@ export async function diagRange(client, since, until) {
   }
   return out;
 }
+
+// Lifetime history (clients with "lifetime" on, Hokipo first): account-level day totals only, no
+// segments, categories or ad-level trees, so three years cost a handful of calls. Meta keeps
+// insights for 37 months, so the start is held inside that.
+export async function fetchHistory(client, since, until) {
+  const floor = addDaysIso(new Date().toISOString().slice(0, 10), -1090);
+  const from = since < floor ? floor : since;
+  if (from > until) return [];
+  const parts = await each(client, async (c) => {
+    const data = await pagedRange((s, u) => insightsUrl(c.accounts.meta, { level: 'account', time_increment: '1', time_range: JSON.stringify({ since: s, until: u }) }), from, until);
+    return data.map((r) => rowFromInsight(client.id, r));
+  });
+  const by = new Map();
+  for (const row of parts.flat()) {
+    const cur = by.get(row.date);
+    if (!cur) { by.set(row.date, { ...row }); continue; }
+    for (const [f, v] of Object.entries(row)) if (typeof v === 'number') cur[f] = (cur[f] || 0) + v;
+  }
+  return [...by.values()].map((r) => ({ ...r, spend: round(r.spend), revenue: round(r.revenue) }));
+}
+function addDaysIso(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }

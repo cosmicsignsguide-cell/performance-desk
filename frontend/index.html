@@ -1891,7 +1891,7 @@ async function loadShare(){
   if(!r.ok) throw new Error('HTTP '+r.status);
   const j=await r.json(); const id=j.client.id;
   if(j.sources) SRC[id]={data:j.sources};
-  return {today:j.today||isoToday(),leadgen:j.leadgen?{[id]:j.leadgen}:{},clients:[j.client],daily:j.daily||[],entities:{[id]:j.entities||{}},signals:{[id]:j.signals||{items:[]}},sitewatch:{},syncs:{[id]:j.syncs||{}},alerts:[],intraday:Object.fromEntries((j.intraday||[]).map(x=>[x.id||(id+'_'+x.date),x])),lastRun:j.lastRun||{},reportTokens:{[id]:SHARE},weekly:[]};
+  return {today:j.today||isoToday(),leadgen:j.leadgen?{[id]:j.leadgen}:{},clients:[j.client],daily:mergeHistory(j.daily||[],j.history,id),entities:{[id]:j.entities||{}},signals:{[id]:j.signals||{items:[]}},sitewatch:{},syncs:{[id]:j.syncs||{}},alerts:[],intraday:Object.fromEntries((j.intraday||[]).map(x=>[x.id||(id+'_'+x.date),x])),lastRun:j.lastRun||{},reportTokens:{[id]:SHARE},weekly:[]};
 }
 async function loadLive(){
   const today=isoToday(); const since=addDays(today,-RANGE_DAYS);
@@ -1909,7 +1909,7 @@ async function loadLive(){
   // numbers, not a summary of them. If it is missing, or covers fewer clients than we have, the
   // page falls back to reading daily directly and is merely slower. Correct and slow beats fast
   // and wrong, and this way a deploy that lands before the first sync still works.
-  const [clients,rollups,ents,sigs,sws,syncsArr,alerts,intra,meta,reports,weekly,monthT,leadgens,weeknotes]=await Promise.all([col('clients'),col('rollup').catch(()=>[]),col('entities'),col('signals'),col('sitewatch'),col('syncs'),col('alerts',r=>r.where('at','>=',new Date(Date.now()-48*3600000).toISOString())),col('intraday',r=>r.where('date','>=',addDays(today,-8))),fb.db.collection(PFX+'meta').doc('lastRun').get().then(d=>d.exists?d.data():{}),col('reports').catch(()=>[]),col('weekly').catch(()=>[]),col('targets',r=>r.where('month','==',today.slice(0,7))).catch(()=>[]),col('leadgen').catch(()=>[]),col('weeknotes',r=>r.where('week','>=',addDays(today,-130))).catch(()=>[])]);
+  const [clients,rollups,ents,sigs,sws,syncsArr,alerts,intra,meta,reports,weekly,monthT,leadgens,weeknotes,histDocs]=await Promise.all([col('clients'),col('rollup').catch(()=>[]),col('entities'),col('signals'),col('sitewatch'),col('syncs'),col('alerts',r=>r.where('at','>=',new Date(Date.now()-48*3600000).toISOString())),col('intraday',r=>r.where('date','>=',addDays(today,-8))),fb.db.collection(PFX+'meta').doc('lastRun').get().then(d=>d.exists?d.data():{}),col('reports').catch(()=>[]),col('weekly').catch(()=>[]),col('targets',r=>r.where('month','==',today.slice(0,7))).catch(()=>[]),col('leadgen').catch(()=>[]),col('weeknotes',r=>r.where('week','>=',addDays(today,-130))).catch(()=>[]),col('history').catch(()=>[])]);
   // This month's targets form replaces each client's budget and ROAS target (see Monthly targets).
   const tBy=Object.fromEntries((monthT||[]).map(t=>[t.clientId,t]));
   const live=clients.filter(c=>c.active!==false).map(c=>applyMonthTargets(c,tBy[c.id]));
@@ -1932,12 +1932,30 @@ async function loadLive(){
     }catch(e){ console.warn('could not unpack creatives for '+d.id,e); return {id:d.id,clientId:d.clientId||d.id,campaigns:[],adsets:[],ads:[],products:[],issues:[]}; } };
   const entsU=await Promise.all((ents||[]).map(d=>unpackEnt(d)));
   const leadgensU=await Promise.all((leadgens||[]).map(d=>unpackEnt(d,'leadgenchunks')));
+  // Lifetime clients (Hokipo): older lean day rows from history/{clientId}, added under the 95 days above.
+  for(const h of (histDocs||[])){ const u=await unpackEnt(h,'historychunks'); const cid=u&&(u.clientId||u.id); if(cid&&live.some(c=>c.id===cid&&c.lifetime)) daily=mergeHistory(daily,u.rows,cid); }
   const byId=(arr)=>Object.fromEntries(arr.map(x=>[x.clientId||x.id,x]));
   const tokens={}; (reports||[]).forEach(r=>{ if(r.clientId&&r.enabled!==false) tokens[r.clientId]=r.id; });
   return {today,clients:live,daily,leadgen:byId(leadgensU||[]),entities:byId(entsU),signals:byId(sigs),sitewatch:byId(sws),syncs:byId(syncsArr),alerts,intraday:Object.fromEntries(intra.map(x=>[x.id,x])),lastRun:meta,reportTokens:tokens,weekly:weekly||[],weeknotes:weeknotes||[]};
 }
 
 /* ============================== RANGES / METRICS ========================= */
+// History rows (lean, older days) join the day rows only where that platform has no stored row yet,
+// so the few days where both exist are never counted twice.
+function mergeHistory(daily,hist,cid){
+  if(!Array.isArray(hist)||!hist.length) return daily;
+  const first={}; for(const r of daily) if(r.clientId===cid&&(!first[r.platform]||r.date<first[r.platform])) first[r.platform]=r.date;
+  const add=hist.filter(r=>r&&r.date&&(!first[r.platform]||r.date<first[r.platform])).map(r=>({...r,clientId:cid,history:true}));
+  return add.length?daily.concat(add):daily;
+}
+// The client a page is about: the report link's client, or the team's open client page.
+function curClient(){ if(!D) return null; if(SHARE) return D.clients[0]||null; return state.view==='client'&&state.clientId?(D.clients.find(c=>c.id===state.clientId)||null):null; }
+// First day with any spend or sales for a lifetime client, the start of its Lifetime range.
+let LIFE={k:'',v:null};
+function lifeFrom(){ const c=curClient(); if(!c||!c.lifetime) return null; const k=c.id+'|'+D.daily.length; if(LIFE.k===k) return LIFE.v;
+  let m=null; for(const r of D.daily) if(r.clientId===c.id&&(r.spend||r.orders||r.totalSales||r.netSales)&&(!m||r.date<m)) m=r.date;
+  LIFE={k,v:m}; return m; }
+function customOk(){ const c=curClient(); return !SHARE||!!(c&&c.reportCustom); }
 const MONTHS_FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function rangeSpec(range,today){ const dom=parseInt(today.slice(8),10);
   switch(range){
@@ -1948,7 +1966,10 @@ function rangeSpec(range,today){ const dom=parseInt(today.slice(8),10);
     case 'MTD': return {days:dom,offset:0,prev:{days:dom,offset:dom},label:'month to date',prevLabel:'same days last month'};
     case 'LM': { const lmEnd=addDays(today,-dom), lmDays=parseInt(lmEnd.slice(8),10), pEnd=addDays(lmEnd,-lmDays), pDays=parseInt(pEnd.slice(8),10);
       return {days:lmDays,offset:dom,prev:{days:pDays,offset:dom+lmDays},label:'last month ('+MONTHS_FULL[+lmEnd.slice(5,7)-1]+')',prevLabel:MONTHS_FULL[+pEnd.slice(5,7)-1]}; }
-    case 'custom': { // internal dashboard only: state.cFrom..state.cTo, clamped to today
+    case 'lifetime': { const f=lifeFrom(); if(!f) return rangeSpec('7d',today);
+      const days=Math.max(1,Math.round((Date.parse(today)-Date.parse(f))/864e5)+1);
+      return {days,offset:0,prev:{days,offset:days},label:'lifetime (since '+(+f.slice(8))+' '+MONTHS_FULL[+f.slice(5,7)-1].slice(0,3)+' '+f.slice(0,4)+')',prevLabel:'before that'}; }
+    case 'custom': { // team dashboard, and report links of clients with reportCustom: state.cFrom..state.cTo, clamped to today
       let f=state.cFrom||addDays(today,-6), t=state.cTo||today; if(t>today) t=today; if(f>t) f=t;
       const days=Math.round((Date.parse(t)-Date.parse(f))/864e5)+1, off=Math.round((Date.parse(today)-Date.parse(t))/864e5);
       const fm=d=>+d.slice(8)+' '+MONTHS_FULL[+d.slice(5,7)-1].slice(0,3);
@@ -2214,6 +2235,7 @@ function segBar(c){
 // so setting this to true brings the row back with full history.
 const SHOW_GTIME=false;
 function render(){
+  if((state.range==='lifetime'&&!lifeFrom())||(state.range==='custom'&&!customOk())) state.range='7d';
   applySeg();
   computeAll();
   const anim=animateNext; animateNext=true; METRICS={}; METRIC_N=0;
@@ -2367,13 +2389,13 @@ function sidebar(){
   return h;
 }
 
-function rangeBar(rail){ const ranges=[['today','Today'],['yesterday','Yesterday'],['7d','7d'],['14d','14d'],['30d','30d'],['MTD','MTD'],['LM','Last month']].concat(SHARE?[]:[['custom','Custom']]);
+function rangeBar(rail){ const cc=curClient(); const ranges=[['today','Today'],['yesterday','Yesterday'],['7d','7d'],['14d','14d'],['30d','30d'],['MTD','MTD'],['LM','Last month']].concat(cc&&cc.lifetime?[['lifetime','Lifetime']]:[]).concat(customOk()?[['custom','Custom']]:[]);
   let h='<div class="seg" role="group" aria-label="Date range">'+ranges.map(r=>'<button data-act="range" data-range="'+r[0]+'" class="'+(state.range===r[0]?'on':'')+'">'+r[1]+'</button>').join('')+'</div>';
   // Custom dates: the team's dashboard only, never the client's shared link. Synced history goes back about 60 days.
   if(!rail) h+=customDates();
   return h; }
 function customDates(){ let h='';
-  if(!SHARE&&state.range==='custom'&&D){ const t=D.today, min=addDays(t,-90);
+  if(customOk()&&state.range==='custom'&&D){ const t=D.today, min=lifeFrom()||addDays(t,-90);
     h+='<span class="crange"><input type="date" id="cFrom" min="'+min+'" max="'+t+'" value="'+(state.cFrom||addDays(t,-6))+'"> to <input type="date" id="cTo" min="'+min+'" max="'+t+'" value="'+(state.cTo||t)+'"><button class="btn btn-primary btn-small" data-act="crange">Apply</button></span>'; }
   return h; }
 // A KPI card carries colour only when it means something: green, amber or red for a metric measured

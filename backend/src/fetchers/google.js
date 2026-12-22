@@ -194,3 +194,22 @@ export async function testToken(client) {
   log(`google ads ok: ${c.descriptiveName} (${c.currencyCode}, ${c.timeZone})`);
   return c;
 }
+
+// Lifetime history: day totals for the whole Google Ads account, nothing per campaign. Same value
+// column as fetchDaily (conv. value by conv. time) so ROAS means the same thing in both.
+export async function fetchHistory(client, since, until) {
+  if (since > until) return [];
+  const rows = await gaql(client.accounts.google, `
+    SELECT segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions,
+           metrics.conversions_by_conversion_date, metrics.conversions_value_by_conversion_date
+    FROM customer WHERE segments.date BETWEEN '${since}' AND '${until}'`);
+  const isE = client.type !== 'lead';
+  return rows.map((r) => {
+    const row = emptyDaily(client.id, r.segments.date, 'google');
+    row.spend = round(micros(r.metrics.costMicros)); row.impressions = num(r.metrics.impressions); row.clicks = num(r.metrics.clicks);
+    const conv = num(r.metrics.conversions);
+    if (isE) { row.purchases = Math.round(conv); row.revenue = round(num(r.metrics.conversionsValueByConversionDate)); } else row.leads = Math.round(conv);
+    row.gConvT = round(num(r.metrics.conversionsByConversionDate), 2); row.gValT = round(num(r.metrics.conversionsValueByConversionDate));
+    return row;
+  });
+}

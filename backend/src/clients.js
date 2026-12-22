@@ -67,6 +67,10 @@ export function normalizeClient(c) {
     rules: c.rules || null, taskKeyHash: c.taskKeyHash || '', tz: c.tz || '',
     // Weekly tracker tab: the landing pages its page speed and Clarity rows are kept for, the label
     // and price of one booked result (Astro: Sessions at 2999). Absent means no tracker tab.
+    // Lifetime range and history pull (Hokipo): { days } back, at most 3 years. reportCustom lets the
+    // client's own report link pick custom dates too (the team's dashboard always can).
+    lifetime: c.lifetime ? { days: Math.min(Number(c.lifetime.days) || 1095, 1095) } : null,
+    reportCustom: !!c.reportCustom,
     tracker: c.tracker && typeof c.tracker === 'object' ? { pages: (c.tracker.pages || []).map(String).slice(0, 6), resultLabel: String(c.tracker.resultLabel || ''), price: Number(c.tracker.price) || 0 } : null,
     categories: Array.isArray(c.categories) ? c.categories.filter((x) => Array.isArray(x) && x[0] && Array.isArray(x[1])) : [],
     // No advice on this client's page: explanatory notes, "What to fix" and the Scale / Watch calls on
