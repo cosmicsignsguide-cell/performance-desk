@@ -5,12 +5,12 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Scout scroll check (spy/scrape.cjs from main)
+      - name: Scout check with a plain browser (spy/scrape.cjs from main)
         run: |
           git fetch -q origin main && git checkout -q origin/main -- spy
-          mkdir -p /tmp/spy && cp spy/scrape.cjs .github/spytest/collect.cjs /tmp/spy/ && cd /tmp/spy
+          mkdir -p /tmp/spy && cp spy/scrape.cjs .github/spytest/honest.cjs /tmp/spy/ && cd /tmp/spy
           npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          node collect.cjs /tmp/spy/scrape.cjs
+          node honest.cjs /tmp/spy/scrape.cjs
