@@ -8,13 +8,13 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Berkowits MTD check (Meta vs stored)
-        env:
-          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
-          API: https://desk-api-si2w.onrender.com
+      - name: Spy tool feasibility (Ad Library from a GitHub runner)
         run: |
-          H="Authorization: Bearer $DESK_SYNC_KEY"
-          sleep 420
-          for r in 2026-12-01:2026-12-20 2026-12-20:2026-12-20 2026-12-21:2026-12-21; do
-            echo "== $r"; curl -sS --max-time 600 -X POST -H "$H" "$API/sync?mode=access&q=metamtd:berkowits:$r"; echo
-          done
+          mkdir -p /tmp/spy && cp .github/spytest/test.cjs /tmp/spy/ && cd /tmp/spy
+          npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          node test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spy-shots
+          path: /tmp/spy/*.png
