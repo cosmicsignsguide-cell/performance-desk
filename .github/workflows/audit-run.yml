@@ -14,18 +14,18 @@ jobs:
         run: |
           set -euo pipefail
           cat > pub.pem <<'PEM'
------BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAu9vybd1PPuNE+b2Ct1BZ
-tpX8/S5Xo3dkj9oXlhsuJuNaDJljZPeb5ijFaR6Z3r+WaCcP/Nv4W3I3kM9dtjNz
-GMOGBP7pOO6JticNH/n4O08kWMLfDe2uvWU7Nvk7D2UPrLUWfeH8AYOO1wD3l1gJ
-Ew4Xs2kBu0dkN1WPs+E7lSlSw/J9suwc30MK8AVIsXg0tG1SzdUnAsDOPSC3ktn3
-al2QjBG+oldxV/Bx6phJ7v4ambstU3O1nCIFUyvaeRDNEThMG6FG7kb+51nWcE7w
-ktvH/reMgfP9nBtr0JHyfH+uLVqozy0L1MKzK0jR6lgrDsoci2Z7ooaMR2fHMkXA
-jR82zI23UwrnkmlxoMz4qdp04ip84cjguteQqR3Oij/X9RcCK9FGDtgfJoVRPDUm
-IK5cLv3uY9T7C4I18hSwCnysOxehThq1iKogypd/wms69zwS18R8Iqm3YSjfO2Es
-qAyrV7ycSzbZzRt73YWQXO+rs+uc98Sh+4GbDRUIoXExAgMBAAE=
------END PUBLIC KEY-----
-PEM
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAu9vybd1PPuNE+b2Ct1BZ
+          tpX8/S5Xo3dkj9oXlhsuJuNaDJljZPeb5ijFaR6Z3r+WaCcP/Nv4W3I3kM9dtjNz
+          GMOGBP7pOO6JticNH/n4O08kWMLfDe2uvWU7Nvk7D2UPrLUWfeH8AYOO1wD3l1gJ
+          Ew4Xs2kBu0dkN1WPs+E7lSlSw/J9suwc30MK8AVIsXg0tG1SzdUnAsDOPSC3ktn3
+          al2QjBG+oldxV/Bx6phJ7v4ambstU3O1nCIFUyvaeRDNEThMG6FG7kb+51nWcE7w
+          ktvH/reMgfP9nBtr0JHyfH+uLVqozy0L1MKzK0jR6lgrDsoci2Z7ooaMR2fHMkXA
+          jR82zI23UwrnkmlxoMz4qdp04ip84cjguteQqR3Oij/X9RcCK9FGDtgfJoVRPDUm
+          IK5cLv3uY9T7C4I18hSwCnysOxehThq1iKogypd/wms69zwS18R8Iqm3YSjfO2Es
+          qAyrV7ycSzbZzRt73YWQXO+rs+uc98Sh+4GbDRUIoXExAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
           curl -sS --max-time 120 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/links" -o links.json -w "links HTTP %{http_code}\n"
           jq -r '.[] | select(.id=="hokipo") | .url // ""' links.json | tr -d '\n' > l.txt
           echo "length $(wc -c < l.txt)"
