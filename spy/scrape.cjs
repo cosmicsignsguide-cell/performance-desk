@@ -82,9 +82,16 @@ async function dismiss(page) {
 async function collect(ctx, url, { max = MAX_ADS, label = '', onProgress } = {}) {
   const page = await ctx.newPage();
   const found = new Map();
+  let gqlSeen = 0, gqlAds = 0;
   page.on('response', async (r) => {
     if (!r.url().includes('/api/graphql')) return;
-    try { parseChunk(await r.text(), found); } catch { /* body gone */ }
+    gqlSeen++;
+    try {
+      const t = await r.text();
+      if (t.includes('ad_archive_id')) gqlAds++;
+      else if (process.env.SPY_DEBUG && /error|login|rate/i.test(t.slice(0, 400))) log(label, 'gql note', t.slice(0, 160).replace(/\s+/g, ' '));
+      parseChunk(t, found);
+    } catch { /* body gone */ }
   });
   let blocked = false, total = '';
   try {
@@ -98,7 +105,11 @@ async function collect(ctx, url, { max = MAX_ADS, label = '', onProgress } = {})
   let still = 0, last = -1;
   for (let i = 0; i < 70 && found.size < max; i++) {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)).catch(() => {});
+    await page.mouse.move(683, 600).catch(() => {});
+    await page.mouse.wheel(0, 3000).catch(() => {});
+    await page.keyboard.press('End').catch(() => {});
     await sleep(2200);
+    if (process.env.SPY_DEBUG) log(label, 'scroll', i, 'ads', found.size, 'gql', gqlSeen, 'gqlWithAds', gqlAds);
     if (i % 6 === 5) await dismiss(page);
     if (found.size === last) { if (++still >= 4) break; } else still = 0;
     last = found.size;
@@ -363,7 +374,8 @@ ${JSON.stringify(rows)}` }];
 }
 
 // ---------- the run ----------
-(async () => {
+module.exports = { collect, libUrl, shape, parseQuery, pagesOf, matchScore, parseChunk };
+if (require.main === module) (async () => {
   if (!ID || !KEY) { log('missing SPY_ID or DESK_SYNC_KEY'); process.exit(1); }
   const job = await api('/spy/job?id=' + encodeURIComponent(ID));
   if (!job || (!job.query && !job.pageId)) { log('no job found for this id'); process.exit(1); }
