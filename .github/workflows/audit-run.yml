@@ -5,12 +5,12 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - name: Scout check with a plain browser (spy/scrape.cjs from main)
+      - name: Hokipo stock sync (after the deploy), counts only
+        env:
+          DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
+          API: https://desk-api-si2w.onrender.com
         run: |
-          git fetch -q origin main && git checkout -q origin/main -- spy
-          mkdir -p /tmp/spy && cp spy/scrape.cjs .github/spytest/honest.cjs /tmp/spy/ && cd /tmp/spy
-          npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          node honest.cjs /tmp/spy/scrape.cjs
+          sleep 420
+          curl -sS --max-time 1500 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=stock&client=hokipo" -w "\nstock HTTP %{http_code}\n"
