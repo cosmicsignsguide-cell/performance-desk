@@ -5,9 +5,9 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 55
     steps:
-      - name: Three Sixty category check and client link (encrypted, never printed in clear)
+      - name: Three Sixty 60-day re-sync with the new categories, then the category check (encrypted)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
@@ -26,13 +26,15 @@ jobs:
           T0YaRJRyqvQsbBGFtvfzOHHClmdBeobMBYcActrhMbExAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
-          SINCE=$(TZ=Asia/Kolkata date -d '-60 day' +%F); UNTIL=$(TZ=Asia/Kolkata date -d '-1 day' +%F)
-          curl -sS --max-time 300 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=catdiag:three-sixty:$SINCE:$UNTIL" -o diag.json -w "diag HTTP %{http_code}\n"
-          curl -sS --max-time 120 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/links" -o links.json -w "links HTTP %{http_code}\n"
-          jq -c '{diag: input, link: (.[] | select(.id=="three-sixty") | .url)}' links.json diag.json > out.json
-          echo "bytes $(wc -c < out.json)"
+          for i in $(seq 1 60); do H=$(curl -s --max-time 20 "$API/health" || true); echo "health: $H"; case "$H" in *ec35879*) break;; esac; sleep 20; done
+          case "$H" in *ec35879*) echo 'deploy is live';; *) echo 'deploy not live, stopping'; exit 1;; esac
+          curl -sS --max-time 2400 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=daily&client=three-sixty&days=60" -o sync.json -w "sync HTTP %{http_code}, %{size_download} bytes, %{time_total}s\n"
+          SINCE=$(TZ=Asia/Kolkata date -d '-60 day' +%F); UNTIL=$(TZ=Asia/Kolkata date -d '-1 day' +%F); S30=$(TZ=Asia/Kolkata date -d '-30 day' +%F)
+          curl -sS --max-time 300 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=catdiag:three-sixty:$SINCE:$UNTIL" -o d60.json -w "diag60 HTTP %{http_code}\n"
+          curl -sS --max-time 300 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=catdiag:three-sixty:$S30:$UNTIL" -o d30.json -w "diag30 HTTP %{http_code}\n"
+          jq -c -n --slurpfile s sync.json --slurpfile a d60.json --slurpfile b d30.json '{sync: $s[0], d60: $a[0].catdiag, d30: $b[0].catdiag}' > out.json
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
           gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
           printf '%s:%s' "$K" "$V" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 | sed 's/^/KEY:/'
           echo
-          rm -f diag.json links.json out.json
+          rm -f sync.json d60.json d30.json out.json
