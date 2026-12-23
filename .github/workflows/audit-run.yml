@@ -5,9 +5,9 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Hokipo client link, encrypted for the session (never printed in clear)
+      - name: Three Sixty category check and client link (encrypted, never printed in clear)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
@@ -15,20 +15,24 @@ jobs:
           set -euo pipefail
           cat > pub.pem <<'PEM'
           -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAu9vybd1PPuNE+b2Ct1BZ
-          tpX8/S5Xo3dkj9oXlhsuJuNaDJljZPeb5ijFaR6Z3r+WaCcP/Nv4W3I3kM9dtjNz
-          GMOGBP7pOO6JticNH/n4O08kWMLfDe2uvWU7Nvk7D2UPrLUWfeH8AYOO1wD3l1gJ
-          Ew4Xs2kBu0dkN1WPs+E7lSlSw/J9suwc30MK8AVIsXg0tG1SzdUnAsDOPSC3ktn3
-          al2QjBG+oldxV/Bx6phJ7v4ambstU3O1nCIFUyvaeRDNEThMG6FG7kb+51nWcE7w
-          ktvH/reMgfP9nBtr0JHyfH+uLVqozy0L1MKzK0jR6lgrDsoci2Z7ooaMR2fHMkXA
-          jR82zI23UwrnkmlxoMz4qdp04ip84cjguteQqR3Oij/X9RcCK9FGDtgfJoVRPDUm
-          IK5cLv3uY9T7C4I18hSwCnysOxehThq1iKogypd/wms69zwS18R8Iqm3YSjfO2Es
-          qAyrV7ycSzbZzRt73YWQXO+rs+uc98Sh+4GbDRUIoXExAgMBAAE=
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqPaUEAohcRydIMHwlX5/
+          aZya3/Smrrc5agcdlsN822HQNPP2dYkegWNYb/v5TFhBVpG2jY7/Oundc0SSKzy4
+          p5vy7lllptNTOyGu60b2Ak4pGGJCIWk1scJKbGDVFJATmZratQ66eA3ul5yEH8HZ
+          TkQsGIdbNzi/fkEeJx/TDsbh/bhOZey9YUiYOaEeqfz8yqzmOcEZysYJYVdALMln
+          yi05RVHOQdBASXwromTE5+NBMa7AAwirWEYy/V7TGo84MaOxqrSZpzWrglwqzF/y
+          a0rbgvgTSa5Rqco3kC3Nc0mpfTq9iMGgWht+Om+CNIwtj0zmMr8NWWXh5I9dhVZQ
+          ZRk8iwK0PukYIhPHRF5OaPjQvnELPcZ7JsDXkb5a6pUnwE8pvkzAJ0ezCeLsIqbt
+          /InTSgD8BpCFknFMkGKdNE5yADifSF46Jpj7qWO+Tb1hHuVY2wsCwINOKVmOB+O/
+          T0YaRJRyqvQsbBGFtvfzOHHClmdBeobMBYcActrhMbExAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
+          SINCE=$(TZ=Asia/Kolkata date -d '-60 day' +%F); UNTIL=$(TZ=Asia/Kolkata date -d '-1 day' +%F)
+          curl -sS --max-time 300 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=catdiag:three-sixty:$SINCE:$UNTIL" -o diag.json -w "diag HTTP %{http_code}\n"
           curl -sS --max-time 120 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/links" -o links.json -w "links HTTP %{http_code}\n"
-          jq -r '.[] | select(.id=="hokipo") | .url // ""' links.json | tr -d '\n' > l.txt
-          echo "length $(wc -c < l.txt)"
-          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in l.txt | base64 -w0 | sed 's/^/CIPHER:/'
+          jq -c '{diag: input, link: (.[] | select(.id=="three-sixty") | .url)}' links.json diag.json > out.json
+          echo "bytes $(wc -c < out.json)"
+          K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
+          gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
+          printf '%s:%s' "$K" "$V" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 | sed 's/^/KEY:/'
           echo
-          rm -f links.json l.txt
+          rm -f diag.json links.json out.json
