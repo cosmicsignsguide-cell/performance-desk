@@ -1508,63 +1508,15 @@
     "active": true,
     "contact": "",
     "categories": [
-      [
-        "Watch Boxes",
-        [
-          "watch"
-        ]
-      ],
-      [
-        "Desk Sets",
-        [
-          "desktop",
-          "desk set"
-        ]
-      ],
-      [
-        "Bags",
-        [
-          "bag"
-        ]
-      ],
-      [
-        "Trunks",
-        [
-          "trunk"
-        ]
-      ],
-      [
-        "Luxury Games",
-        [
-          "games",
-          "game"
-        ]
-      ],
-      [
-        "Bar and Trolley",
-        [
-          "crobar",
-          "bar tray",
-          "bar stool",
-          "trolley",
-          "bar"
-        ]
-      ],
-      [
-        "Tables",
-        [
-          "nested",
-          "tabletop",
-          "table"
-        ]
-      ],
-      [
-        "Furniture",
-        [
-          "furniture",
-          "cabinet"
-        ]
-      ]
+      ["Watch Boxes", ["watch"]],
+      ["Home Accessories", ["tissue", "wastebin", "waste bin", "dustbin", "basket", "jewelry", "jewellery", " orna ", "mirror", "candle", "vase", "photo frame", "key holder", "magazine", "planter", "home decor", "home accessor"]],
+      ["Desk Sets", ["desktop", "desk set", "desk mat", "desk pad", "desk caddy", "desk organi", "desk blotter", "desk tray", "desk accessor", "blotter", "paper tray", "papertray", "caddy", "organiser", "organizer", "office", "pen holder", "pen stand", "pen tray", "letter tray", "stationery", "sterling", "laptop stand"]],
+      ["Bags", ["bag", "wallet", "pouch", "duffle", "duffel", "tote", "backpack", "briefcase", "laptop sleeve", "passport"]],
+      ["Trunks", ["trunk"]],
+      ["Luxury Games", ["games", "game", "chess", "backgammon", "poker", "domino", "dice", "carrom", "scrabble", "mahjong", "playing card"]],
+      ["Bar and Trolley", ["crobar", "bar tray", "bar stool", "barstool", "bar cart", "barware", "trolley", " bar ", "wine", "whisky", "whiskey", "decanter", "ice bucket", "cocktail", "mixology", "bottle", "coaster"]],
+      ["Tables", ["nested", "tabletop", " table", "tray on stand"]],
+      ["Furniture", ["furniture", "cabinet", "sofa", "seater", "chesterfield", "nightstand", "night stand", "bedside", " chair", "armchair", "bench", "ottoman", "pouf", "console", " bed ", "headboard", "wardrobe", "sideboard", "bookshelf", "shelf", "recliner", "stool", "dresser", "drawer", "couch", "settee", " rack", "study desk", "writing desk", "work desk", "computer desk"]]
     ]
   },
   {

@@ -850,7 +850,8 @@ async function main() {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
       const url = new URL(req.url, 'http://x');
-      if (url.pathname === '/health' || url.pathname === '/') { res.end('ok'); return; }
+      // The deployed commit rides along, so a job can wait until a push is live before it runs.
+      if (url.pathname === '/health' || url.pathname === '/') { res.end('ok ' + String(process.env.RENDER_GIT_COMMIT || '').slice(0, 7)); return; }
 
       // Browser error beacon. The dashboard reports its own script errors here so they show up in
       // the service logs. It accepts a tiny text body, stores nothing, and returns nothing, so it
