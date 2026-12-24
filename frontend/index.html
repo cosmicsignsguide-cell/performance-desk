@@ -2249,6 +2249,7 @@ function render(){
   const sel=root.querySelector('#mobilePick'); if(sel) sel.value=state.clientId||'';
   const q=root.querySelector('#q'); if(q) q.value=state.q;
   if(anim){ countUp(); drawSparks(); }
+  if(state.view==='client'&&state.clientId) freshFor(state.clientId);
   // The full arrival runs once a session. An internal desk gets opened and re-rendered dozens of
   // times a day, and a 1.5 second overture on every tab click stops being premium by mid-morning.
   // It is handed to the boot plate so it fires on the reveal, not behind it.
@@ -2259,6 +2260,29 @@ function render(){
   }
 }
 let FIRST_PAINT=true;
+// Yesterday and today straight from Meta and Google when a client page opens. Meta keeps adding
+// small amounts to yesterday for hours after midnight, so the hourly copy could sit a few rupees
+// behind Ads Manager; this asks again and the page redraws with what the platforms say now. At most
+// once per client every two minutes here, and the server holds the same limit for every viewer.
+const FRESHC={};
+async function freshFor(id){
+  const f=FRESHC[id]||(FRESHC[id]={});
+  if(!id||f.busy||(f.ts&&Date.now()-f.ts<120000)) return;
+  f.busy=true;
+  try{
+    let r;
+    if(SHARE) r=await fetch(API_BASE+'/r/'+encodeURIComponent(SHARE)+'/f',{cache:'no-store'});
+    else{ const u=fb&&fb.auth&&fb.auth.currentUser; if(!u||!API_BASE) return; const tok=await u.getIdToken(); r=await fetch(API_BASE+'/fresh?client='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+tok},cache:'no-store'}); }
+    if(!r.ok) return;
+    const j=await r.json(); f.ts=Date.now(); f.at=j.at||'';
+    const key=x=>x.clientId+'|'+x.date+'|'+x.platform, by=new Map((j.rows||[]).filter(x=>x&&x.clientId===id).map(x=>[key(x),x]));
+    D.daily=D.daily.map(x=>{ const n=by.get(key(x)); if(!n) return x; by.delete(key(x)); return {...x,...n}; });
+    for(const n of by.values()) D.daily.push(n);
+    if(state.view==='client'&&state.clientId===id){ animateNext=false; const y=window.scrollY; render(); window.scrollTo(0,y); }
+  }catch(e){ console.warn('could not refresh yesterday and today',e); }
+  finally{ f.busy=false; }
+}
+function asOf(id){ const f=FRESHC[id]; if(!f||!f.at) return ''; return ', as of '+new Date(f.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}); }
 const LGSTATE={};   // the lead gen view keeps its tab and sort across re-renders
 // The lead gen store keeps day-by-day rows (v2). This adds them up for the range picked in the top bar,
 // into the shape the lead gen view draws: campaigns, ad sets, daily spend by objective, Google campaigns.
@@ -3396,14 +3420,14 @@ function ecomKpis(x,V){
   // conversion with no value at all.
   const metaValued=c.metaPurchase&&x.rows.some(r=>r.platform==='meta'&&(r.revenue||0)>0);
   if(c.metaPurchase&&!metaValued){
-    h+=row('r-meta','Meta: spend and '+esc(c.metaPurchase)+' as Meta reports them, sales as per Shopify UTMs',metaCacCards(x,C,P,card,d,m14,isM,share));
-    h+=row('r-google','Google, as Google reports it',[g[0],g[3],g[1],g[2]]);
+    h+=row('r-meta','Meta: spend and '+esc(c.metaPurchase)+' as Meta reports them, sales as per Shopify UTMs'+asOf(c.id),metaCacCards(x,C,P,card,d,m14,isM,share));
+    h+=row('r-google','Google, as Google reports it'+asOf(c.id),[g[0],g[3],g[1],g[2]]);
     h+=gTimeRow();
     h+='<div class="note kpi-rows-note">'+esc(c.name)+' is in a category where Meta does not report purchases, so Meta counts sales with the custom conversion '+esc(c.metaPurchase)+'. It has no order value, which is why Meta shows CAC (spend per '+esc(c.metaPurchase)+') instead of ROAS, and Meta sales are the Shopify orders whose last UTM before purchase was a Meta ad. Store sales and blended ROAS come from Shopify, one count per order. The combined Meta + Google row is left out because the two platforms count different things here.</div>';
     return h+'</div>';
   }
-  h+=row('r-meta','Meta, as Meta reports it'+(metaValued?' (sales and orders = '+esc(c.metaPurchase)+')':''),plat(C.m,P.m,isM,'kc-meta',['meta'],'Meta'));
-  h+=row('r-google','Google, as Google reports it',[g[0],g[3],g[1],g[2]]);
+  h+=row('r-meta','Meta, as Meta reports it'+(metaValued?' (sales and orders = '+esc(c.metaPurchase)+')':'')+asOf(c.id),plat(C.m,P.m,isM,'kc-meta',['meta'],'Meta'));
+  h+=row('r-google','Google, as Google reports it'+asOf(c.id),[g[0],g[3],g[1],g[2]]);
   h+=gTimeRow();
   h+=row('r-mix','Meta + Google combined',plat(C.a,P.a,isA,'kc-mix',['meta','google'],'Meta + Google'));
   h+='<div class="note kpi-rows-note">Platform sales and orders are what Meta and Google each claim inside their own attribution window, so an order seen by both is counted twice in the combined row. Store sales and blended ROAS come from Shopify, one count per order.</div>';

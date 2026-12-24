@@ -459,6 +459,56 @@ async function syncStock(store, client) {
 }
 
 export const ROLLUP_DAYS = 95;   // the dashboard's 95: Last month plus the month before it, for the comparison
+// Yesterday and today, read again from Meta and Google when someone opens a client page. Meta keeps
+// adding small amounts to yesterday's spend for many hours after midnight (Hokipo, 23 Dec: 53,076
+// at 3:08 PM, 53,083 at 3:57 PM), so an hourly copy can sit a few rupees behind Ads Manager. This
+// pulls the account-level numbers (one call per platform), writes only the rows that changed, and
+// patches the client's rollup in place, so the page and every later load show what the platforms
+// say now. The slow parts (catalog and category splits, funnel) stay with the hourly sync and are
+// kept as stored. One pull per client per two minutes, however many people open the page.
+const FRESH = new Map();
+const FRESH_KEEP = { meta: ['catx', 'catxd'], google: ['cats', 'catd', 'gLpv', 'gAtc', 'gIc'] };
+async function freshToday(store, client) {
+  const hit = FRESH.get(client.id);
+  if (hit && Date.now() - hit.at < 120e3) return hit.promise;
+  const promise = (async () => {
+    const today = todayStr(), y = addDays(today, -1), got = [], errors = [];
+    if (sourceState(client, 'meta') === 'ready' && !client.metaPause) {
+      try { got.push(...withZeroDays(await meta.fetchDailyLight(client, y, today), client.id, 'meta', y, today)); }
+      catch (e) { errors.push('meta: ' + String(e.message || e).slice(0, 140)); }
+    }
+    if (sourceState(client, 'google') === 'ready') {
+      try { got.push(...withZeroDays(await google.fetchDaily(client, y, today, { light: true }), client.id, 'google', y, today)); }
+      catch (e) { errors.push('google: ' + String(e.message || e).slice(0, 140)); }
+    }
+    const rows = [], changed = [];
+    for (const r of got) {
+      const old = (await store.get('daily', dailyId(client.id, r.date, r.platform)).catch(() => null)) || {};
+      const row = { ...old, ...r };
+      for (const k of FRESH_KEEP[r.platform] || []) if (old[k] !== undefined) row[k] = old[k];
+      delete row.id; delete row.updatedAt;
+      const before = { ...old }; delete before.id; delete before.updatedAt;
+      rows.push(row);
+      if (JSON.stringify(row) !== JSON.stringify(Object.fromEntries(Object.keys(row).map((k) => [k, before[k]])))) changed.push(row);
+    }
+    if (changed.length) {
+      await writeDaily(store, changed);
+      const roll = await store.get('rollup', client.id).catch(() => null);
+      if (roll && Array.isArray(roll.rows)) {
+        const at = nowIso(), key = (x) => x.date + '|' + x.platform, by = new Map(changed.map((x) => [key(x), { ...x, updatedAt: at }]));
+        const next = roll.rows.map((x) => by.get(key(x)) || x);
+        for (const [k, v] of by) if (!roll.rows.some((x) => key(x) === k) && v.date >= (roll.from || '')) next.push(v);
+        await store.set('rollup', client.id, { ...roll, rows: next, count: next.length, updatedAt: at });
+      }
+      log(`${client.id}/fresh: ${changed.map((x) => `${x.platform} ${x.date} ${x.spend}`).join(', ')}`);
+    }
+    return { at: nowIso(), rows: rows.map((r) => ({ ...r, updatedAt: nowIso() })), changed: changed.length, errors };
+  })();
+  FRESH.set(client.id, { at: Date.now(), promise });
+  promise.catch(() => FRESH.delete(client.id));
+  return promise;
+}
+
 async function writeRollup(store, client, today) {
   try {
     const since = addDays(today, -(ROLLUP_DAYS - 1));
@@ -932,6 +982,13 @@ async function main() {
           sendJsonZ(req, res, ({ today: until, client, daily, entities: { ...entOut, clientId }, signals: sig || { clientId, items: [] }, syncs: sy || {}, intraday: intra.filter((x) => x.clientId === clientId), leadgen: leadgen || null, lastRun: lastRun ? { hourly: lastRun.hourly || '', daily: lastRun.daily || '' } : {}, sources, history: hist && Array.isArray(hist.rows) ? hist.rows : null }));
           return;
         }
+        if (kind === 'f' && !isTask) {
+          const c1 = (await loadClients()).find((x) => x.id === clientId && x.active !== false);
+          if (!c1) { res.writeHead(404); res.end('not found'); return; }
+          const r = await freshToday(store, c1);
+          sendJsonZ(req, res, { at: r.at, rows: r.rows.map(({ catxd, catd, ...x }) => x), errors: r.errors.length ? ['some numbers could not be refreshed'] : [] });
+          return;
+        }
         if (kind === 's' && !isTask) {
           // Stock for the client page, only for clients with stock on. Product names, stock and
           // sales pace; nothing about how the store is connected.
@@ -952,7 +1009,7 @@ async function main() {
       const isCreatorRoute = url.pathname.startsWith('/creator/');
       const isChatRoute = url.pathname === '/chat' || url.pathname.startsWith('/chat/');
       const isSpyRoute = url.pathname.startsWith('/spy/');
-      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
+      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
 
       // Two ways in, and only one of them may ever reach a browser.
       //
@@ -1078,6 +1135,13 @@ async function main() {
 
       // GET /sources?client=<id>&days=95 — the team's Order sources view for one client: raw UTM
       // values, the ledger and the Direct bucket evidence. Same sign-in as Sync now.
+      if (url.pathname === '/fresh') {
+        const id = String(url.searchParams.get('client') || '').trim().toLowerCase();
+        const c = id && (await loadClients()).find((x) => x.id === id && x.active !== false);
+        if (!c) { res.writeHead(404); res.end('not found'); return; }
+        sendJsonZ(req, res, await freshToday(store, c));
+        return;
+      }
       if (url.pathname === '/sources') {
         const id = String(url.searchParams.get('client') || '').trim().toLowerCase();
         const n = Math.min(Math.max(parseInt(url.searchParams.get('days') || '95', 10) || 95, 1), 120);

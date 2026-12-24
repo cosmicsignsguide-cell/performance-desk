@@ -37,7 +37,10 @@ const DAY_METRICS = ['costMicros', 'impressions', 'clicks', 'conversions', 'conv
 const segText = (client) => { const m = client.segment?.match?.google; return m && m !== '*' ? String(m).toLowerCase() : ''; };
 const SEG_METRICS = ['costMicros', 'impressions', 'clicks', 'conversions', 'conversionsValue', 'conversionsByConversionDate', 'conversionsValueByConversionDate'];
 
-export async function fetchDaily(client, since, until) {
+// opts.light (the page-open refresh): totals and segment only; the funnel and the category split
+// are left to the hourly sync, and the stored ones are kept.
+export async function fetchDaily(client, since, until, opts = {}) {
+  const light = !!opts.light;
   const rows = await gaql(client.accounts.google, `
     SELECT segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value,
            metrics.conversions_by_conversion_date, metrics.conversions_value_by_conversion_date
@@ -57,8 +60,8 @@ export async function fetchDaily(client, since, until) {
     }
   }
   const isE = client.type !== 'lead';
-  const funnel = isE ? await funnelByDay(client, since, until) : {};
-  const cats = client.categories?.length ? await catsByDay(client, since, until).catch((e) => { log(`google ${client.id}: category spend failed: ${String(e.message || e).slice(0, 160)}`); return null; }) : null;
+  const funnel = isE && !light ? await funnelByDay(client, since, until) : {};
+  const cats = !light && client.categories?.length ? await catsByDay(client, since, until).catch((e) => { log(`google ${client.id}: category spend failed: ${String(e.message || e).slice(0, 160)}`); return null; }) : null;
   return rows.map((r) => {
     const row = emptyDaily(client.id, r.segments.date, 'google');
     row.spend = round(micros(r.metrics.costMicros)); row.impressions = num(r.metrics.impressions); row.clicks = num(r.metrics.clicks);
@@ -76,7 +79,7 @@ export async function fetchDaily(client, since, until) {
         gConvT: round(num(m.conversionsByConversionDate), 2), gValT: round(num(m.conversionsValueByConversionDate)) };
     }
     // Explicit zeros on days without funnel actions, so a merge never leaves a stale count behind.
-    if (isE) Object.assign(row, { gLpv: 0, gAtc: 0, gIc: 0 }, funnel[r.segments.date] || {});
+    if (isE && !light) Object.assign(row, { gLpv: 0, gAtc: 0, gIc: 0 }, funnel[r.segments.date] || {});
     if (cats) { row.cats = cats.out[r.segments.date] || {}; row.catd = trimDetail(cats.det[r.segments.date] || {}); }
     return row;
   });

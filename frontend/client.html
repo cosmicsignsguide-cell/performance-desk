@@ -321,9 +321,16 @@ function load(){
   var base=API+'/r/'+encodeURIComponent(TOKEN);
   var feed=fetch(base+'/d',{cache:'no-store'}).then(function(r){ if(r.status===404) throw new Error('gone'); if(!r.ok) throw new Error('http'); return r.json(); });
   var stock=fetch(base+'/s',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
-  Promise.all([feed,stock]).then(function(a){ M=prepare(a[0],a[1]); if(M.c.lifetime&&!M.lifeFrom&&ST.range==='lifetime') ST.range='7d'; render(); })
+  Promise.all([feed,stock]).then(function(a){ M=prepare(a[0],a[1]); if(M.c.lifetime&&!M.lifeFrom&&ST.range==='lifetime') ST.range='7d'; render(); fresh(base); })
     .catch(function(e){ if(String(e&&e.message)==='gone') fail('This link is no longer active.','Ask your Per4mance Guru account manager for a new link.'); else fail('The numbers did not load.','Check your connection and reload the page. If it keeps happening, tell your account manager.'); });
 }
+// Yesterday and today again, straight from Meta and Google, so the page matches Ads Manager to the
+// rupee rather than the last hourly copy. The server allows one such pull per client per two minutes.
+function fresh(base){ fetch(base+'/f',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+    if(!j||!M||!Array.isArray(j.rows)) return; var by={}; j.rows.forEach(function(x){ by[x.date+'|'+x.platform]=x; });
+    M.daily=M.daily.map(function(x){ var n=by[x.date+'|'+x.platform]; if(!n) return x; delete by[x.date+'|'+x.platform]; return Object.assign({},x,n); });
+    Object.keys(by).forEach(function(k){ M.daily.push(by[k]); }); M.freshAt=j.at||''; var y=window.scrollY; render(); window.scrollTo(0,y);
+  }).catch(function(){}); }
 function fail(h,p){ document.getElementById('app').innerHTML='<div class="wrap"><div class="state"><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></div></div>'; }
 
 function prepare(d,s){
@@ -472,7 +479,8 @@ function hero(spec,w,pw){
   var lw=lcWin(w), sp=spendIn(lw||w), lc=lcIn(lw), store=storeIn(w), spAll=spendIn(w);
   var plw=pw&&M.lcFrom&&pw.start>=M.lcFrom?pw:null, psp=pw?spendIn(plw||pw):null, plc=plw?lcIn(plw):null, pstore=pw?storeIn(pw):null;
   var roas=lc&&sp.t?lc.v/sp.t:null, proas=plc&&psp&&psp.t?plc.v/psp.t:null;
-  var when='<div class="when"><b>'+esc(spec.label)+'</b>, '+esc(spanTxt(w.start,w.end))+(spec.prevLabel?'. Changes are against '+esc(spec.prevLabel)+'.':'.')+'</div>';
+  var stamp=M.freshAt?' Meta and Google numbers as of '+new Date(M.freshAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+'.':'';
+  var when='<div class="when"><b>'+esc(spec.label)+'</b>, '+esc(spanTxt(w.start,w.end))+(spec.prevLabel?'. Changes are against '+esc(spec.prevLabel)+'.':'.')+esc(stamp)+'</div>';
   var t=function(cls,big,lab,ch){ return '<div class="term '+cls+'"><div class="big">'+big+'</div><div class="lab"><i></i>'+lab+'</div><div class="chg">'+(ch||'&nbsp;')+'</div></div>'; };
   var h='<section class="hero">'+when+'<div class="eq" aria-label="Last-click sales divided by ad spend equals last-click ROAS">'
     +t('sales',lc?money(lc.v):'n/a','Last-click sales',lc&&plc?chg(lc.v,plc.v):'')

@@ -224,7 +224,7 @@ function rowFromInsight(clientId, r, platform = 'meta') {
 }
 
 // Daily account-level rows between two dates (inclusive).
-async function fetchDailyOne(client, since, until) {
+async function fetchDailyOne(client, since, until, opts = {}) {
   const accountId = client.accounts.meta;
   const data = await pagedRange(
     (s, u) => insightsUrl(accountId, { level: 'account', time_increment: '1', time_range: JSON.stringify({ since: s, until: u }) }),
@@ -247,7 +247,7 @@ async function fetchDailyOne(client, since, until) {
     }
     for (const row of rows) { const d = seg[row.date] || {}; row.seg = { spend: round(d.spend || 0), impressions: d.impressions || 0, clicks: d.clicks || 0, purchases: d.purchases || 0, revenue: round(d.revenue || 0), leads: d.leads || 0 }; }
   }
-  if (client.categories?.length && client.accounts?.shopify) {
+  if (opts.catalog !== false && client.categories?.length && client.accounts?.shopify) {
     const cx = await metaCatalogByDay(client, accountId, since, until).catch((e) => { log(`meta ${client.id}: catalog product split unavailable (${String(e.message || e).slice(0, 160)})`); return null; });
     if (cx) for (const row of rows) { row.catx = cx.out[row.date] || {}; row.catxd = trimDetail(cx.det[row.date] || {}); }
   }
@@ -631,7 +631,15 @@ async function each(client, fn) {
 }
 
 export async function fetchDaily(client, since, until) {
-  const parts = await each(client, (c) => fetchDailyOne(c, since, until));
+  return mergeDailyParts(await each(client, (c) => fetchDailyOne(c, since, until)));
+}
+// Yesterday and today for the dashboard's refresh when a client page opens: the same account-level
+// numbers as fetchDaily (spend, purchases, value, segment share), without the catalog product
+// split, which is the slow part and which the hourly sync keeps filling in.
+export async function fetchDailyLight(client, since, until) {
+  return mergeDailyParts(await each(client, (c) => fetchDailyOne(c, since, until, { catalog: false })));
+}
+function mergeDailyParts(parts) {
   if (parts.length === 1) return parts[0];
   const by = new Map();
   for (const row of parts.flat()) {
