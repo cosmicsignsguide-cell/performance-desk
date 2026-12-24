@@ -550,5 +550,16 @@ export async function probeIg(igId) {
   out.reach31days = r30.error ? `ERR ${r30.error.slice(0, 160)}` : js(r30.data?.[0]?.total_value, 200);
   const r28 = await gget(`${igId}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(addDays(b, -27))), until: String(ptStart(addDays(b, 1))) }, tok);
   out.reach28days = r28.error ? `ERR ${r28.error.slice(0, 160)}` : js(r28.data?.[0]?.total_value, 200);
+  // Do single-day windows add up to the range? (a boundary second shared by two days would double count)
+  for (const [name, endOff] of [['dayEndExclusive', 0], ['dayEndMinus1', -1]]) {
+    const per = [];
+    for (let d = a; d <= b; d = addDays(d, 1)) {
+      const r = await gget(`${igId}/insights`, { metric: 'views,total_interactions', period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptStart(addDays(d, 1)) + endOff) }, tok);
+      per.push(r.error ? `ERR ${r.error.slice(0, 90)}` : (r.data || []).map((x) => x.total_value?.value).join('/'));
+    }
+    out[name] = per.join(' ');
+  }
+  const whole = await gget(`${igId}/insights`, { metric: 'views,total_interactions', period: 'day', metric_type: 'total_value', ...rng }, tok);
+  out.range7 = whole.error ? `ERR ${whole.error.slice(0, 120)}` : (whole.data || []).map((x) => `${x.name}=${x.total_value?.value}`).join(' ');
   return out;
 }
