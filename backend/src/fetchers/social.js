@@ -1,19 +1,32 @@
-// Organic social for PG Social: Facebook Page and Instagram insights. Read-only.
+// PG Social: organic Facebook Page, Instagram and YouTube numbers for the social dashboard. Read-only.
 //
-// Token: META_SOCIAL_TOKEN when set, else the ads token (META_ACCESS_TOKEN). Either way it needs
+// Meta token: META_SOCIAL_TOKEN when set, else the ads token (META_ACCESS_TOKEN). It needs
 // pages_show_list, pages_read_engagement, read_insights, instagram_basic and
-// instagram_manage_insights, and the client's Page (with its Instagram account) assigned to the
+// instagram_manage_insights, and the brand's Page (with its Instagram account) assigned to the
 // system user in Business Settings. Page insights are asked with the Page's own token, which the
-// system user token hands out; neither token ever leaves this server or reaches a log.
+// system user token hands out. YouTube uses YOUTUBE_API_KEY (public channel and video stats).
+// No token or key ever leaves this server or reaches a log: Graph and YouTube URLs carry them, so
+// URLs are never logged, and errors are reduced to Meta's or Google's own message.
+//
+// Days: Meta reports Page and Instagram insights by its own day (Pacific time); a row's date is
+// the day Meta gives it. YouTube has no per-day public numbers, so each sync stores a snapshot
+// (subscribers, total views) under today's date and the dashboard reads days from the differences.
+//
+// Stored per client in the packed 'social' collection: { clientId, name, updatedAt, fb, ig, yt }.
 
 import { config } from '../config.js';
-import { addDays, todayStr } from '../util.js';
+import { addDays, todayStr, nowIso, log } from '../util.js';
 
 const BASE = () => `https://graph.facebook.com/${config.meta.apiVersion}`;
 export const socialToken = () => config.meta.socialToken || config.meta.token;
 
-// One Graph GET. Never throws: a failure comes back as { error: 'code: message' }, so a probe can
-// try many metrics and say which ones Meta answers. The URL holds the token, so it is never logged.
+export const DAILY_DAYS = 400;   // per-day account numbers kept (a year and a month, for month on month)
+export const POST_DAYS = 200;    // posts, reels and videos kept, with their numbers
+const RESTATE_DAYS = 7;          // days re-pulled on every sync (Meta keeps adjusting recent days)
+const REFRESH_POST_DAYS = 35;    // posts whose numbers are re-pulled on every sync
+
+// ---------- Graph helpers ----------
+// One Graph GET. Never throws: a failure comes back as { error: 'code: message' }.
 async function gget(path, params = {}, tok = socialToken()) {
   const q = new URLSearchParams({ ...params, access_token: tok });
   return gurl(`${BASE()}/${path}?${q}`);
@@ -29,18 +42,377 @@ async function gurl(url) {
   return body;
 }
 // A list edge, following Meta's paging (the next links carry the token, so they stay in here).
-async function gall(path, params = {}, tok = socialToken(), maxPages = 6) {
+// stop(item) ends the walk early, for edges that list newest first.
+async function gall(path, params = {}, tok = socialToken(), maxPages = 6, stop = null) {
   const first = await gget(path, { limit: '100', ...params }, tok);
   if (first.error) return first;
   const data = [...(first.data || [])];
   let next = first.paging?.next, n = 1;
-  while (next && n < maxPages) { const b = await gurl(next); if (b.error) break; data.push(...(b.data || [])); next = b.paging?.next; n++; }
+  while (next && n < maxPages && !(stop && data.length && stop(data[data.length - 1]))) {
+    const b = await gurl(next); if (b.error) break;
+    data.push(...(b.data || [])); next = b.paging?.next; n++;
+  }
   return { data };
 }
+// Up to 50 GETs per request (Graph batch). Answers line up with the asks; a failed one is { error }.
+async function gbatch(rel, tok) {
+  const out = [];
+  for (let i = 0; i < rel.length; i += 50) {
+    const chunk = rel.slice(i, i + 50);
+    const body = new URLSearchParams({ access_token: tok, include_headers: 'false', batch: JSON.stringify(chunk.map((u) => ({ method: 'GET', relative_url: u }))) });
+    let arr = null, fail = 'batch failed';
+    try { const r = await fetch(`${BASE()}/`, { method: 'POST', body }); arr = await r.json(); if (arr && arr.error) { fail = `${arr.error.code}: ${String(arr.error.message || '').slice(0, 160)}`; arr = null; } }
+    catch (e) { fail = `network: ${String(e.message || e).slice(0, 120)}`; }
+    if (!Array.isArray(arr)) { for (let k = 0; k < chunk.length; k++) out.push({ error: fail }); continue; }
+    for (const x of arr) {
+      let b = {}; try { b = JSON.parse((x && x.body) || '{}'); } catch { b = {}; }
+      out.push(x && x.code === 200 && !b.error ? b : { error: `${b.error?.code || x?.code || '?'}: ${String(b.error?.message || 'failed').slice(0, 160)}` });
+    }
+  }
+  return out;
+}
 
+// Meta's day for a value: insights stamp a day with the moment it ends (midnight Pacific).
+const dayOf = (endTime) => { const t = Date.parse(endTime); return Number.isFinite(t) ? new Date(t - 86400000).toISOString().slice(0, 10) : ''; };
+// Midnight Pacific at the start of day d, as unix seconds (07:00 or 08:00 UTC with daylight saving).
+const PT_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' });
+export function ptStart(d) {
+  for (const h of ['08', '07']) { const t = Date.parse(`${d}T${h}:00:00Z`); if (Number(PT_HOUR.format(t)) === 0) return Math.floor(t / 1000); }
+  return Math.floor(Date.parse(`${d}T08:00:00Z`) / 1000);
+}
+const ptToday = () => new Date(Date.now() - 8 * 3600000).toISOString().slice(0, 10);
+const clip = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const n0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
+const errText = (e) => String((e && e.message) || e).slice(0, 220);
+
+// ---------- Facebook Page ----------
+const FB_DAY = {
+  page_follows: 'followers', page_daily_follows_unique: 'follows', page_daily_unfollows_unique: 'unfollows',
+  page_media_view: 'views', page_total_media_view_unique: 'viewers', page_post_engagements: 'engagements',
+  page_video_views: 'videoViews', page_views_total: 'visits',
+};
+const FB_POST = { post_media_view: 'views', post_total_media_view_unique: 'viewers', post_clicks: 'clicks', post_video_views: 'videoViews' };
+
+async function pageToken(pageId) {
+  const r = await gget(pageId, { fields: 'access_token' });
+  if (r.error || !r.access_token) throw new Error(`no access to the Facebook Page (${r.error || 'no page token'}). Assign the Page to the system user.`);
+  return r.access_token;
+}
+
+async function fbDaily(pageId, ptok, since, until) {
+  const rows = {};
+  for (let a = since; a <= until; a = addDays(a, 89)) {
+    let b = addDays(a, 90); if (b > addDays(until, 1)) b = addDays(until, 1);
+    const r = await gget(`${pageId}/insights`, { metric: Object.keys(FB_DAY).join(','), period: 'day', since: a, until: b }, ptok);
+    if (r.error) throw new Error(`Facebook insights: ${r.error}`);
+    for (const m of r.data || []) {
+      const key = FB_DAY[m.name]; if (!key) continue;
+      for (const v of m.values || []) { const d = dayOf(v.end_time); if (d && d >= since) (rows[d] = rows[d] || {})[key] = n0(v.value); }
+    }
+  }
+  return rows;
+}
+
+function fbType(p) {
+  const st = String(p.status_type || ''), link = String(p.permalink_url || '');
+  if (/\/reel\//.test(link)) return 'Reel';
+  if (st === 'added_video' || /\/videos\//.test(link)) return 'Video';
+  if (st === 'added_photos') return 'Photo';
+  if (st === 'shared_story') return 'Link';
+  return 'Post';
+}
+
+async function fbPosts(pageId, ptok, sinceDay) {
+  const fields = 'id,created_time,message,permalink_url,full_picture,status_type,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)';
+  const lim = Date.parse(`${sinceDay}T00:00:00Z`);
+  const list = await gall(`${pageId}/posts`, { fields, since: String(Math.floor(lim / 1000)) }, ptok, 30, (x) => Date.parse(x.created_time) < lim);
+  if (list.error) throw new Error(`Facebook posts: ${list.error}`);
+  const posts = list.data.filter((p) => Date.parse(p.created_time) >= lim);
+  const ins = await gbatch(posts.map((p) => `${p.id}/insights?metric=${Object.keys(FB_POST).join(',')}`), ptok);
+  return posts.map((p, i) => {
+    const row = { id: p.id, at: p.created_time, type: fbType(p), text: clip(p.message, 180), link: p.permalink_url || '', img: p.full_picture || '',
+      reactions: n0(p.reactions?.summary?.total_count), comments: n0(p.comments?.summary?.total_count), shares: n0(p.shares?.count) };
+    const b = ins[i] || {};
+    if (b.error) row.noInsights = true;
+    for (const m of b.data || []) { const k = FB_POST[m.name]; if (k) row[k] = n0(m.values?.[0]?.value); }
+    row.interactions = row.reactions + row.comments + row.shares;
+    return row;
+  });
+}
+
+async function syncFb(pageId, prev, full) {
+  const ptok = await pageToken(pageId);
+  const info = await gget(pageId, { fields: 'name,link,username,followers_count,fan_count,picture.type(large){url}' }, ptok);
+  if (info.error) throw new Error(`Facebook Page: ${info.error}`);
+  const today = ptToday();
+  const hasHistory = prev && prev.daily && Object.keys(prev.daily).length > 30;
+  const since = full || !hasHistory ? addDays(today, -DAILY_DAYS) : addDays(today, -RESTATE_DAYS);
+  const daily = { ...(full ? {} : (prev?.daily || {})), ...(await fbDaily(pageId, ptok, since, today)) };
+  const postSince = full || !prev?.posts?.length ? addDays(today, -POST_DAYS) : addDays(today, -REFRESH_POST_DAYS);
+  const fresh = await fbPosts(pageId, ptok, postSince);
+  const keepFrom = Date.parse(`${addDays(today, -POST_DAYS)}T00:00:00Z`);
+  const byId = new Map((full ? [] : prev?.posts || []).filter((p) => Date.parse(p.at) >= keepFrom).map((p) => [p.id, p]));
+  for (const p of fresh) byId.set(p.id, p);
+  const cut = addDays(today, -DAILY_DAYS);
+  for (const d of Object.keys(daily)) if (d < cut) delete daily[d];
+  return {
+    id: pageId, name: info.name || '', link: info.link || (info.username ? `https://www.facebook.com/${info.username}` : `https://www.facebook.com/${pageId}`),
+    picture: info.picture?.data?.url || '', followers: n0(info.followers_count) || n0(info.fan_count),
+    daily, posts: [...byId.values()].sort((a, b) => (a.at < b.at ? 1 : -1)), updatedAt: nowIso(),
+  };
+}
+
+// ---------- Instagram ----------
+// Meta changes which insights metrics exist (impressions and plays went, views came), and one
+// unknown metric fails a whole call. So the lists below are candidates: the first sync tries them
+// together, and on an error tries each one and keeps the ones Meta answers, per kind of item.
+const IG_TOTALS = ['reach', 'views', 'accounts_engaged', 'total_interactions', 'likes', 'comments', 'shares', 'saves', 'replies', 'profile_links_taps', 'website_clicks', 'profile_views'];
+const IG_MEDIA = {
+  REELS: ['reach', 'views', 'likes', 'comments', 'shares', 'saved', 'total_interactions', 'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time'],
+  FEED: ['reach', 'views', 'likes', 'comments', 'shares', 'saved', 'total_interactions', 'profile_visits', 'follows'],
+  STORY: ['reach', 'views', 'replies', 'shares', 'total_interactions', 'navigation'],
+};
+const IG_KEY = { saved: 'saves', ig_reels_avg_watch_time: 'avgWatchMs', ig_reels_video_view_total_time: 'watchMs', profile_visits: 'profileVisits', total_interactions: 'interactions', accounts_engaged: 'engaged', website_clicks: 'websiteClicks', profile_views: 'profileViews', profile_links_taps: 'linkTaps' };
+const igOk = new Map();   // kind -> metric names Meta answered, for this process
+
+async function workingMetrics(kind, candidates, ask) {
+  if (igOk.has(kind)) return igOk.get(kind);
+  const all = await ask(candidates);
+  if (!all.error) { igOk.set(kind, candidates); return candidates; }
+  const ok = [];
+  for (const m of candidates) { const r = await ask([m]); if (!r.error) ok.push(m); }
+  if (ok.length) igOk.set(kind, ok);
+  return ok;
+}
+const tv = (b) => { const out = {}; for (const m of b.data || []) out[m.name] = m.total_value ? m.total_value : null; return out; };
+
+async function igDaily(igId, tok, since, until) {
+  const rows = {};
+  const ask = (ms, d = until) => gget(`${igId}/insights`, { metric: ms.join(','), period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptStart(addDays(d, 1))) }, tok);
+  const metrics = await workingMetrics('account', IG_TOTALS, (ms) => ask(ms, addDays(until, -1)));
+  if (!metrics.length) throw new Error('Instagram insights: Meta answered none of the account metrics (check instagram_manage_insights on the token)');
+  const days = []; for (let d = since; d <= until; d = addDays(d, 1)) days.push(d);
+  const q = (d, extra) => `${igId}/insights?${new URLSearchParams({ period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptStart(addDays(d, 1))), ...extra })}`;
+  const [tot, fol] = await Promise.all([
+    gbatch(days.map((d) => q(d, { metric: metrics.join(',') })), tok),
+    gbatch(days.map((d) => q(d, { metric: 'follows_and_unfollows', breakdown: 'follow_type' })), tok),
+  ]);
+  days.forEach((d, i) => {
+    const t = tot[i]; if (!t || t.error) return;
+    const row = (rows[d] = rows[d] || {});
+    for (const [name, v] of Object.entries(tv(t))) row[IG_KEY[name] || name] = n0(v?.value);
+    const f = fol[i];
+    if (f && !f.error) {
+      const br = (f.data?.[0]?.total_value?.breakdowns?.[0]?.results) || [];
+      for (const x of br) { const k = x.dimension_values?.[0]; if (k === 'FOLLOWER') row.follows = n0(x.value); else if (k === 'NON_FOLLOWER') row.unfollows = n0(x.value); }
+    }
+  });
+  // New followers per day, as Meta's own chart shows them (last 30 days only).
+  // Meta keeps it for the last 30 days, today excluded.
+  const fc = await gget(`${igId}/insights`, { metric: 'follower_count', period: 'day', since: String(ptStart(addDays(until, -29))), until: String(ptStart(until)) }, tok);
+  for (const v of fc.data?.[0]?.values || []) { const d = dayOf(v.end_time); if (d && d >= since) (rows[d] = rows[d] || {}).newFollowers = n0(v.value); }
+  return rows;
+}
+
+function igKind(m) { return m.media_product_type === 'REELS' ? 'REELS' : m.media_product_type === 'STORY' ? 'STORY' : 'FEED'; }
+function igType(m) {
+  if (m.media_product_type === 'REELS') return 'Reel';
+  if (m.media_product_type === 'STORY') return 'Story';
+  return m.media_type === 'CAROUSEL_ALBUM' ? 'Carousel' : m.media_type === 'VIDEO' ? 'Video' : 'Image';
+}
+
+async function igMedia(igId, tok, sinceDay) {
+  const fields = 'id,caption,media_type,media_product_type,timestamp,permalink,thumbnail_url,media_url,like_count,comments_count';
+  const lim = Date.parse(`${sinceDay}T00:00:00Z`);
+  const list = await gall(`${igId}/media`, { fields }, tok, 30, (x) => Date.parse(x.timestamp) < lim);
+  if (list.error) throw new Error(`Instagram posts: ${list.error}`);
+  const stories = await gget(`${igId}/stories`, { fields });
+  const items = [...list.data.filter((m) => Date.parse(m.timestamp) >= lim), ...((!stories.error && stories.data) || [])];
+  const lists = {};
+  for (const kind of Object.keys(IG_MEDIA)) {
+    const first = items.find((m) => igKind(m) === kind);
+    if (first) lists[kind] = await workingMetrics(`media:${kind}`, IG_MEDIA[kind], (ms) => gget(`${first.id}/insights`, { metric: ms.join(',') }, tok));
+  }
+  const metricsFor = (m) => (lists[igKind(m)] && lists[igKind(m)].length ? lists[igKind(m)] : IG_MEDIA[igKind(m)]).join(',');
+  const ins = await gbatch(items.map((m) => `${m.id}/insights?metric=${metricsFor(m)}`), tok);
+  return items.map((m, i) => {
+    const row = { id: m.id, at: m.timestamp, type: igType(m), text: clip(m.caption, 180), link: m.permalink || '',
+      img: m.thumbnail_url || (m.media_type === 'VIDEO' ? '' : m.media_url) || '', likes: n0(m.like_count), comments: n0(m.comments_count) };
+    const b = ins[i] || {};
+    if (b.error) row.noInsights = true;
+    for (const x of b.data || []) {
+      const k = IG_KEY[x.name] || x.name;
+      const v = x.values?.[0]?.value ?? x.total_value?.value;
+      row[k] = n0(v);
+    }
+    return row;
+  });
+}
+
+async function igAudience(igId, tok) {
+  const out = { at: nowIso() };
+  for (const bd of ['age', 'gender', 'city', 'country']) {
+    let r = await gget(`${igId}/insights`, { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', breakdown: bd }, tok);
+    if (r.error && /timeframe/i.test(r.error)) r = await gget(`${igId}/insights`, { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', breakdown: bd, timeframe: 'this_month' }, tok);
+    if (r.error) { out[bd] = null; out.error = r.error; continue; }
+    const res = r.data?.[0]?.total_value?.breakdowns?.[0]?.results || [];
+    out[bd] = Object.fromEntries(res.map((x) => [String((x.dimension_values || []).join(' ') || '?'), n0(x.value)]).sort((a, b) => b[1] - a[1]).slice(0, bd === 'city' ? 15 : 20));
+  }
+  return out;
+}
+
+async function syncIg(igId, prev, full, pageId) {
+  let tok = socialToken();
+  const fields = 'username,name,followers_count,follows_count,media_count,profile_picture_url,website';
+  let info = await gget(igId, { fields }, tok);
+  if (info.error && pageId) {
+    try { const ptok = await pageToken(pageId); const i2 = await gget(igId, { fields }, ptok); if (!i2.error) { info = i2; tok = ptok; } } catch { /* keep the first error */ }
+  }
+  if (info.error) throw new Error(`Instagram account: ${info.error}`);
+  const today = ptToday();
+  const hasHistory = prev && prev.daily && Object.keys(prev.daily).length > 20;
+  // Instagram keeps per-day account numbers for about 90 days back.
+  const since = full || !hasHistory ? addDays(today, -89) : addDays(today, -RESTATE_DAYS);
+  let daily = { ...(full ? {} : (prev?.daily || {})) }, dailyError = '';
+  try { const got = await igDaily(igId, tok, since, today); for (const [d, v] of Object.entries(got)) daily[d] = { ...(daily[d] || {}), ...v }; }
+  catch (e) { dailyError = errText(e); }
+  // Followers on the day of each sync, so the follower line grows from here on.
+  const istToday = todayStr();
+  daily[istToday] = { ...(daily[istToday] || {}), followersTotal: n0(info.followers_count) };
+  const cut = addDays(today, -DAILY_DAYS);
+  for (const d of Object.keys(daily)) if (d < cut) delete daily[d];
+  let posts = prev?.posts || [], postsError = '';
+  try {
+    const postSince = full || !posts.length ? addDays(today, -POST_DAYS) : addDays(today, -REFRESH_POST_DAYS);
+    const fresh = await igMedia(igId, tok, postSince);
+    const keepFrom = Date.parse(`${addDays(today, -POST_DAYS)}T00:00:00Z`);
+    const byId = new Map((full ? [] : posts).filter((p) => Date.parse(p.at) >= keepFrom).map((p) => [p.id, p]));
+    for (const p of fresh) byId.set(p.id, { ...(byId.get(p.id) || {}), ...p });
+    posts = [...byId.values()].sort((a, b) => (a.at < b.at ? 1 : -1));
+  } catch (e) { postsError = errText(e); }
+  let audience = prev?.audience || null;
+  if (full || !audience || Date.now() - Date.parse(audience.at || 0) > 6 * 86400000) { try { audience = await igAudience(igId, tok); } catch (e) { /* keep last week's */ } }
+  return {
+    id: igId, username: info.username || '', name: info.name || '', link: info.username ? `https://www.instagram.com/${info.username}/` : '',
+    picture: info.profile_picture_url || '', followers: n0(info.followers_count), following: n0(info.follows_count), mediaCount: n0(info.media_count),
+    daily, posts, audience, updatedAt: nowIso(), ...(dailyError || postsError ? { error: [dailyError, postsError].filter(Boolean).join(' | ') } : {}),
+  };
+}
+
+// ---------- YouTube ----------
+async function yget(path, params) {
+  const key = config.meta.youtubeKey;
+  if (!key) throw new Error('YOUTUBE_API_KEY is not set on desk-api');
+  let r, body;
+  try { r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams({ ...params, key })}`); body = await r.json().catch(() => ({})); }
+  catch (e) { throw new Error(`YouTube: network ${String(e.message || e).slice(0, 100)}`); }
+  if (!r.ok || body.error) throw new Error(`YouTube ${r.status}: ${String(body.error?.message || 'failed').replace(/<[^>]+>/g, '').slice(0, 200)}`);
+  return body;
+}
+const isoSecs = (d) => { const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(d || '')); return m ? ((+m[1] || 0) * 86400) + ((+m[2] || 0) * 3600) + ((+m[3] || 0) * 60) + (+m[4] || 0) : 0; };
+
+async function ytChannel(ref, knownId) {
+  const part = 'snippet,statistics,contentDetails';
+  const tries = knownId ? [{ id: knownId }] : /^UC[\w-]{22}$/.test(ref) ? [{ id: ref }] : ref.startsWith('@') ? [{ forHandle: ref }] : [{ forUsername: ref }, { forHandle: '@' + ref }];
+  for (const t of tries) { const b = await yget('channels', { part, ...t }); if (b.items?.length) return b.items[0]; }
+  throw new Error(`YouTube: no channel found for "${ref}"`);
+}
+
+async function syncYt(ref, prev) {
+  const ch = await ytChannel(ref, prev?.id);
+  const st = ch.statistics || {};
+  const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
+  const since = Date.parse(`${addDays(todayStr(), -POST_DAYS)}T00:00:00Z`);
+  const ids = [];
+  if (uploadsId) {
+    let pageToken = '';
+    for (let n = 0; n < 6; n++) {
+      const b = await yget('playlistItems', { part: 'contentDetails', playlistId: uploadsId, maxResults: '50', ...(pageToken ? { pageToken } : {}) });
+      const items = b.items || [];
+      for (const it of items) { const at = Date.parse(it.contentDetails?.videoPublishedAt || 0); if (at >= since) ids.push(it.contentDetails.videoId); }
+      const last = items[items.length - 1]; pageToken = b.nextPageToken || '';
+      if (!pageToken || !last || Date.parse(last.contentDetails?.videoPublishedAt || 0) < since) break;
+    }
+  }
+  const videos = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const b = await yget('videos', { part: 'snippet,statistics,contentDetails', id: ids.slice(i, i + 50).join(',') });
+    for (const v of b.items || []) {
+      const secs = isoSecs(v.contentDetails?.duration);
+      videos.push({ id: v.id, at: v.snippet?.publishedAt || '', type: secs && secs <= 180 ? 'Short' : 'Video', text: clip(v.snippet?.title, 180), link: `https://www.youtube.com/watch?v=${v.id}`,
+        img: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || '', secs,
+        views: n0(v.statistics?.viewCount), likes: n0(v.statistics?.likeCount), comments: n0(v.statistics?.commentCount) });
+    }
+  }
+  const daily = { ...(prev?.daily || {}) };
+  const d = todayStr();
+  daily[d] = { subscribers: n0(st.subscriberCount), totalViews: n0(st.viewCount), videos: n0(st.videoCount) };
+  const cut = addDays(d, -DAILY_DAYS);
+  for (const k of Object.keys(daily)) if (k < cut) delete daily[k];
+  return {
+    id: ch.id, title: ch.snippet?.title || '', handle: ch.snippet?.customUrl || '', link: `https://www.youtube.com/channel/${ch.id}`,
+    picture: ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || '',
+    subscribers: n0(st.subscriberCount), hiddenSubscribers: !!st.hiddenSubscriberCount, totalViews: n0(st.viewCount), videoCount: n0(st.videoCount),
+    daily, posts: videos.sort((a, b) => (a.at < b.at ? 1 : -1)), updatedAt: nowIso(),
+  };
+}
+
+// ---------- one brand ----------
+// full = re-pull everything (first sync, or ?days= on the sync call); otherwise the last week of
+// account numbers and the last 35 days of posts are refreshed and older ones are kept as stored.
+export async function syncSocial(store, client, { full = false } = {}) {
+  const cfg = client.social || {};
+  const prev = (await store.get('social', client.id).catch(() => null)) || {};
+  const out = { clientId: client.id, name: cfg.name || client.name, updatedAt: nowIso(), fb: prev.fb || null, ig: prev.ig || null, yt: prev.yt || null };
+  const said = [];
+  const run = async (key, label, fn) => {
+    try { out[key] = await fn(); said.push(`${label} ok`); }
+    catch (e) { const m = errText(e); out[key] = { ...(prev[key] || {}), error: m, errorAt: nowIso() }; said.push(`${label} FAILED ${m}`); }
+  };
+  if (cfg.fb) await run('fb', 'facebook', () => syncFb(cfg.fb, prev.fb, full));
+  if (cfg.ig) await run('ig', 'instagram', () => syncIg(cfg.ig, prev.ig, full, cfg.fb));
+  if (cfg.yt) await run('yt', 'youtube', () => syncYt(cfg.yt, prev.yt));
+  await store.set('social', client.id, out);
+  log(`${client.id}/social: ${said.join(', ')}`);
+  const count = (p) => (p && !p.error ? `${Object.keys(p.daily || {}).length} days, ${(p.posts || []).length} posts` : p?.error ? 'error' : 'off');
+  return { client: client.id, facebook: count(out.fb), instagram: count(out.ig), youtube: count(out.yt), errors: said.filter((s) => /FAILED/.test(s)) };
+}
+
+// ---------- reach for a date range ----------
+// Unique numbers (Facebook viewers, Instagram reach) cannot be added up day by day: one person
+// seen on three days is one viewer, not three. Meta works them out for a range itself, so the
+// dashboard asks for the range it shows. Cached for ten minutes per brand and range.
+const RANGE = new Map();
+export async function rangeReach(client, since, until) {
+  const cfg = client.social || {};
+  const key = `${client.id}|${since}|${until}`;
+  const hit = RANGE.get(key);
+  if (hit && Date.now() - hit.t < 10 * 60 * 1000) return hit.v;
+  const v = { since, until, at: nowIso() };
+  if (cfg.fb) {
+    try {
+      const ptok = await pageToken(cfg.fb);
+      const r = await gget(`${cfg.fb}/insights`, { metric: 'page_total_media_view_unique', period: 'total_over_range', since, until: addDays(until, 1) }, ptok);
+      if (r.error) v.fbError = r.error; else v.fbViewers = n0(r.data?.[0]?.values?.[r.data[0].values.length - 1]?.value);
+    } catch (e) { v.fbError = errText(e); }
+  }
+  if (cfg.ig) {
+    // Instagram answers a range of up to 30 days at a time.
+    const days = Math.round((Date.parse(until) - Date.parse(since)) / 86400000) + 1;
+    if (days <= 30) {
+      const r = await gget(`${cfg.ig}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(since)), until: String(ptStart(addDays(until, 1))) });
+      if (r.error) v.igError = r.error; else v.igReach = n0(r.data?.[0]?.total_value?.value);
+    } else v.igError = 'range longer than 30 days';
+  }
+  RANGE.set(key, { t: Date.now(), v });
+  if (RANGE.size > 300) RANGE.delete(RANGE.keys().next().value);
+  return v;
+}
+
+// ---------- one-off check ----------
+// What the token can reach for organic social, for Pages / Instagram accounts whose name holds `q`,
+// and which insights metrics and periods Meta answers for them today. Used to set PG Social up.
 const ts = (d) => String(Math.floor(Date.parse(`${d}T00:00:00+05:30`) / 1000));
-
-// A short, readable answer for one insights call.
 function brief(b) {
   const d = (b.data || [])[0];
   if (!d) return 'empty';
@@ -51,122 +423,43 @@ function brief(b) {
 }
 async function tryMetrics(path, metrics, params, tok) {
   const res = {};
-  for (const m of metrics) {
-    const b = await gget(path, { metric: m, ...params }, tok);
-    res[m] = b.error ? `ERR ${b.error.slice(0, 150)}` : brief(b);
-  }
+  for (const m of metrics) { const b = await gget(path, { metric: m, ...params }, tok); res[m] = b.error ? `ERR ${b.error.slice(0, 150)}` : brief(b); }
   return res;
 }
-
-// What the token can reach for organic social, for Pages / Instagram accounts whose name holds `q`,
-// and which insights metrics Meta answers for them today. Used once to set PG Social up.
 export async function probe(qRaw) {
   const q = String(qRaw || '').trim().toLowerCase();
-  const out = { q, tokenSource: config.meta.socialToken ? 'META_SOCIAL_TOKEN' : 'META_ACCESS_TOKEN', apiVersion: config.meta.apiVersion };
+  const out = { q, tokenSource: config.meta.socialToken ? 'META_SOCIAL_TOKEN' : 'META_ACCESS_TOKEN', apiVersion: config.meta.apiVersion, youtubeKey: !!config.meta.youtubeKey };
   const tok = socialToken();
   if (!tok) return { ...out, error: 'no Meta token on the server' };
   const match = (...s) => !q || s.some((x) => String(x || '').toLowerCase().includes(q));
-
   const dbg = await gget('debug_token', { input_token: tok });
-  if (dbg.data) {
-    const d = dbg.data;
-    out.token = { type: d.type, app: d.application, valid: d.is_valid, expiresAt: d.expires_at || 0, scopes: d.scopes || [],
-      granular: (d.granular_scopes || []).map((g) => `${g.scope}:${(g.target_ids || []).length || 'all'}`) };
-  } else out.token = { error: dbg.error };
-  const perms = await gget('me/permissions');
-  out.permissions = perms.error ? { error: perms.error } : (perms.data || []).map((p) => `${p.permission}:${p.status}`);
-  const me = await gget('me', { fields: 'id,name' });
-  out.me = me.error ? { error: me.error } : { id: me.id, name: me.name };
-
-  // Pages the token itself can open.
+  out.token = dbg.data ? { type: dbg.data.type, app: dbg.data.application, valid: dbg.data.is_valid, expiresAt: dbg.data.expires_at || 0, scopes: dbg.data.scopes || [] } : { error: dbg.error };
   const acc = await gall('me/accounts', { fields: 'id,name,tasks,instagram_business_account{id,username}' });
   out.pages = acc.error ? { error: acc.error } : { count: acc.data.length,
-    match: acc.data.filter((p) => match(p.name, p.instagram_business_account?.username)).map((p) => ({ id: p.id, name: p.name, tasks: p.tasks, ig: p.instagram_business_account || null })) };
-  if (me.id) {
-    const ap = await gall(`${me.id}/assigned_pages`, { fields: 'id,name,permitted_tasks' });
-    out.assignedPages = ap.error ? { error: ap.error } : { count: ap.data.length,
-      match: ap.data.filter((p) => match(p.name)).map((p) => ({ id: p.id, name: p.name, tasks: p.permitted_tasks })) };
-  }
-  // Pages and Instagram accounts the business can see, assigned to the token or not. This tells
-  // "assign it to the system user" apart from "the client has to share it with our business".
-  const biz = await gall('me/businesses', { fields: 'id,name' });
-  out.businesses = biz.error ? { error: biz.error } : [];
-  const bizPages = [];
-  for (const b of biz.data || []) {
-    const row = { id: b.id, name: b.name };
-    for (const edge of ['owned_pages', 'client_pages', 'owned_instagram_accounts', 'instagram_accounts', 'client_instagram_assets', 'owned_instagram_assets']) {
-      const r = await gall(`${b.id}/${edge}`, { fields: /instagram/.test(edge) ? 'id,username' : 'id,name' });
-      if (r.error) { row[edge] = `ERR ${r.error.slice(0, 120)}`; continue; }
-      const hits = r.data.filter((x) => match(x.name, x.username)).map((x) => ({ id: x.id, name: x.name || x.username }));
-      row[edge] = { count: r.data.length, match: hits };
-      if (/pages/.test(edge)) bizPages.push(...hits.map((h) => h.id));
-    }
-    out.businesses.push(row);
-  }
-
-  const ids = [...new Set([...(out.pages.match || []).map((p) => p.id), ...((out.assignedPages && out.assignedPages.match) || []).map((p) => p.id), ...bizPages])];
+    match: acc.data.filter((p) => match(p.name, p.instagram_business_account?.username)).map((p) => ({ id: p.id, name: p.name, ig: p.instagram_business_account || null })) };
   out.probes = [];
-  for (const pid of ids.slice(0, 2)) out.probes.push(await probePage(pid));
-  return out;
-}
-
-async function probePage(pid) {
-  const p = { id: pid };
-  const info = await gget(pid, { fields: 'name,link,followers_count,fan_count,instagram_business_account{id,username}' });
-  p.info = info.error ? { error: info.error } : { name: info.name, link: info.link, followers: info.followers_count, fans: info.fan_count, ig: info.instagram_business_account || null };
-  const pt = await gget(pid, { fields: 'access_token' });
-  const ptok = pt.access_token || null;
-  p.pageToken = ptok ? 'yes' : `no (${pt.error || 'not returned'})`;
-  const a = addDays(todayStr(), -7), b = todayStr();
-  if (ptok) {
-    p.pageInsights = await tryMetrics(`${pid}/insights`, ['page_follows', 'page_daily_follows', 'page_daily_follows_unique', 'page_daily_unfollows_unique',
-      'page_media_view', 'page_total_media_view_unique', 'page_views_total', 'page_post_engagements', 'page_total_actions', 'page_video_views',
-      'page_impressions', 'page_impressions_unique', 'page_fans'], { period: 'day', since: a, until: b }, ptok);
-    const posts = await gget(`${pid}/posts`, { fields: 'id,created_time,status_type,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)', limit: '3' }, ptok);
-    if (posts.error) p.posts = { error: posts.error };
-    else {
-      const list = posts.data || [];
-      p.posts = list.map((x) => ({ id: x.id, at: x.created_time, type: x.status_type, reactions: x.reactions?.summary?.total_count, comments: x.comments?.summary?.total_count, shares: x.shares?.count || 0 }));
-      if (list[0]) p.postInsights = await tryMetrics(`${list[0].id}/insights`, ['post_media_view', 'post_total_media_view_unique', 'post_impressions', 'post_impressions_unique',
-        'post_clicks', 'post_reactions_by_type_total', 'post_video_views'], {}, ptok);
+  for (const p of (out.pages.match || []).slice(0, 2)) {
+    const r = { id: p.id, name: p.name };
+    try {
+      const ptok = await pageToken(p.id);
+      const a = addDays(todayStr(), -30), b = todayStr();
+      r.fbPeriods = {};
+      for (const per of ['week', 'days_28', 'total_over_range']) {
+        const x = await gget(`${p.id}/insights`, { metric: 'page_total_media_view_unique,page_media_view,page_post_engagements', period: per, since: a, until: b }, ptok);
+        r.fbPeriods[per] = x.error ? `ERR ${x.error}` : (x.data || []).map((m) => `${m.name} ${m.period}: ${JSON.stringify((m.values || []).slice(-2).map((v) => [v.end_time?.slice(0, 10), v.value]))}`);
+      }
+    } catch (e) { r.fbError = errText(e); }
+    if (p.ig) {
+      const ig = p.ig.id, a = addDays(todayStr(), -7), b = todayStr();
+      r.igTotals = await tryMetrics(`${ig}/insights`, IG_TOTALS.concat(['follows_and_unfollows']), { period: 'day', metric_type: 'total_value', since: ts(a), until: ts(b) }, tok);
+      r.igSeries = await tryMetrics(`${ig}/insights`, ['follower_count', 'reach'], { period: 'day', since: ts(a), until: ts(b) }, tok);
+      const media = await gget(`${ig}/media`, { fields: 'id,media_product_type,media_type', limit: '12' }, tok);
+      r.igMedia = media.error ? `ERR ${media.error}` : `${(media.data || []).length} items`;
+      const reel = (media.data || []).find((m) => m.media_product_type === 'REELS'), feed = (media.data || []).find((m) => m.media_product_type === 'FEED');
+      if (reel) r.reel = await tryMetrics(`${reel.id}/insights`, IG_MEDIA.REELS.concat(['impressions', 'plays']), {}, tok);
+      if (feed) r.feed = await tryMetrics(`${feed.id}/insights`, IG_MEDIA.FEED.concat(['impressions']), {}, tok);
     }
+    out.probes.push(r);
   }
-  const igId = info.instagram_business_account?.id;
-  if (igId) p.instagram = await probeIg(igId, ptok);
-  return p;
-}
-
-async function probeIg(igId, ptok) {
-  const g = { id: igId };
-  const fields = 'username,name,followers_count,follows_count,media_count';
-  // Which token Instagram answers to: the system user's own, or the Page's.
-  let tok = socialToken(), info = await gget(igId, { fields }, tok);
-  g.tokenUsed = 'system user';
-  if (info.error && ptok) {
-    const i2 = await gget(igId, { fields }, ptok);
-    if (!i2.error) { g.systemTokenError = info.error; info = i2; tok = ptok; g.tokenUsed = 'page'; } else g.pageTokenError = i2.error;
-  }
-  g.info = info.error ? { error: info.error } : { username: info.username, name: info.name, followers: info.followers_count, follows: info.follows_count, media: info.media_count };
-  if (info.error) return g;
-  const a = addDays(todayStr(), -7), b = todayStr();
-  g.accountTotals = await tryMetrics(`${igId}/insights`, ['reach', 'views', 'profile_views', 'website_clicks', 'accounts_engaged', 'total_interactions', 'likes', 'comments',
-    'shares', 'saves', 'replies', 'follows_and_unfollows', 'profile_links_taps', 'impressions'], { period: 'day', metric_type: 'total_value', since: ts(a), until: ts(b) }, tok);
-  g.accountSeries = await tryMetrics(`${igId}/insights`, ['follower_count', 'reach', 'views'], { period: 'day', since: ts(a), until: ts(b) }, tok);
-  g.demographics = {};
-  for (const bd of ['age', 'gender', 'city', 'country']) {
-    const r = await gget(`${igId}/insights`, { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', breakdown: bd }, tok);
-    g.demographics[bd] = r.error ? `ERR ${r.error.slice(0, 150)}` : brief(r).slice(0, 220);
-  }
-  const media = await gget(`${igId}/media`, { fields: 'id,media_type,media_product_type,timestamp,like_count,comments_count', limit: '12' }, tok);
-  if (media.error) { g.media = { error: media.error }; return g; }
-  const list = media.data || [];
-  g.media = list.slice(0, 6).map((m) => ({ id: m.id, type: `${m.media_product_type}/${m.media_type}`, at: m.timestamp, likes: m.like_count, comments: m.comments_count }));
-  const MM = ['reach', 'views', 'likes', 'comments', 'shares', 'saved', 'total_interactions', 'profile_visits', 'follows',
-    'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time', 'impressions', 'plays'];
-  const reel = list.find((m) => m.media_product_type === 'REELS'), feed = list.find((m) => m.media_product_type === 'FEED');
-  if (reel) g.reelInsights = await tryMetrics(`${reel.id}/insights`, MM, {}, tok);
-  if (feed) g.feedInsights = await tryMetrics(`${feed.id}/insights`, MM, {}, tok);
-  const st = await gget(`${igId}/stories`, { fields: 'id,timestamp', limit: '5' }, tok);
-  g.stories = st.error ? `ERR ${st.error.slice(0, 150)}` : `${(st.data || []).length} live now`;
-  return g;
+  return out;
 }

@@ -622,6 +622,15 @@ async function main() {
     // Report links point at the dashboard host, which serves report.html; that page then calls
     // this API for the data. Falls back to this host so /links still returns something usable
     // before DESK_REPORT_BASE is set.
+    const SOCIAL_HOURS = new Set([7, 13, 19]);
+    const istHour = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+    // ?since=&until= for PG Social's reach for a range: real dates, in order, at most 400 days.
+    const socialRange = (url) => {
+      const a = String(url.searchParams.get('since') || ''), b = String(url.searchParams.get('until') || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b) || a > b) return null;
+      if ((Date.parse(b) - Date.parse(a)) / 86400000 > 400) return null;
+      return { since: a, until: b };
+    };
     const reportBase = (req) => (process.env.DESK_REPORT_BASE || '').replace(/\/$/, '') || `https://${req.headers.host}`;
 
     async function runMode(mode, days, url = new URL('http://x/')) {
@@ -636,6 +645,15 @@ async function main() {
         await runSitewatch(clients);
         await store.merge('meta', 'lastRun', { sitewatch: nowIso() });
         return { mode, clients: clients.length };
+      }
+      if (mode === 'social') {
+        // PG Social: organic Facebook, Instagram and YouTube numbers for brands with a social block.
+        // &full=1 re-pulls a year of account numbers and 200 days of posts instead of the last week.
+        const only = String(url.searchParams.get('client') || '').trim().toLowerCase();
+        const pick = clients.filter((c) => c.active !== false && c.social && (!only || c.id === only));
+        const out = [];
+        for (const c of pick) { try { out.push(await social.syncSocial(store, c, { full: url.searchParams.get('full') === '1' })); } catch (e) { const m = String(e.message || e).slice(0, 200); log(`${c.id}/social: FAILED ${m}`); out.push({ client: c.id, error: m }); } }
+        return { mode, clients: out };
       }
       if (mode === 'stock') {
         const only = String(url.searchParams.get('client') || '').trim().toLowerCase();
@@ -828,6 +846,11 @@ async function main() {
           if (v && typeof v === 'object' && v.ok === false && v.error) failures.push(`${c.id}/${src}: ${v.error}`);
         }
       }
+      // PG Social rides the hourly run three times a day (organic numbers move slowly), after the
+      // ads sync so it never holds that up. A failure costs PG Social only.
+      if (mode === 'hourly' && !only && SOCIAL_HOURS.has(istHour())) {
+        for (const c of clients.filter((x) => x.active !== false && x.social)) { try { await social.syncSocial(store, c); } catch (e) { log(`${c.id}/social: FAILED ${String(e.message || e).slice(0, 200)}`); } }
+      }
       let verified;
       if (mode === 'daily' && !only) { try { verified = await verifyShopify(store, clients); await store.merge('meta', 'lastRun', { verify: nowIso(), verifySummary: `${verified.clean} clean, ${verified.mismatched} mismatched, ${verified.skipped} skipped` }); } catch (e) { log('verify after daily failed: ' + String(e.message || e).slice(0, 120)); } }
       // Creator scorecard rides the existing daily cron rather than needing a schedule of its
@@ -993,6 +1016,21 @@ async function main() {
           sendJsonZ(req, res, { at: r.at, rows: r.rows.map(({ catxd, catd, ...x }) => x), errors: r.errors.length ? ['some numbers could not be refreshed'] : [] });
           return;
         }
+        if ((kind === 'g' || kind === 'gr') && !isTask) {
+          // PG Social for the client: the brand's organic numbers (no ids beyond the public page
+          // and account links, nothing about how they are connected), and reach for a date range.
+          const c1 = (await loadClients()).find((x) => x.id === clientId && x.active !== false && x.social);
+          if (!c1) { res.writeHead(404); res.end('not found'); return; }
+          if (kind === 'gr') {
+            const rg = socialRange(url);
+            if (!rg) { res.writeHead(400); res.end('bad range'); return; }
+            sendJsonZ(req, res, await social.rangeReach(c1, rg.since, rg.until));
+            return;
+          }
+          const doc = await store.get('social', clientId).catch(() => null);
+          sendJsonZ(req, res, { brand: { name: c1.social.name || c1.name }, today: todayStr(), data: doc || null });
+          return;
+        }
         if (kind === 's' && !isTask) {
           // Stock for the client page, only for clients with stock on. Product names, stock and
           // sales pace; nothing about how the store is connected.
@@ -1013,7 +1051,7 @@ async function main() {
       const isCreatorRoute = url.pathname.startsWith('/creator/');
       const isChatRoute = url.pathname === '/chat' || url.pathname.startsWith('/chat/');
       const isSpyRoute = url.pathname.startsWith('/spy/');
-      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
+      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh', '/social', '/socialrange'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
 
       // Two ways in, and only one of them may ever reach a browser.
       //
@@ -1139,6 +1177,25 @@ async function main() {
 
       // GET /sources?client=<id>&days=95 — the team's Order sources view for one client: raw UTM
       // values, the ledger and the Direct bucket evidence. Same sign-in as Sync now.
+      // PG Social (team). /social lists the brands on it; /social?client=<id> is one brand's stored
+      // numbers and its client link; /socialrange?client=&since=&until= is reach for that range.
+      if (url.pathname === '/social' || url.pathname === '/socialrange') {
+        const brands = (await loadClients()).filter((c) => c.social);
+        const id = String(url.searchParams.get('client') || '').trim().toLowerCase();
+        if (url.pathname === '/social' && !id) { sendJsonZ(req, res, { brands: brands.map((c) => ({ id: c.id, name: c.social.name || c.name, fb: !!c.social.fb, ig: !!c.social.ig, yt: !!c.social.yt })) }); return; }
+        const c = brands.find((x) => x.id === id);
+        if (!c) { res.writeHead(404); res.end('not found'); return; }
+        if (url.pathname === '/socialrange') {
+          const rg = socialRange(url);
+          if (!rg) { res.writeHead(400); res.end('bad range'); return; }
+          sendJsonZ(req, res, await social.rangeReach(c, rg.since, rg.until));
+          return;
+        }
+        const doc = await store.get('social', c.id).catch(() => null);
+        const tokRow = (await store.list('reports', [['clientId', '==', c.id]]).catch(() => [])).find((r) => r.enabled !== false);
+        sendJsonZ(req, res, { brand: { id: c.id, name: c.social.name || c.name }, today: todayStr(), data: doc || null, link: tokRow ? `${reportBase(req)}/social.html#${tokRow.id}` : '' });
+        return;
+      }
       if (url.pathname === '/fresh') {
         const id = String(url.searchParams.get('client') || '').trim().toLowerCase();
         const c = id && (await loadClients()).find((x) => x.id === id && x.active !== false);
@@ -1271,7 +1328,7 @@ async function main() {
       }
 
       const asked = url.searchParams.get('mode');
-      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history', 'stock'].includes(asked) ? asked : 'hourly';
+      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history', 'stock', 'social'].includes(asked) ? asked : 'hourly';
       // ?days=N restates N days of history instead of the usual 7. Ignored for hourly and
       // sitewatch, which have nothing to restate.
       const days = mode === 'daily' ? parseInt(url.searchParams.get('days') || '', 10) : NaN;

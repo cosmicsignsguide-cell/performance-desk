@@ -19,6 +19,7 @@ export const config = {
     token: env('META_ACCESS_TOKEN'),
     // PG Social (organic Facebook Page + Instagram). Optional: when unset the ads token is tried.
     socialToken: env('META_SOCIAL_TOKEN'),
+    youtubeKey: env('YOUTUBE_API_KEY'),   // PG Social: YouTube Data API key (public channel and video stats)
     apiVersion: env('META_API_VERSION', 'v23.0'),
     attribution: env('META_ATTRIBUTION', '7d_click,1d_view'),
   },

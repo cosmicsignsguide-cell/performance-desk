@@ -96,6 +96,10 @@ export function normalizeClient(c) {
     pair: c.pair && c.pair.id ? { id: String(c.pair.id), label: String(c.pair.label || c.pair.id) } : null,
     metaPurchaseId: c.metaPurchaseId ? String(c.metaPurchaseId).trim() : '',   // the custom conversion's id, when its name cannot be looked up
     contact: c.contact || '',                     // the client's own person, greeted on their report
+    // PG Social (organic): the brand's Facebook Page id, Instagram account id and YouTube channel
+    // (UC id, @handle or legacy username), and the brand name PG Social shows. null = not on PG Social.
+    social: c.social && typeof c.social === 'object' && (c.social.fb || c.social.ig || c.social.yt)
+      ? { name: String(c.social.name || ''), fb: String(c.social.fb || ''), ig: String(c.social.ig || ''), yt: String(c.social.yt || '') } : null,
     accounts: {
       meta: c.accounts?.meta ? String(c.accounts.meta).split(/[\s,]+/).map((x) => x.replace(/^act_/, '')).filter(Boolean).join(',') : '',   // one id, or several separated by commas
       google: c.accounts?.google ? String(c.accounts.google).replace(/-/g, '') : '',

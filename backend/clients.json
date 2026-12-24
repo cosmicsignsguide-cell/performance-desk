@@ -1790,6 +1790,7 @@
   },
   {
     "id": "berkowits",
+    "social": { "name": "Berkowits", "fb": "122626307758607", "ig": "17841400649733545", "yt": "berkowitsclinic" },
     "name": "Berkowits Products",
     "type": "ecom",
     "currency": "INR",
