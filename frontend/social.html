@@ -290,7 +290,7 @@ function summary(pf, a, b) {
   if (pf === 'ig') {
     const f = sumKey(d.daily, 'follows', a, b), u = sumKey(d.daily, 'unfollows', a, b);
     return { followers: d.followers, net: f != null && u != null ? f - u : null, follows: f, unfollows: u, views: sumKey(d.daily, 'views', a, b), interactions: sumKey(d.daily, 'interactions', a, b),
-      linkTaps: sumKey(d.daily, 'linkTaps', a, b), websiteClicks: sumKey(d.daily, 'websiteClicks', a, b), posts: posts.length };
+      linkTaps: sumKey(d.daily, 'linkTaps', a, b), websiteClicks: sumKey(d.daily, 'websiteClicks', a, b), posts: d.posts && d.posts.length ? posts.length : null };
   }
   const s0 = lastVal(d.daily, 'subscribers', addD(a, -1)), s1 = lastVal(d.daily, 'subscribers', b), v0 = lastVal(d.daily, 'totalViews', addD(a, -1)), v1 = lastVal(d.daily, 'totalViews', b);
   return { followers: d.subscribers, net: s0 != null && s1 != null ? s1 - s0 : null, views: v0 != null && v1 != null ? v1 - v0 : null, uploadViews: posts.reduce((t, p) => t + (p.views || 0), 0),
@@ -318,9 +318,11 @@ function reachCell(pf, a, b) {
 
 // ---------- charts ----------
 const CH = {};
+// Charts are drawn at the width their card will have, so axis text keeps its size on any screen.
+function colW(minCol, count, pad) { const avail = Math.min(window.innerWidth, 1240) - 40, cols = Math.max(1, Math.min(count, Math.floor((avail + 16) / (minCol + 16)))); return Math.max(260, Math.round((avail - 16 * (cols - 1)) / cols - pad)); }
 function niceStep(span) { const raw = (span > 0 ? span : 1) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p); }
 function chart(id, series, opt = {}) {
-  const W = opt.w || 640, H = opt.h || 210, L = opt.w ? 44 : 52, R = 12, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
+  const W = opt.w || colW(440, 2, 32), H = opt.h || 210, L = 52, R = 12, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
   const days = series[0].points.map((p) => p[0]), n = days.length;
   if (!n || series.every((s) => s.points.every((p) => p[1] == null))) return `<div class="empty">${esc(opt.empty || 'No numbers for these days yet')}</div>`;
   const vals = series.flatMap((s) => s.points.map((p) => p[1]).filter((v) => v != null));
@@ -408,7 +410,7 @@ function render() {
   if (S.platform === 'all') h += renderAll(r); else h += renderOne(S.platform, r);
   h += renderContent(r);
   if ((S.platform === 'all' || S.platform === 'ig') && S.data.ig && S.data.ig.audience) h += renderAudience(S.data.ig.audience);
-  h += `<p class="note" style="margin-top:26px">Facebook and Instagram numbers follow Meta's reporting day. Reach and viewers for a date range come straight from Meta, because one person seen on several days counts once. ${S.data.yt ? 'YouTube channel numbers are read once a day, so its daily changes start from ' + esc(dLong(summary('yt', r.a, r.b)?.since || S.today)) + '.' : ''} Updated ${esc(whenTxt(S.data.updatedAt))}.</p>`;
+  h += `<p class="note" style="margin-top:26px">Facebook and Instagram numbers follow Meta's reporting day. Reach and viewers for a date range come straight from Meta, because one person seen on several days counts once. ${enabled().includes('yt') ? 'YouTube channel numbers are read once a day, so its daily changes start from ' + esc(dLong(summary('yt', r.a, r.b)?.since || S.today)) + '.' : ''} Updated ${esc(whenTxt(S.data.updatedAt))}.</p>`;
   root.innerHTML = errs + h;
   wire();
 }
@@ -430,7 +432,7 @@ function renderAll(r) {
     const rc = reachCell(pf, r.a, r.b);
     let body = '';
     if (pf === 'fb') body = (s.organic != null ? kv('Organic views', short(s.organic), delta(s.organic, p.organic)) + kv('Views from ads', short(s.ads), delta(s.ads, p.ads)) : kv('Views', short(s.views), delta(s.views, p.views)) + kv('Viewers', rc.v, '', rc.t))
-      + kv('Engagements', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
+      + kv('Engagements, incl. ads', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
     if (pf === 'ig') body = kv('Views', short(s.views), delta(s.views, p.views)) + kv('Reach', rc.v, '', rc.t) + kv('Interactions', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
     if (pf === 'yt') body = kv('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'from ' + dShort(s.since || S.today) : '') + kv('Views on new uploads', short(s.uploadViews)) + kv('Likes and comments', short(s.interactions)) + kv('Uploads', fmt(s.posts));
     const fbOrg = pf === 'fb' && s.organic != null;
@@ -439,7 +441,7 @@ function renderAll(r) {
       <div class="fol"><b>${fmt(s.followers)}</b><span>${pf === 'yt' ? 'subscribers' : 'followers'}</span></div>
       <div class="note">${s.net != null ? `${signed(s.net)} in these days` : pf === 'yt' ? 'Change shows once two days are tracked' : 'Change not available'}</div>
       <div class="mrow">${body}</div>
-      ${fbOrg ? '<div class="note" style="margin-top:6px">Organic views per day</div>' : ''}<div class="mini chart" style="padding:0">${chart('mini-' + pf, [{ name: pf === 'yt' ? 'Channel views' : fbOrg ? 'Organic views' : 'Views', color: 'var(--s1)', points: chartPts }], { h: 130, w: 360, label: PF[pf] + ' views per day', empty: pf === 'yt' ? 'Daily views start once two days are tracked' : 'No numbers for these days yet' })}</div></div>`;
+      ${fbOrg ? '<div class="note" style="margin-top:6px">Organic views per day</div>' : ''}<div class="mini chart" style="padding:0">${chart('mini-' + pf, [{ name: pf === 'yt' ? 'Channel views' : fbOrg ? 'Organic views' : 'Views', color: 'var(--s1)', points: chartPts }], { h: 130, w: colW(300, enabled().length, 36), label: PF[pf] + ' views per day', empty: pf === 'yt' ? 'Daily views start once two days are tracked' : 'No numbers for these days yet' })}</div></div>`;
   });
   return `<section class="section"><h2>${esc(S.name)} across platforms</h2><p class="sub">Followers now, and what happened from ${esc(dLong(r.a))} to ${esc(dLong(r.b))}. Arrows compare with the ${r.n} days before.</p><div class="pgrid">${cards.join('')}</div></section>`;
 }
@@ -454,7 +456,7 @@ function renderOne(pf, r) {
     const org = s.organic != null;
     tiles = tile('Followers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : '')
       + (org ? tile('Organic views', short(s.organic), vs(s.organic, p.organic) || 'not from ads') + tile('Views from ads', short(s.ads), s.views ? pctTxt(s.ads / s.views) + ' of all ' + short(s.views) + ' views' : '') : tile('Views', short(s.views), vs(s.views, p.views)))
-      + tile('Viewers', rc.v, 'unique, organic and ads', rc.t) + tile('Engagements', short(s.interactions), s.engOrganic != null ? short(s.engOrganic) + ' organic' : vs(s.interactions, p.interactions)) + tile('Page visits', short(s.visits), vs(s.visits, p.visits));
+      + tile('Viewers', rc.v, 'unique, organic and ads', rc.t) + tile('Engagements, incl. ads', short(s.interactions), s.engOrganic != null ? short(s.engOrganic) + ' organic' : vs(s.interactions, p.interactions)) + tile('Page visits', short(s.visits), vs(s.visits, p.visits));
     charts = org
       ? `<div class="card chart"><h3>Organic views per day</h3><div class="legend"><span>Views of the Page's content that did not come from ads.</span></div>${chart('fb-v', [{ name: 'Organic views', color: 'var(--s1)', points: pts(d.daily, 'viewsOrganic', r.a, r.b) }], { label: 'Facebook organic views per day' })}</div>`
       : `<div class="card chart"><h3>Views and viewers per day</h3>${chart('fb-v', [{ name: 'Views', color: 'var(--s1)', points: pts(d.daily, 'views', r.a, r.b) }, { name: 'Viewers', color: 'var(--s2)', points: pts(d.daily, 'viewers', r.a, r.b) }], { label: 'Facebook views and viewers per day' })}</div>`;
@@ -606,7 +608,7 @@ function renderReport() {
   let h = `<div class="report"><div class="rhead"><div><h1>${esc(S.name)} social media report</h1><div class="rsub">${esc(label)}${partial ? `, 1 to ${+b.slice(8)} (month in progress)` : ''}. ${esc(pfs.map((x) => PF[x]).join(', ').replace(/, ([^,]*)$/, ' and $1'))}.</div></div>
     <div class="rtools"><select class="sel" id="month" aria-label="Month">${list.map((m) => { const [yy, mm] = m.split('-'); return `<option value="${m}"${m === S.month ? ' selected' : ''}>${MONTH[+mm - 1]} ${yy}</option>`; }).join('')}</select><button class="btn primary" id="print">Print or save as PDF</button></div></div>
     <section class="rsec"><h2>At a glance</h2><p class="sub note">Arrows compare with ${esc(MONTH[+pm.slice(5) - 1])}.</p><div class="card tcard"><table class="t"><thead><tr><th class="l">Platform</th><th>Followers</th><th>Net new</th><th>Views</th><th>Organic views</th><th>Reach</th><th>Interactions</th><th>Posts</th></tr></thead><tbody>${rowsAt}</tbody></table></div>
-    <p class="rnote">Reach is unique people or accounts for the whole month, from Meta. Facebook calls them viewers.${pfs.includes('yt') ? ' YouTube shows channel views only from the day tracking began.' : ''} Facebook views include views from ads; organic views are the part that did not come from ads. Engagement rate is interactions divided by reach, or by views where a platform gives no reach.</p></section>`;
+    <p class="rnote">Reach is unique people or accounts for the whole month, from Meta. Facebook calls them viewers.${pfs.includes('yt') ? ' YouTube shows channel views only from the day tracking began.' : ''} Facebook views include views from ads; organic views are the part that did not come from ads. Meta does not split Facebook engagements, so they include engagement on ads. Engagement rate is interactions divided by reach, or by views where a platform gives no reach.</p></section>`;
   for (const pf of pfs) {
     const posts = inRange(postsOf(pf), a, b).filter((p) => p.type !== 'Story');
     if (!posts.length) { h += `<section class="rsec"><h2>${esc(PF[pf])}</h2><p class="note">No posts in ${esc(label)}.</p></section>`; continue; }
@@ -700,6 +702,8 @@ async function boot() {
   });
 }
 window.addEventListener('hashchange', () => location.reload());
+let lastW = window.innerWidth, rT = 0;
+window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 40 && S.data) { lastW = window.innerWidth; render(); } }, 250); });
 window.addEventListener('scroll', () => { tip.style.display = 'none'; }, { passive: true });
 boot();
 </script>
