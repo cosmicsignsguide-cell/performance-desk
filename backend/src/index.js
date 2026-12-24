@@ -16,6 +16,7 @@ import * as meta from './fetchers/meta.js';
 import * as google from './fetchers/google.js';
 import * as shopify from './fetchers/shopify.js';
 import * as ga4 from './fetchers/ga4.js';
+import * as social from './fetchers/social.js';
 import { runSitewatch } from './sitewatch.js';
 import { computeSignals } from './signals.js';
 import { ensureReportTokens, listLinks, reportPayload, reportUrl, resolveToken, rotateReportToken, videoPreviewFor, videoUrlFor } from './report.js';
@@ -706,6 +707,9 @@ async function main() {
         // q = "catdiag:<client>:<since>:<until>": where the client's ad spend lands by category.
         // q = "metamtd:<client>:<since>:<until>": Meta's own totals beside what Garuda stored.
         if (q.startsWith('metamtd:')) { const [, cid, a, b] = q.split(':'); const cl = (await loadClients()).find((x) => x.id === cid); if (cl && /^\d{4}-\d{2}-\d{2}$/.test(a || '') && /^\d{4}-\d{2}-\d{2}$/.test(b || '')) { const rows = (await store.list('daily', dailyIdRange(cl.id, a, b))).filter((r) => r.clientId === cl.id && r.platform === 'meta' && r.date >= a && r.date <= b); const st = rows.reduce((t, r) => { t.days++; t.spend += r.spend || 0; t.purchases += r.purchases || 0; t.revenue += r.revenue || 0; t.segSpend += (r.seg && r.seg.spend) || 0; t.segPurchases += (r.seg && r.seg.purchases) || 0; t.segRevenue += (r.seg && r.seg.revenue) || 0; return t; }, { days: 0, spend: 0, purchases: 0, revenue: 0, segSpend: 0, segPurchases: 0, segRevenue: 0 }); out.metamtd = { stored: st, storedKeys: rows[0] ? Object.keys(rows[0]) : [], live: await meta.diagRange(cl, a, b), purchaseTypes: await meta.purchaseTypesFor(cl) }; } }
+        // q = "social:<name part>": what the Meta token can read for organic social (PG Social): the
+        // matching Pages and Instagram accounts, and which insights metrics Meta answers for them.
+        if (q.startsWith('social:')) out.social = await social.probe(q.slice(7));
         if (q.startsWith('catdiag:')) { const [, cid, a, b] = q.split(':'); const cl = (await loadClients()).find((x) => x.id === cid); if (cl && /^\d{4}-\d{2}-\d{2}$/.test(a || '') && /^\d{4}-\d{2}-\d{2}$/.test(b || '')) out.catdiag = await catDiag(store, cl, a, b); }
         if (q === 'adsets') {
           for (const cl of (await loadClients()).filter((x) => x.active !== false)) {
