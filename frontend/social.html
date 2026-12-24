@@ -140,7 +140,7 @@ select.sel{border:1px solid var(--border);background:var(--panel);border-radius:
 .pfol b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:38px;font-weight:800;letter-spacing:-.028em;line-height:1.05}
 .pfol span{color:var(--faint);font-size:13px}
 .kpis{display:flex;flex-wrap:wrap;overflow:hidden}
-.kpi{flex:1 1 158px;padding:14px 16px;box-shadow:0 0 0 .5px var(--line)}
+.kpi{flex:1 1 144px;padding:14px 14px;box-shadow:0 0 0 .5px var(--line)}
 .kpi .k{color:var(--faint);font-size:12.5px}
 .kpi .v{font-family:"Bricolage Grotesque",sans-serif;font-size:27px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-top:2px;white-space:nowrap}
 .kpi .n{color:var(--faint);font-size:12px;margin-top:1px}
@@ -283,6 +283,96 @@ table.t tr:last-child td{border-bottom:0}
   .pc{min-width:180px}
   a{text-decoration:none}
 }
+/* ---------- app shell, hero, platform cards, best posts ---------- */
+.sidenav{display:none}
+.ptitle{display:none}
+.hero{--panel:#0D0D0D;--text:#FFFFFF;--faint:#A2A29C;--grid:#232321;--strong:#4A4A46;--up:#4CC38A;--down:#FF8B66;--tip:#FFFFFF;--tip-ink:#141414;
+  background:var(--panel);color:var(--text);border:1px solid #232321;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:8px 28px;padding:26px 26px 14px}
+.hero .hl{display:flex;flex-direction:column;min-width:0;padding-bottom:12px}
+.hero h1{font:600 13.5px/1.4 "Hanken Grotesk",sans-serif;color:var(--faint);letter-spacing:0}
+.hero .big{font-family:"Bricolage Grotesque",sans-serif;font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:1;margin:10px 0 2px;white-space:nowrap}
+.hero .what{font-size:15px;font-weight:600}
+.hero .vs{margin-top:8px;color:var(--faint);font-size:13px}
+.hero .vs em.d{font-size:14px;margin-right:4px}
+.hero .by{margin-top:auto;padding-top:18px;display:grid;gap:2px}
+.hero .by button{display:flex;align-items:center;gap:9px;background:transparent;border:0;border-top:1px solid #232321;padding:10px 0;color:var(--text);text-align:left}
+.hero .by button:hover span{text-decoration:underline}
+.hero .by b{margin-left:auto;font-family:"Bricolage Grotesque",sans-serif;font-size:19px}
+.hero .hr{min-width:0;align-self:end}
+.hero svg{display:block;width:100%;height:auto;overflow:visible}
+.hero svg text{font:11px "Hanken Grotesk",sans-serif;fill:var(--faint)}
+.hero .legend{display:flex;justify-content:flex-end;gap:16px;font-size:12.5px;color:var(--faint);margin:0 0 10px;flex-wrap:wrap}
+.hero .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px}
+.pcard{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;background:var(--panel);border:1px solid var(--border);border-radius:18px;transition:border-color .15s}
+.pcard:hover{border-color:var(--pc)}
+.pcard .ph1{display:flex;align-items:center;gap:11px;padding:14px 16px;background:color-mix(in srgb,var(--pc) 9%,var(--panel));width:100%}
+.pcard .ph1 b{display:block;font-size:15px}
+.pcard .ph1 small{display:block;color:var(--faint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .go{margin-left:auto;font-weight:700;font-size:12.5px;color:var(--dim);white-space:nowrap}
+.pcard .fol{padding:14px 16px 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pcard .fol b{font-family:"Bricolage Grotesque",sans-serif;font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.pcard .fol span{color:var(--faint);font-size:12.5px}
+.pcard .st{display:grid;grid-template-columns:1.3fr .7fr;border-top:1px solid var(--line);width:100%}
+.pcard .st span{padding:10px 16px;display:block}
+.pcard .st span+span{border-left:1px solid var(--line)}
+.pcard .st i{font-style:normal;display:block;color:var(--faint);font-size:12px}
+.pcard .st b{font-family:"Bricolage Grotesque",sans-serif;font-size:23px;margin-right:6px;letter-spacing:-.02em}
+.pcard .adl{padding:0 16px 10px;color:var(--faint);font-size:12px}
+.pcard .sp{padding:4px 0 0;margin-top:auto;width:100%;min-height:52px}
+.pcard .sp .spark{height:52px}
+.pcard .sp .note{display:block;padding:8px 16px 14px}
+
+.wins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.win{position:relative;text-decoration:none;display:flex;flex-direction:column;min-width:0}
+.win .thumb{border-radius:16px}
+.win .rank{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font:800 14px "Bricolage Grotesque",sans-serif}
+.win .over{padding:44px 12px 10px}
+.win .over b{font-size:28px}
+.win .wk{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-top:9px}
+.win .mult{align-self:flex-start;margin-top:5px}
+.win .tstats{margin-top:5px}
+a.win:hover .thumb{outline:2px solid var(--text);outline-offset:-2px}
+
+button.kpi{border:0;background:transparent;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+button.kpi:hover{background:var(--bg)}
+button.kpi[aria-pressed="true"]{background:var(--text);color:var(--panel)}
+button.kpi[aria-pressed="true"] .k,button.kpi[aria-pressed="true"] .n{color:color-mix(in srgb,var(--panel) 72%,var(--text))}
+button.kpi[aria-pressed="true"] em.d{color:var(--panel)}
+.khint{color:var(--faint);font-size:12.5px;margin:0 0 8px}
+
+@media (min-width:1100px){
+  body{padding-left:236px}
+  header.top{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:25;overflow-y:auto}
+  header.top .wrap{flex-direction:column;align-items:stretch;flex-wrap:nowrap;min-height:100%;padding:22px 14px;gap:14px;max-width:none}
+  header.top .logo{padding:0 8px}
+  #brandslot{border-left:0;padding:0 8px}
+  #brandslot select{width:100%}
+  .sidenav{display:grid;gap:3px;margin-top:8px}
+  .sidenav button{display:flex;align-items:center;gap:11px;width:100%;background:transparent;border:0;border-radius:11px;padding:11px 12px;color:#C9C9C4;font-weight:600;text-align:left}
+  .sidenav button:hover{background:#161616;color:#fff}
+  .sidenav button[aria-pressed="true"]{background:#fff;color:#000}
+  .sidenav .dot{width:10px;height:10px}
+  .sidenav .dot.all{background:var(--brand)}
+  .sidenav small{margin-left:auto;font-weight:500;font-size:12px;opacity:.65}
+  header.top .grow{flex:1}
+  .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
+  .actions{flex-direction:column}
+  .actions .hbtn{width:100%;padding:10px 12px}
+  .actions .primary{order:-1}
+  .toolbar .tabs{display:none}
+  .toolbar .wrap{min-height:64px}
+  .ptitle{display:block;font:800 21px "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+}
+@media (max-width:1320px){ .wins{grid-template-columns:repeat(4,minmax(0,1fr))} .wins .win:nth-child(5){display:none} }
+@media (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr);padding:20px 16px 10px}
+  .hero .by{padding-top:14px}
+  .wins{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+  .wins .win,.wins .win:nth-child(5){display:flex;flex:0 0 62%;max-width:250px;scroll-snap-align:start}
+}
+@media (max-width:640px){ .hero .big{font-size:52px} .pcards{grid-template-columns:minmax(0,1fr)} }
+@media print{ body{padding-left:0} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
 </head>
@@ -290,6 +380,7 @@ table.t tr:last-child td{border-bottom:0}
 <header class="top"><div class="wrap">
   <a class="logo" href="social.html" id="home"><i></i><b>PG Social</b></a>
   <span id="brandslot"></span>
+  <nav class="sidenav" id="sidenav" aria-label="Platforms"></nav>
   <div class="grow"></div>
   <span class="who" id="who"></span>
   <button class="hbtn" id="out" hidden>Sign out</button>
@@ -308,7 +399,7 @@ const root = document.getElementById('root'), bar = document.getElementById('bar
 const TOKEN = (location.hash.match(/^#([A-Za-z0-9_-]{16,80})$/) || [])[1] || '';
 const PF = { fb: 'Facebook', ig: 'Instagram', yt: 'YouTube' };
 const S = { mode: TOKEN ? 'client' : 'team', brands: [], brand: '', name: '', data: null, today: '', link: '', platform: 'all', range: 'l28', since: '', until: '',
-  view: 'dash', month: '', sort: 'views', layout: 'wall', type: '', pfFilter: 'all', tsort: 'views', reach: {}, loading: false };
+  view: 'dash', month: '', sort: 'views', layout: 'wall', type: '', pfFilter: 'all', tsort: 'views', reach: {}, metric: {}, loading: false };
 let fb = null, user = null;
 
 // ---------- helpers ----------
@@ -440,7 +531,8 @@ function reachCell(pf, a, b) {
 // ---------- charts ----------
 const CH = {};
 // Charts are drawn at the width their card will have, so axis text keeps its size on any screen.
-function colW(minCol, count, pad) { const avail = Math.min(window.innerWidth, 1240) - 40, cols = Math.max(1, Math.min(count, Math.floor((avail + 16) / (minCol + 16)))); return Math.max(260, Math.round((avail - 16 * (cols - 1)) / cols - pad)); }
+const sideW = () => (window.innerWidth >= 1100 ? 236 : 0);
+function colW(minCol, count, pad) { const avail = Math.min(window.innerWidth - sideW(), 1240) - 40, cols = Math.max(1, Math.min(count, Math.floor((avail + 16) / (minCol + 16)))); return Math.max(260, Math.round((avail - 16 * (cols - 1)) / cols - pad)); }
 function niceStep(span) { const raw = (span > 0 ? span : 1) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p); }
 function chart(id, series, opt = {}) {
   const W = opt.w || colW(440, 2, 34), H = opt.h || 220, L = 46, R = 10, T = 10, B = opt.marks ? 36 : 26, pw = W - L - R, ph = H - T - B;
@@ -459,7 +551,7 @@ function chart(id, series, opt = {}) {
   let marks = '';
   if (opt.bars) {
     const bw = Math.max(1.5, Math.min(16, (pw / n) - 2));
-    series[0].points.forEach((p, i) => { if (p[1] == null) return; const y0 = Y(0), y1 = Y(p[1]); marks += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" rx="${Math.min(3, bw / 2)}" fill="${opt.diverge && p[1] < 0 ? 'var(--s2)' : series[0].color}"/>`; });
+    series[0].points.forEach((p, i) => { if (p[1] == null) return; const y0 = Y(0), y1 = Y(p[1]); marks += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" rx="${Math.min(3, bw / 2)}" fill="${opt.diverge && p[1] < 0 ? opt.neg || 'var(--s2)' : series[0].color}"/>`; });
   } else {
     for (const s of series) {
       // Each unbroken run of days is its own line, so a day without a number leaves a gap.
@@ -519,11 +611,13 @@ function renderBar() {
     + (S.view === 'dash' ? '<button class="hbtn primary" id="toreport">Monthly report</button>' : '<button class="hbtn" id="back">Back to dashboard</button>');
   actions.classList.toggle('multi', S.mode === 'team');
   toolbar.hidden = S.view !== 'dash';
-  bar.innerHTML = `<div class="tabs" role="group" aria-label="Platform">${tabs.map(([k, l]) => `<button data-pf="${k}" aria-pressed="${S.platform === k}"${k !== 'all' ? ` style="--tc:${COLOR[k]}"` : ''}>${k !== 'all' ? `<span class="dot ${k}"></span>` : ''}${esc(l)}</button>`).join('')}</div>
+  bar.innerHTML = `<span class="ptitle">${S.platform === 'all' ? 'Overview' : esc(PF[S.platform])}</span><div class="tabs" role="group" aria-label="Platform">${tabs.map(([k, l]) => `<button data-pf="${k}" aria-pressed="${S.platform === k}"${k !== 'all' ? ` style="--tc:${COLOR[k]}"` : ''}>${k !== 'all' ? `<span class="dot ${k}"></span>` : ''}${esc(l)}</button>`).join('')}</div>
     <div class="dates"><div class="chips" role="group" aria-label="Dates">${RANGES.map(([k, l, sm]) => `<button data-range="${k}" aria-pressed="${S.range === k}" aria-label="${esc(l)}"><span class="lg">${esc(l)}</span><span class="sm">${esc(sm)}</span></button>`).join('')}</div>
     ${S.range === 'custom' ? `<input class="date" type="date" id="since" value="${r.a}" max="${S.today}" aria-label="From"><input class="date" type="date" id="until" value="${r.b}" max="${S.today}" aria-label="To">` : ''}
     <span class="span">${esc(dLong(r.a))} to ${esc(dLong(r.b))}</span></div>`;
-  bar.querySelectorAll('[data-pf]').forEach((b) => (b.onclick = () => openPlatform(b.dataset.pf)));
+  const side = document.getElementById('sidenav');
+  side.innerHTML = tabs.map(([k, l]) => { const f = k === 'all' ? null : (summary(k, r.a, r.b) || {}).followers; return `<button data-pf="${k}" aria-pressed="${S.view === 'dash' && S.platform === k}"><span class="dot ${k}"></span>${esc(l)}${f != null ? `<small>${esc(short(f))}</small>` : ''}</button>`; }).join('');
+  [...bar.querySelectorAll('[data-pf]'), ...side.querySelectorAll('[data-pf]')].forEach((b) => (b.onclick = () => openPlatform(b.dataset.pf)));
   bar.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { if (b.dataset.range === 'custom') { const x = rangeDates(); S.since = x.a; S.until = x.b; } S.range = b.dataset.range; render(); }));
   const si = bar.querySelector('#since'), ui = bar.querySelector('#until');
   if (si) si.onchange = () => { S.since = si.value; render(); };
@@ -533,7 +627,7 @@ function renderBar() {
   const cp = actions.querySelector('#copy'); if (cp) cp.onclick = async () => { const was = cp.innerHTML; try { await navigator.clipboard.writeText(S.link); cp.textContent = 'Link copied'; } catch { prompt('Client link', S.link); } setTimeout(() => (cp.innerHTML = was), 2000); };
   const sy = actions.querySelector('#sync'); if (sy) sy.onclick = refreshNow;
 }
-function openPlatform(pf) { S.platform = pf; S.pfFilter = 'all'; S.type = ''; render(); window.scrollTo(0, 0); }
+function openPlatform(pf) { S.view = 'dash'; S.platform = pf; S.pfFilter = 'all'; S.type = ''; render(); window.scrollTo(0, 0); }
 
 function render() {
   if (!S.data) return;
@@ -565,76 +659,85 @@ function nameOf(pf) { const d = S.data[pf]; return pf === 'fb' ? d.name : pf ===
 function avatar(pf) { const pic = safeImg(S.data[pf].picture); return `<span class="av" style="--pc:${COLOR[pf]}"><span>${esc(PF[pf][0])}</span>${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`; }
 const changeOf = (now, before) => (before ? (now - before) / before : null);
 
-// One sentence that says how the days went, from the same numbers as the table under it.
-function lede(r) {
-  const xs = enabled().filter((p) => p !== 'yt').map((pf) => ({ pf, s: summary(pf, r.a, r.b) || {}, p: prevSummary(pf, r) }));
-  const key = xs.length && xs.every((x) => x.s.organic != null) ? 'organic' : 'views';
-  const have = xs.filter((x) => x.s[key] != null);
-  if (!have.length) return 'Followers and posts for these days are below.';
-  const tot = have.reduce((t, x) => t + x.s[key], 0);
-  let out = `${short(tot)} ${key === 'organic' ? 'organic views' : 'views'} on ${have.map((x) => PF[x.pf]).join(' and ')}`;
-  if (have.every((x) => x.p[key] != null)) {
-    const c = changeOf(tot, have.reduce((t, x) => t + x.p[key], 0));
-    if (c != null) out += Math.abs(c) < 0.02 ? `, about the same as the ${r.n} days before` : `, ${c > 0 ? 'up' : 'down'} ${Math.round(Math.abs(c) * 100)}% on the ${r.n} days before`;
-  }
-  out += '.';
-  if (have.length > 1 && tot) { const top = have.slice().sort((a, b) => b.s[key] - a.s[key])[0]; out += ` ${PF[top.pf]} brought ${Math.round((top.s[key] / tot) * 100)}% of them.`; }
-  return out;
-}
-
 function renderAll(r) {
-  const cell = (label, value, under, cls) => `<span class="cell${cls ? ' ' + cls : ''}"><span class="lbl">${esc(label)}</span><b>${value}</b><small>${under || '&nbsp;'}</small></span>`;
-  const rows = enabled().map((pf) => {
+  const meta = enabled().filter((p) => p !== 'yt').map((pf) => ({ pf, d: S.data[pf], s: summary(pf, r.a, r.b) || {}, p: prevSummary(pf, r) }));
+  const key = meta.length && meta.every((x) => x.s.organic != null) ? 'organic' : 'views';
+  const have = meta.filter((x) => x.s[key] != null);
+  let hero = '';
+  if (have.length) {
+    const tot = have.reduce((t, x) => t + x.s[key], 0);
+    const before = have.every((x) => x.p[key] != null) ? have.reduce((t, x) => t + x.p[key], 0) : null;
+    const word = key === 'organic' ? 'organic views' : 'views';
+    const avail = Math.min(window.innerWidth - sideW(), 1240) - 40, cw = window.innerWidth > 860 ? avail - 300 - 82 : avail - 34;
+    const series = have.map((x) => ({ name: PF[x.pf], color: COLOR[x.pf], points: pts(x.d.daily, key === 'organic' ? 'viewsOrganic' : 'views', r.a, r.b) }));
+    hero = `<div class="hero"><div class="hl"><h1>${esc(S.name)}, ${esc(dLong(r.a))} to ${esc(dLong(r.b))}</h1>
+      <div class="big">${short(tot)}</div><div class="what">${word} on ${have.map((x) => PF[x.pf]).join(' and ')}</div>
+      <div class="vs">${before != null && deltaHtml(tot, before) ? `${deltaHtml(tot, before)} against the ${r.n} days before` : 'Not enough earlier days to compare'}</div>
+      <div class="by">${have.map((x) => `<button data-go="${x.pf}"><i class="dot ${x.pf}"></i><span>${esc(PF[x.pf])}</span><b>${short(x.s[key])}</b></button>`).join('')}</div></div>
+      <div class="hr">${chart('all-v', series, { w: Math.max(260, cw), h: window.innerWidth > 640 ? 290 : 220, label: word + ' per day' })}</div></div>`;
+  }
+  const cards = enabled().map((pf) => {
     const d = S.data[pf], s = summary(pf, r.a, r.b) || {}, p = prevSummary(pf, r);
     const split = pf !== 'yt' && s.organic != null;
-    let main, ads, points, what;
+    let label, value, change = '', adline = '', points, what;
     if (pf === 'yt') {
-      main = cell('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'counting from ' + esc(dShort(s.since || S.today)) : 'all channel views');
-      ads = cell('Views from ads', '–', 'YouTube does not say');
+      label = s.views != null ? 'Channel views' : 'Channel views, counting from ' + dShort(s.since || S.today); value = s.views != null ? short(s.views) : '–';
+      adline = 'YouTube does not split views from ads';
       points = ytDiff(d.daily, 'totalViews', r.a, r.b); what = 'channel views';
     } else {
-      main = split ? cell('Organic views', short(s.organic), deltaHtml(s.organic, p.organic)) : cell('Views', short(s.views), deltaHtml(s.views, p.views));
-      ads = split && s.views ? `<span class="cell"><span class="lbl">Views from ads</span><b>${short(s.ads)}</b><span class="split" style="--pc:${COLOR[pf]}"><i style="width:${Math.max(2, (s.organic / s.views) * 100).toFixed(1)}%"></i></span><small>${pctTxt(s.organic / s.views)} of views organic</small></span>`
-        : cell('Views from ads', '–', 'not split for these days');
+      label = split ? 'Organic views' : 'Views'; value = short(split ? s.organic : s.views); change = split ? deltaHtml(s.organic, p.organic) : deltaHtml(s.views, p.views);
+      adline = split ? `Ads added ${short(s.ads)} more views` : 'Includes views from ads';
       points = pts(d.daily, split ? 'viewsOrganic' : 'views', r.a, r.b); what = split ? 'organic views' : 'views';
     }
-    return `<button class="brow" data-go="${pf}" aria-label="Open ${esc(PF[pf])}">
-      <span class="who2">${avatar(pf)}<span style="min-width:0"><b>${esc(PF[pf])}</b><small>${esc(nameOf(pf))}</small></span></span>
-      ${cell(pf === 'yt' ? 'Subscribers' : 'Followers', fmt(s.followers), s.net != null ? esc(signed(s.net)) + ' in these days' : pf === 'yt' ? 'rounded by YouTube' : 'now')}
-      ${main}${ads}
-      <span class="cell sparkcell"><span class="lbl">Day by day, ${esc(what)}</span>${spark(points, COLOR[pf], PF[pf] + ' ' + what + ' per day')}</span>
-      ${cell('Posts', fmt(s.posts), deltaHtml(s.posts, p.posts))}
+    return `<button class="pcard" data-go="${pf}" style="--pc:${COLOR[pf]}" aria-label="Open ${esc(PF[pf])}">
+      <span class="ph1">${avatar(pf)}<span style="min-width:0"><b>${esc(PF[pf])}</b><small>${esc(nameOf(pf))}</small></span><span class="go">Open</span></span>
+      <span class="fol"><b>${fmt(s.followers)}</b><span>${pf === 'yt' ? 'subscribers, rounded by YouTube' : 'followers'}${s.net != null ? `, ${esc(signed(s.net))} in these days` : ''}</span></span>
+      <span class="st"><span><i>${esc(label)}</i><b>${value}</b>${change}</span><span><i>Posts</i><b>${fmt(s.posts)}</b>${deltaHtml(s.posts, p.posts)}</span></span>
+      <span class="adl">${esc(adline)}</span>
+      <span class="sp">${spark(points, COLOR[pf], PF[pf] + ' ' + what + ' per day')}</span>
     </button>`;
   }).join('');
-  return `<div class="lede"><h1>${esc(S.name)}, ${esc(dLong(r.a))} to ${esc(dLong(r.b))}</h1><p>${esc(lede(r))}</p></div>
-    <div class="card board"><div class="brow bhead" aria-hidden="true"><span>Platform</span><span>Followers</span><span>Organic views</span><span>Views from ads</span><span>Day by day</span><span>Posts</span></div>${rows}</div>
-    <p class="note" style="margin-top:8px">Pick a platform to open it. Arrows compare with the ${r.n} days before.${enabled().filter((p) => p !== 'yt').map((p) => { const f = firstDay(S.data[p].daily, 'views'); return f && r.a < f ? ` ${PF[p]} day by day numbers start on ${esc(dLong(f))}.` : ''; }).join('')}</p>`;
+  const starts = enabled().filter((p) => p !== 'yt').map((p) => { const f = firstDay(S.data[p].daily, 'views'); return f && r.a < f ? `${PF[p]} day by day numbers start on ${esc(dLong(f))}.` : ''; }).filter(Boolean).join(' ');
+  return `${hero}<div class="pcards">${cards}</div>${starts ? `<p class="note" style="margin-top:8px">${starts}</p>` : ''}`;
 }
 
 function postDays(pf, r) { const out = {}; for (const p of inRange(postsOf(pf), r.a, r.b)) if (p.type !== 'Story') out[p.day] = (out[p.day] || 0) + 1; return out; }
 function renderOne(pf, r) {
   const d = S.data[pf], s = summary(pf, r.a, r.b) || {}, p = prevSummary(pf, r);
   const rc = reachCell(pf, r.a, r.b), wide = colW(1000, 1, 34), link = safeLink(d.link), color = COLOR[pf];
-  const kpi = (k, v, note, title) => `<div class="kpi"${title ? ` title="${esc(title)}"` : ''}><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="n">${note || '&nbsp;'}</div></div>`;
+  const metrics = {};
+  // A tile with day by day numbers behind it becomes a button that puts them on the chart.
+  const kpi = (k, v, note, title, key, about) => {
+    const points = key ? pts(d.daily, key, r.a, r.b) : null;
+    const body = `<div class="k">${esc(k)}</div><div class="v">${v}</div><div class="n">${note || '&nbsp;'}</div>`;
+    if (!points || !points.some((x) => x[1] != null)) return `<div class="kpi"${title ? ` title="${esc(title)}"` : ''}>${body}</div>`;
+    metrics[key] = { name: k, about, points };
+    return `<button class="kpi" data-metric="${key}" data-of="${pf}"${title ? ` title="${esc(title)}"` : ''} aria-pressed="false">${body}</button>`;
+  };
   const vs = (a, b, other) => { const x = deltaHtml(a, b); return x ? `${x} vs ${r.n} days before` : esc(other || ''); };
   const marks = postDays(pf, r);
-  const netChart = (id) => `<div class="card chart"><h3>Followers gained and lost</h3><p>Follows minus unfollows, by day.${s.follows != null ? ` ${esc(fmt(s.follows))} followed and ${esc(fmt(s.unfollows))} left in these days.` : ''}</p>${chart(id, [{ name: 'Net followers', color: 'var(--s1)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, diverge: true, label: PF[pf] + ' net followers per day', fmt: (v) => signed(v) })}</div>`;
+  const netChart = (id) => `<div class="card chart"><h3>Followers gained and lost</h3><p>Follows minus unfollows, by day. Green days gained, red days lost.${s.follows != null ? ` ${esc(fmt(s.follows))} followed and ${esc(fmt(s.unfollows))} left in these days.` : ''}</p>${chart(id, [{ name: 'Net followers', color: 'var(--up)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, diverge: true, neg: 'var(--down)', label: PF[pf] + ' net followers per day', fmt: (v) => signed(v) })}</div>`;
   const mixCard = () => (s.organic == null || !s.views ? '' : `<div class="card chart"><h3>Where the views came from</h3><p>Ads are counted apart, the way Meta Business Suite shows them.</p>
     <div class="mix"><div><b>${short(s.organic)}</b><span><i style="background:${color}"></i>Organic, ${pctTxt(s.organic / s.views)}</span></div><div><b>${short(s.ads)}</b><span><i style="background:var(--strong)"></i>From ads, ${pctTxt(s.ads / s.views)}</span></div></div>
     <div class="mixbar" role="img" aria-label="${esc(pctTxt(s.organic / s.views))} organic"><i style="width:${((s.organic / s.views) * 100).toFixed(2)}%;background:${color}"></i><i style="flex:1;background:var(--strong)"></i></div></div>`);
-  const trend = (id, title, text, points, name, empty) => `<div class="card chart"><h3>${esc(title)}</h3><p>${esc(text)}${Object.keys(marks).length ? ' Black dots mark the days something was posted.' : ''}</p>${chart(id, [{ name, color, points }], { area: true, marks, w: wide, h: 250, label: PF[pf] + ' ' + name.toLowerCase() + ' per day', empty })}</div>`;
+  const trend = (id, title, text, points, name, empty) => `<div class="card chart"><h3>${esc(title)}</h3><p>${esc(text)}${Object.keys(marks).length ? ' Dots mark the days something was posted.' : ''}</p>${chart(id, [{ name, color, points }], { area: true, marks, w: wide, h: 250, label: PF[pf] + ' ' + name.toLowerCase() + ' per day', empty })}</div>`;
   let tiles = '', charts = '';
   if (pf === 'fb' || pf === 'ig') {
     const org = s.organic != null;
-    tiles = (org ? kpi('Organic views', short(s.organic), vs(s.organic, p.organic, 'not from ads')) + kpi('Views from ads', short(s.ads), vs(s.ads, p.ads)) : kpi('Views', short(s.views), vs(s.views, p.views)));
-    if (pf === 'fb') tiles += kpi('Viewers', rc.v, 'people, ads included', rc.t) + kpi('Engagements', short(s.interactions), vs(s.interactions, p.interactions, 'ads included'), 'Ads included. Meta does not split Facebook engagements.') + kpi('Page visits', short(s.visits), vs(s.visits, p.visits));
-    else tiles += kpi('Reach', rc.v, rc.v === '–' && rc.t ? esc(/30 days/.test(rc.t) ? 'up to 30 days only' : 'not available') : 'accounts, ads included', rc.t)
-      + (org ? kpi('Organic interactions', short(s.intOrganic), vs(s.intOrganic, p.intOrganic, 'likes, comments, shares, saves')) : kpi('Interactions', short(s.interactions), vs(s.interactions, p.interactions)))
-      + kpi('Profile visits', short(s.profileViews), vs(s.profileViews, p.profileViews)) + kpi('Website clicks', short(s.websiteClicks), vs(s.websiteClicks, p.websiteClicks));
+    const vKey = org ? 'viewsOrganic' : 'views';
+    tiles = (org ? kpi('Organic views', short(s.organic), vs(s.organic, p.organic, 'not from ads'), '', vKey, 'Views that did not come from ads.') + kpi('Views from ads', short(s.ads), vs(s.ads, p.ads), '', 'viewsAds', 'Views that ads brought.')
+      : kpi('Views', short(s.views), vs(s.views, p.views), '', vKey, 'All views, ads included.'));
+    if (pf === 'fb') tiles += kpi('Viewers', rc.v, 'people, ads included', rc.t, 'viewers', 'People who saw something each day, ads included.') + kpi('Engagements', short(s.interactions), vs(s.interactions, p.interactions, 'ads included'), 'Ads included. Meta does not split Facebook engagements.', 'engagements', 'Ads included.') + kpi('Page visits', short(s.visits), vs(s.visits, p.visits), '', 'visits', 'Visits to the page.');
+    else tiles += kpi('Reach', rc.v, rc.v === '–' && rc.t ? esc(/30 days/.test(rc.t) ? 'up to 30 days only' : 'not available') : 'accounts, ads included', rc.t, 'reach', 'Accounts reached each day, ads included.')
+      + (org ? kpi('Organic interactions', short(s.intOrganic), vs(s.intOrganic, p.intOrganic, 'likes, comments, shares, saves'), '', 'interactionsOrganic', 'Likes, comments, shares and saves that did not come from ads.') : kpi('Interactions', short(s.interactions), vs(s.interactions, p.interactions), '', 'interactions', 'Ads included.'))
+      + kpi('Profile visits', short(s.profileViews), vs(s.profileViews, p.profileViews), '', 'profileViews', 'Visits to the profile.') + kpi('Website clicks', short(s.websiteClicks), vs(s.websiteClicks, p.websiteClicks), '', 'websiteClicks', 'Taps on the website link.');
     tiles += kpi('Posts', fmt(s.posts), vs(s.posts, p.posts));
     const first = firstDay(d.daily, 'views');
+    const picked = metrics[S.metric[pf]] ? S.metric[pf] : metrics[vKey] ? vKey : Object.keys(metrics)[0];
+    const m = metrics[picked];
+    tiles = tiles.replace(`data-metric="${picked}" data-of="${pf}"`, `data-metric="${picked}" data-of="${pf}" data-on`).replace(/(data-on[^>]*?)aria-pressed="false"/, '$1aria-pressed="true"');
     charts = (first && r.a < first ? `<div class="warn">${esc(PF[pf])} day by day numbers start on ${esc(dLong(first))}, so these totals cover from that day.</div>` : '')
-      + trend(pf + '-v', org ? 'Organic views by day' : 'Views by day', org ? 'Views that did not come from ads.' : 'All views, ads included.', pts(d.daily, org ? 'viewsOrganic' : 'views', r.a, r.b), org ? 'Organic views' : 'Views')
+      + (m ? trend(pf + '-v', `${m.name} by day`, m.about, m.points, m.name) : trend(pf + '-v', 'Views by day', '', pts(d.daily, vKey, r.a, r.b), 'Views'))
       + `<div class="cgrid">${netChart(pf + '-f')}${mixCard()}</div>`;
   } else {
     tiles = kpi('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'counting from ' + esc(dShort(s.since || S.today)) : 'all videos, these days')
@@ -646,7 +749,7 @@ function renderOne(pf, r) {
   }
   return `<div class="phero">${avatar(pf)}<div><h1>${esc(PF[pf])}</h1>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(nameOf(pf))}</a>` : `<span class="h">${esc(nameOf(pf))}</span>`}</div>
     <div class="pfol"><b>${fmt(s.followers)}</b><span>${pf === 'yt' ? 'subscribers' : 'followers'}${s.net != null ? `, ${esc(signed(s.net))} in these days` : ''}</span></div></div>
-    <div class="card kpis">${tiles}</div>${charts}`;
+    ${Object.keys(metrics).length ? '<p class="khint">Pick a number to see it day by day.</p>' : ''}<div class="card kpis">${tiles}</div>${charts}`;
 }
 
 const SORTS = [['views', 'Most views'], ['reach', 'Most reach'], ['er', 'Engagement rate'], ['interactions', 'Most interactions'], ['shares', 'Most shares'], ['saves', 'Most saves'], ['comments', 'Most comments'], ['recent', 'Newest']];
@@ -668,16 +771,16 @@ function renderBest(r) {
   const list = pfs.flatMap((pf) => inRange(postsOf(pf), r.a, r.b)).filter((p) => p.type !== 'Story');
   if (list.length <= 3) return '';
   const usual = typical(list);
-  const cards = sortList(list, 'views').slice(0, 3).map((p) => {
+  const cards = sortList(list, 'views').slice(0, 5).map((p, i) => {
     const link = safeLink(p.link), u = usual[p.pf], ratio = u && u.med && u.n > 2 ? (p.views || 0) / u.med : null;
-    const stats = [p.reach != null ? `<span>Reach <b>${short(p.reach)}</b></span>` : '', p.er != null ? `<span>ER <b>${pctTxt(p.er)}</b></span>` : '', p.saves ? `<span>Saves <b>${short(p.saves)}</b></span>` : p.likes ? `<span>Likes <b>${short(p.likes)}</b></span>` : '', p.shares ? `<span>Shares <b>${short(p.shares)}</b></span>` : ''].join('');
-    return `<a class="card feat"${link ? ` href="${esc(link)}" target="_blank" rel="noopener noreferrer"` : ''}><div class="thumb">${thumb(p)}</div>
-      <div class="fb2"><div class="fk"><span class="dot ${p.pf}"></span>${esc(PF[p.pf])} ${esc(p.type)}</div>
-      <div class="fnum"><b>${short(p.views)}</b><span>views</span></div>
-      ${ratio != null ? `<div><span class="mult${ratio >= 1.5 ? ' hi' : ''}">${xTxt(ratio)} a typical ${esc(PF[p.pf])} post</span></div>` : ''}
-      <div class="tstats" style="margin-top:4px">${stats}</div>${p.text ? `<div class="tx">${esc(p.text)}</div>` : ''}<div class="td">${esc(whenTxt(p.at))}</div></div></a>`;
+    const stats = [p.reach != null ? `<span>Reach <b>${short(p.reach)}</b></span>` : '', p.er != null ? `<span>ER <b>${pctTxt(p.er)}</b></span>` : ''].join('');
+    return `<a class="win"${link ? ` href="${esc(link)}" target="_blank" rel="noopener noreferrer"` : ''} title="${esc(p.text || '')}">
+      <div class="thumb">${thumb(p)}<span class="rank">${i + 1}</span><div class="over"><b>${short(p.views)}</b><span>views</span></div></div>
+      <div class="wk"><span class="dot ${p.pf}"></span>${esc(PF[p.pf])} ${esc(p.type)}</div>
+      ${ratio != null ? `<span class="mult${ratio >= 1.5 ? ' hi' : ''}">${xTxt(ratio)} a typical post</span>` : ''}
+      <div class="tstats">${stats}</div></a>`;
   }).join('');
-  return `<section class="section"><h2>Best posts</h2><p class="sub">Most viewed among what was posted in these days.</p><div class="feats">${cards}</div></section>`;
+  return `<section class="section"><h2>Best posts</h2><p class="sub">Most viewed among what was posted in these days.</p><div class="wins">${cards}</div></section>`;
 }
 function renderContent(r) {
   const base = contentList(r);
@@ -750,6 +853,7 @@ function renderAudience(a) {
 }
 
 function wire() {
+  root.querySelectorAll('[data-metric]').forEach((b) => (b.onclick = () => { const y = window.scrollY; S.metric[b.dataset.of] = b.dataset.metric; render(); window.scrollTo(0, y); }));
   wireCharts();
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => openPlatform(b.dataset.go)));
   const pff = root.querySelector('#pff'); if (pff) pff.onchange = () => { S.pfFilter = pff.value; S.type = ''; render(); };
@@ -864,7 +968,7 @@ async function refreshNow() {
 
 // ---------- sign in (team) ----------
 function gate(title, msg, button) {
-  toolbar.hidden = true; actions.innerHTML = '';
+  toolbar.hidden = true; actions.innerHTML = ''; document.getElementById('sidenav').innerHTML = '';
   root.innerHTML = '<div class="card gate"><h1>' + esc(title) + '</h1><p>' + esc(msg) + '</p>' + (button ? '<button class="btn primary" id="signin">Sign in with Google</button>' : '') + '</div>';
   const b = document.getElementById('signin'); if (b) b.onclick = signIn;
 }
