@@ -225,6 +225,17 @@ async function igDaily(igId, tok, since, until) {
       for (const x of br) { const k = x.dimension_values?.[0]; if (k === 'FOLLOWER') row.follows = n0(x.value); else if (k === 'NON_FOLLOWER') row.unfollows = n0(x.value); }
     }
   });
+  // Views and interactions split by where they happened. Meta counts ads as one more place ("AD"),
+  // so organic is the total less that part, the same split Business Suite shows as from ads.
+  const split = await Promise.all(['views', 'total_interactions'].map((m) => gbatch(days.map((d) => q(d, { metric: m, breakdown: 'media_product_type' })), tok)));
+  days.forEach((d, i) => {
+    ['views', 'interactions'].forEach((key, k) => {
+      const x = split[k][i]; const t = x && !x.error ? x.data?.[0]?.total_value : null; if (!t) return;
+      const ad = (t.breakdowns?.[0]?.results || []).filter((r) => r.dimension_values?.[0] === 'AD').reduce((s2, r) => s2 + n0(r.value), 0);
+      const row = (rows[d] = rows[d] || {});
+      row[key + 'Ads'] = ad; row[key + 'Organic'] = Math.max(0, n0(t.value) - ad);
+    });
+  });
   // New followers per day, as Meta's own chart shows them (last 30 days only).
   // Meta keeps it for the last 30 days, today excluded.
   const fc = await gget(`${igId}/insights`, { metric: 'follower_count', period: 'day', since: String(ptStart(addDays(until, -29))), until: String(ptStart(until)) }, tok);
