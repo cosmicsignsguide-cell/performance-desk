@@ -1,4 +1,4 @@
-# run 1798118355770621656
+# run 1798118386443191551
 name: desk-oneoff
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
           T0YaRJRyqvQsbBGFtvfzOHHClmdBeobMBYcActrhMbExAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
-          curl -sS --max-time 540 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/access?q=socialig:17841400649733545" -o out.json -w "call HTTP %{http_code} at $(TZ=Asia/Kolkata date +%H:%M)\n"
+          curl -sS --max-time 540 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=socialig:17841400649733545" -o out.json -w "call HTTP %{http_code} at $(TZ=Asia/Kolkata date +%H:%M)\n"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
           gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
           printf '%s:%s' "$K" "$V" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 | sed 's/^/KEY:/'
