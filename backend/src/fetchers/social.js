@@ -80,6 +80,9 @@ export function ptStart(d) {
   for (const h of ['08', '07']) { const t = Date.parse(`${d}T${h}:00:00Z`); if (Number(PT_HOUR.format(t)) === 0) return Math.floor(t / 1000); }
   return Math.floor(Date.parse(`${d}T08:00:00Z`) / 1000);
 }
+// Last second of Pacific day d. Meta counts the whole next day too when 'until' is the next midnight,
+// so a one-day question must stop a second short of it.
+export const ptEnd = (d) => ptStart(addDays(d, 1)) - 1;
 const ptToday = () => new Date(Date.now() - 8 * 3600000).toISOString().slice(0, 10);
 const clip = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 const n0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
@@ -206,11 +209,11 @@ const tv = (b) => { const out = {}; for (const m of b.data || []) out[m.name] = 
 
 async function igDaily(igId, tok, since, until) {
   const rows = {};
-  const ask = (ms, d = until) => gget(`${igId}/insights`, { metric: ms.join(','), period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptStart(addDays(d, 1))) }, tok);
+  const ask = (ms, d = until) => gget(`${igId}/insights`, { metric: ms.join(','), period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptEnd(d)) }, tok);
   const metrics = await workingMetrics('account', IG_TOTALS, (ms) => ask(ms, addDays(until, -1)));
   if (!metrics.length) throw new Error('Instagram insights: Meta answered none of the account metrics (check instagram_manage_insights on the token)');
   const days = []; for (let d = since; d <= until; d = addDays(d, 1)) days.push(d);
-  const q = (d, extra) => `${igId}/insights?${new URLSearchParams({ period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptStart(addDays(d, 1))), ...extra })}`;
+  const q = (d, extra) => `${igId}/insights?${new URLSearchParams({ period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptEnd(d)), ...extra })}`;
   const [tot, fol] = await Promise.all([
     gbatch(days.map((d) => q(d, { metric: metrics.join(',') })), tok),
     gbatch(days.map((d) => q(d, { metric: 'follows_and_unfollows', breakdown: 'follow_type' })), tok),
@@ -429,7 +432,7 @@ export async function rangeReach(client, since, until) {
     // Instagram answers a range of up to 30 days at a time.
     const days = Math.round((Date.parse(until) - Date.parse(since)) / 86400000) + 1;
     if (days <= 30) {
-      const r = await gget(`${cfg.ig}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(since)), until: String(ptStart(addDays(until, 1))) });
+      const r = await gget(`${cfg.ig}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(since)), until: String(ptEnd(until)) });
       if (r.error) v.igError = r.error; else v.igReach = n0(r.data?.[0]?.total_value?.value);
     } else v.igError = 'range longer than 30 days';
   }
@@ -550,16 +553,5 @@ export async function probeIg(igId) {
   out.reach31days = r30.error ? `ERR ${r30.error.slice(0, 160)}` : js(r30.data?.[0]?.total_value, 200);
   const r28 = await gget(`${igId}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(addDays(b, -27))), until: String(ptStart(addDays(b, 1))) }, tok);
   out.reach28days = r28.error ? `ERR ${r28.error.slice(0, 160)}` : js(r28.data?.[0]?.total_value, 200);
-  // Do single-day windows add up to the range? (a boundary second shared by two days would double count)
-  for (const [name, endOff] of [['dayEndExclusive', 0], ['dayEndMinus1', -1]]) {
-    const per = [];
-    for (let d = a; d <= b; d = addDays(d, 1)) {
-      const r = await gget(`${igId}/insights`, { metric: 'views,total_interactions', period: 'day', metric_type: 'total_value', since: String(ptStart(d)), until: String(ptStart(addDays(d, 1)) + endOff) }, tok);
-      per.push(r.error ? `ERR ${r.error.slice(0, 90)}` : (r.data || []).map((x) => x.total_value?.value).join('/'));
-    }
-    out[name] = per.join(' ');
-  }
-  const whole = await gget(`${igId}/insights`, { metric: 'views,total_interactions', period: 'day', metric_type: 'total_value', ...rng }, tok);
-  out.range7 = whole.error ? `ERR ${whole.error.slice(0, 120)}` : (whole.data || []).map((x) => `${x.name}=${x.total_value?.value}`).join(' ');
   return out;
 }
