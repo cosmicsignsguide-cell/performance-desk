@@ -262,6 +262,8 @@ function rangeDates() {
 // ---------- numbers per platform ----------
 function sumKey(daily, key, a, b) { let s = 0, k = 0; if (!daily) return null; for (let d = a; d <= b; d = addD(d, 1)) { const v = daily[d] && daily[d][key]; if (typeof v === 'number') { s += v; k++; } } return k ? s : null; }
 function lastVal(daily, key, upTo) { if (!daily) return null; const days = Object.keys(daily).filter((d) => d <= upTo && typeof daily[d][key] === 'number').sort(); return days.length ? daily[days[days.length - 1]][key] : null; }
+// The organic and ads split counts only when Meta gave it for every day of the range.
+function splitCover(daily, a, b) { if (!daily) return false; for (let d = a; d <= b; d = addD(d, 1)) { const r = daily[d]; if (r && typeof r.views === 'number' && typeof r.viewsOrganic !== 'number') return false; } return true; }
 function firstDay(daily, key) { if (!daily) return ''; const days = Object.keys(daily).filter((d) => typeof daily[d][key] === 'number').sort(); return days[0] || ''; }
 function postsOf(pf) {
   const d = S.data || {}, src = (d[pf] && d[pf].posts) || [];
@@ -280,8 +282,10 @@ function summary(pf, a, b) {
   const posts = inRange(postsOf(pf), a, b).filter((p) => p.type !== 'Story');
   if (pf === 'fb') {
     const end = lastVal(d.daily, 'followers', b), start = lastVal(d.daily, 'followers', addD(a, -1));
+    const split = splitCover(d.daily, a, b);
     return { followers: end ?? d.followers, net: end != null && start != null ? end - start : null, follows: sumKey(d.daily, 'follows', a, b), unfollows: sumKey(d.daily, 'unfollows', a, b),
-      views: sumKey(d.daily, 'views', a, b), interactions: sumKey(d.daily, 'engagements', a, b), videoViews: sumKey(d.daily, 'videoViews', a, b), visits: sumKey(d.daily, 'visits', a, b), posts: posts.length };
+      views: sumKey(d.daily, 'views', a, b), interactions: sumKey(d.daily, 'engagements', a, b), videoViews: sumKey(d.daily, 'videoViews', a, b), visits: sumKey(d.daily, 'visits', a, b), posts: posts.length,
+      organic: split ? sumKey(d.daily, 'viewsOrganic', a, b) : null, ads: split ? sumKey(d.daily, 'viewsAds', a, b) : null, engOrganic: split ? sumKey(d.daily, 'engagementsOrganic', a, b) : null };
   }
   if (pf === 'ig') {
     const f = sumKey(d.daily, 'follows', a, b), u = sumKey(d.daily, 'unfollows', a, b);
@@ -425,15 +429,17 @@ function renderAll(r) {
     const pic = safeImg(d.picture), link = safeLink(d.link);
     const rc = reachCell(pf, r.a, r.b);
     let body = '';
-    if (pf === 'fb') body = kv('Views', short(s.views), delta(s.views, p.views)) + kv('Viewers', rc.v, '', rc.t) + kv('Engagements', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
+    if (pf === 'fb') body = (s.organic != null ? kv('Organic views', short(s.organic), delta(s.organic, p.organic)) + kv('Views from ads', short(s.ads), delta(s.ads, p.ads)) : kv('Views', short(s.views), delta(s.views, p.views)) + kv('Viewers', rc.v, '', rc.t))
+      + kv('Engagements', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
     if (pf === 'ig') body = kv('Views', short(s.views), delta(s.views, p.views)) + kv('Reach', rc.v, '', rc.t) + kv('Interactions', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
     if (pf === 'yt') body = kv('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'from ' + dShort(s.since || S.today) : '') + kv('Views on new uploads', short(s.uploadViews)) + kv('Likes and comments', short(s.interactions)) + kv('Uploads', fmt(s.posts));
-    const chartPts = pf === 'yt' ? ytDiff(d.daily, 'totalViews', r.a, r.b) : pts(d.daily, 'views', r.a, r.b);
+    const fbOrg = pf === 'fb' && s.organic != null;
+    const chartPts = pf === 'yt' ? ytDiff(d.daily, 'totalViews', r.a, r.b) : pts(d.daily, fbOrg ? 'viewsOrganic' : 'views', r.a, r.b);
     return `<div class="card pcard"><div class="phead">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="dot ${pf}"></span>`}<div><div class="pn">${esc(PF[pf])}</div>${link ? `<a class="ph" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<span class="ph">${esc(name)}</span>`}</div></div>
       <div class="fol"><b>${fmt(s.followers)}</b><span>${pf === 'yt' ? 'subscribers' : 'followers'}</span></div>
       <div class="note">${s.net != null ? `${signed(s.net)} in these days` : pf === 'yt' ? 'Change shows once two days are tracked' : 'Change not available'}</div>
       <div class="mrow">${body}</div>
-      <div class="mini chart" style="padding:0">${chart('mini-' + pf, [{ name: pf === 'yt' ? 'Channel views' : 'Views', color: 'var(--s1)', points: chartPts }], { h: 130, w: 360, label: PF[pf] + ' views per day', empty: pf === 'yt' ? 'Daily views start once two days are tracked' : 'No numbers for these days yet' })}</div></div>`;
+      ${fbOrg ? '<div class="note" style="margin-top:6px">Organic views per day</div>' : ''}<div class="mini chart" style="padding:0">${chart('mini-' + pf, [{ name: pf === 'yt' ? 'Channel views' : fbOrg ? 'Organic views' : 'Views', color: 'var(--s1)', points: chartPts }], { h: 130, w: 360, label: PF[pf] + ' views per day', empty: pf === 'yt' ? 'Daily views start once two days are tracked' : 'No numbers for these days yet' })}</div></div>`;
   });
   return `<section class="section"><h2>${esc(S.name)} across platforms</h2><p class="sub">Followers now, and what happened from ${esc(dLong(r.a))} to ${esc(dLong(r.b))}. Arrows compare with the ${r.n} days before.</p><div class="pgrid">${cards.join('')}</div></section>`;
 }
@@ -445,10 +451,14 @@ function renderOne(pf, r) {
   const vs = (a, b) => { const x = delta(a, b); return x ? x + ' vs the ' + r.n + ' days before' : ''; };
   let tiles = '', charts = '';
   if (pf === 'fb') {
-    tiles = tile('Followers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : '') + tile('Views', short(s.views), vs(s.views, p.views)) + tile('Viewers', rc.v, 'unique, from Meta', rc.t)
-      + tile('Engagements', short(s.interactions), vs(s.interactions, p.interactions)) + tile('Video views', short(s.videoViews), vs(s.videoViews, p.videoViews)) + tile('Page visits', short(s.visits), vs(s.visits, p.visits));
-    charts = `<div class="card chart"><h3>Views and viewers per day</h3>${chart('fb-v', [{ name: 'Views', color: 'var(--s1)', points: pts(d.daily, 'views', r.a, r.b) }, { name: 'Viewers', color: 'var(--s2)', points: pts(d.daily, 'viewers', r.a, r.b) }], { label: 'Facebook views and viewers per day' })}</div>
-      <div class="card chart"><h3>Net new followers per day</h3><div class="legend"><span>Follows minus unfollows. ${esc(fmt(s.follows))} follows, ${esc(fmt(s.unfollows))} unfollows in these days.</span></div>${chart('fb-f', [{ name: 'Net followers', color: 'var(--s1)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, label: 'Facebook net followers per day', fmt: (v) => signed(v) })}</div>`;
+    const org = s.organic != null;
+    tiles = tile('Followers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : '')
+      + (org ? tile('Organic views', short(s.organic), vs(s.organic, p.organic) || 'not from ads') + tile('Views from ads', short(s.ads), s.views ? pctTxt(s.ads / s.views) + ' of all ' + short(s.views) + ' views' : '') : tile('Views', short(s.views), vs(s.views, p.views)))
+      + tile('Viewers', rc.v, 'unique, organic and ads', rc.t) + tile('Engagements', short(s.interactions), s.engOrganic != null ? short(s.engOrganic) + ' organic' : vs(s.interactions, p.interactions)) + tile('Page visits', short(s.visits), vs(s.visits, p.visits));
+    charts = org
+      ? `<div class="card chart"><h3>Organic views per day</h3><div class="legend"><span>Views of the Page's content that did not come from ads.</span></div>${chart('fb-v', [{ name: 'Organic views', color: 'var(--s1)', points: pts(d.daily, 'viewsOrganic', r.a, r.b) }], { label: 'Facebook organic views per day' })}</div>`
+      : `<div class="card chart"><h3>Views and viewers per day</h3>${chart('fb-v', [{ name: 'Views', color: 'var(--s1)', points: pts(d.daily, 'views', r.a, r.b) }, { name: 'Viewers', color: 'var(--s2)', points: pts(d.daily, 'viewers', r.a, r.b) }], { label: 'Facebook views and viewers per day' })}</div>`;
+    charts += `<div class="card chart"><h3>Net new followers per day</h3><div class="legend"><span>Follows minus unfollows. ${esc(fmt(s.follows))} follows, ${esc(fmt(s.unfollows))} unfollows in these days.</span></div>${chart('fb-f', [{ name: 'Net followers', color: 'var(--s1)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, label: 'Facebook net followers per day', fmt: (v) => signed(v) })}</div>`;
   } else if (pf === 'ig') {
     tiles = tile('Followers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : 'now') + tile('Views', short(s.views), vs(s.views, p.views)) + tile('Reach', rc.v, 'unique accounts, from Meta', rc.t)
       + tile('Interactions', short(s.interactions), vs(s.interactions, p.interactions)) + tile('Link taps', short(s.linkTaps ?? s.websiteClicks), vs(s.linkTaps ?? s.websiteClicks, p.linkTaps ?? p.websiteClicks)) + tile('Posts', fmt(s.posts), vs(s.posts, p.posts));
@@ -496,7 +506,7 @@ function renderContent(r) {
 function thumb(p, cls) { const src = safeImg(p.img); return src ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls ? 'noimg' : 'ph'}',textContent:''}))">` : `<span class="${cls ? 'noimg' : 'ph'}">${cls ? '' : esc(p.type)}</span>`; }
 function wallTile(p, i, med, max) {
   const link = safeLink(p.link), ratio = med ? (p.views || 0) / med : null;
-  const stats = [p.reach != null ? `<span>Reach <b>${short(p.reach)}</b></span>` : '', p.er != null ? `<span>ER <b>${pctTxt(p.er)}</b></span>` : '', p.shares ? `<span>Shares <b>${short(p.shares)}</b></span>` : '', p.saves ? `<span>Saves <b>${short(p.saves)}</b></span>` : '', p.pf === 'yt' && p.likes ? `<span>Likes <b>${short(p.likes)}</b></span>` : ''].join('');
+  const stats = [p.reach != null ? `<span>Reach <b>${short(p.reach)}</b></span>` : '', p.er != null ? `<span>ER <b>${pctTxt(p.er)}</b></span>` : '', p.shares ? `<span>Shares <b>${short(p.shares)}</b></span>` : '', p.saves ? `<span>Saves <b>${short(p.saves)}</b></span>` : '', p.pf === 'yt' && p.likes ? `<span>Likes <b>${short(p.likes)}</b></span>` : '', p.viewsAds ? `<span>From ads <b>${short(p.viewsAds)}</b></span>` : '', p.avgWatchMs ? `<span>Avg watch <b>${(p.avgWatchMs / 1000).toFixed(1)}s</b></span>` : ''].join('');
   return `<a class="card tile" ${link ? `href="${esc(link)}" target="_blank" rel="noopener noreferrer"` : ''}>
     <div class="thumb">${thumb(p)}<div class="lab">${S.sort !== 'recent' && i < 3 ? `<span class="chip rank">#${i + 1}</span>` : ''}<span class="chip"><span class="dot ${p.pf}"></span>${esc(p.type)}</span></div></div>
     <div class="tb"><div class="tv"><b>${short(p.views)}</b><span>views</span></div>
@@ -591,12 +601,12 @@ function renderReport() {
   const pfs = enabled();
   const rowsAt = pfs.map((pf) => {
     const s = summary(pf, a, b) || {}, p = summary(pf, pr.a, pr.b) || {}, rc = reachCell(pf, a, b);
-    return `<tr><td class="l"><span class="dot ${pf}"></span> ${esc(PF[pf])}</td><td>${fmt(s.followers)}</td><td>${s.net != null ? signed(s.net) : '–'}</td><td>${fmt(s.views)}<small class="note"> ${esc(delta(s.views, p.views))}</small></td><td title="${esc(rc.t || '')}">${pf === 'yt' ? '–' : esc(rc.raw != null ? fmt(rc.raw) : rc.v)}</td><td>${fmt(s.interactions)}<small class="note"> ${esc(delta(s.interactions, p.interactions))}</small></td><td>${fmt(s.posts)}</td></tr>`;
+    return `<tr><td class="l"><span class="dot ${pf}"></span> ${esc(PF[pf])}</td><td>${fmt(s.followers)}</td><td>${s.net != null ? signed(s.net) : '–'}</td><td>${fmt(s.views)}<small class="note"> ${esc(delta(s.views, p.views))}</small></td><td>${s.organic != null ? fmt(s.organic) + `<small class="note"> ${esc(delta(s.organic, p.organic))}</small>` : '–'}</td><td title="${esc(rc.t || '')}">${pf === 'yt' ? '–' : esc(rc.raw != null ? fmt(rc.raw) : rc.v)}</td><td>${fmt(s.interactions)}<small class="note"> ${esc(delta(s.interactions, p.interactions))}</small></td><td>${fmt(s.posts)}</td></tr>`;
   }).join('');
   let h = `<div class="report"><div class="rhead"><div><h1>${esc(S.name)} social media report</h1><div class="rsub">${esc(label)}${partial ? `, 1 to ${+b.slice(8)} (month in progress)` : ''}. ${esc(pfs.map((x) => PF[x]).join(', ').replace(/, ([^,]*)$/, ' and $1'))}.</div></div>
     <div class="rtools"><select class="sel" id="month" aria-label="Month">${list.map((m) => { const [yy, mm] = m.split('-'); return `<option value="${m}"${m === S.month ? ' selected' : ''}>${MONTH[+mm - 1]} ${yy}</option>`; }).join('')}</select><button class="btn primary" id="print">Print or save as PDF</button></div></div>
-    <section class="rsec"><h2>At a glance</h2><p class="sub note">Arrows compare with ${esc(MONTH[+pm.slice(5) - 1])}.</p><div class="card tcard"><table class="t"><thead><tr><th class="l">Platform</th><th>Followers</th><th>Net new</th><th>Views</th><th>Reach</th><th>Interactions</th><th>Posts</th></tr></thead><tbody>${rowsAt}</tbody></table></div>
-    <p class="rnote">Reach is unique people or accounts for the whole month, from Meta. Facebook calls them viewers.${pfs.includes('yt') ? ' YouTube shows channel views only from the day tracking began.' : ''} Engagement rate is interactions divided by reach, or by views where a platform gives no reach.</p></section>`;
+    <section class="rsec"><h2>At a glance</h2><p class="sub note">Arrows compare with ${esc(MONTH[+pm.slice(5) - 1])}.</p><div class="card tcard"><table class="t"><thead><tr><th class="l">Platform</th><th>Followers</th><th>Net new</th><th>Views</th><th>Organic views</th><th>Reach</th><th>Interactions</th><th>Posts</th></tr></thead><tbody>${rowsAt}</tbody></table></div>
+    <p class="rnote">Reach is unique people or accounts for the whole month, from Meta. Facebook calls them viewers.${pfs.includes('yt') ? ' YouTube shows channel views only from the day tracking began.' : ''} Facebook views include views from ads; organic views are the part that did not come from ads. Engagement rate is interactions divided by reach, or by views where a platform gives no reach.</p></section>`;
   for (const pf of pfs) {
     const posts = inRange(postsOf(pf), a, b).filter((p) => p.type !== 'Story');
     if (!posts.length) { h += `<section class="rsec"><h2>${esc(PF[pf])}</h2><p class="note">No posts in ${esc(label)}.</p></section>`; continue; }

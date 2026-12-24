@@ -109,6 +109,16 @@ async function fbDaily(pageId, ptok, since, until) {
       const key = FB_DAY[m.name]; if (!key) continue;
       for (const v of m.values || []) { const d = dayOf(v.end_time); if (d && d >= since) (rows[d] = rows[d] || {})[key] = n0(v.value); }
     }
+    // The same numbers split into organic and ads, as Business Suite shows them. Meta gives the
+    // split per day only (not for a range), and not for every metric, so each is tried on its own.
+    for (const [metric, key] of [['page_media_view', 'views'], ['page_post_engagements', 'engagements'], ['page_video_views', 'videoViews']]) {
+      const x = await gget(`${pageId}/insights`, { metric, period: 'day', since: a, until: b, breakdown: 'is_from_ads' }, ptok);
+      if (x.error) continue;
+      for (const v of x.data?.[0]?.values || []) {
+        const d = dayOf(v.end_time); if (!d || d < since || v.is_from_ads === undefined) continue;
+        (rows[d] = rows[d] || {})[key + (String(v.is_from_ads) === '1' ? 'Ads' : 'Organic')] = n0(v.value);
+      }
+    }
   }
   return rows;
 }
@@ -129,12 +139,20 @@ async function fbPosts(pageId, ptok, sinceDay) {
   if (list.error) throw new Error(`Facebook posts: ${list.error}`);
   const posts = list.data.filter((p) => Date.parse(p.created_time) >= lim);
   const ins = await gbatch(posts.map((p) => `${p.id}/insights?metric=${Object.keys(FB_POST).join(',')}`), ptok);
+  const split = await gbatch(posts.map((p) => `${p.id}/insights?metric=post_media_view&breakdown=is_from_ads`), ptok);
+  const reelId = (p) => (/\/reel\/(\d+)/.exec(p.permalink_url || '') || [])[1];
+  const reels = posts.map(reelId);
+  const watch = await gbatch(reels.filter(Boolean).map((id) => `${id}/video_insights?metric=post_video_avg_time_watched,fb_reels_total_plays`), ptok);
+  const watchBy = {}; reels.filter(Boolean).forEach((id, k) => { watchBy[id] = watch[k]; });
   return posts.map((p, i) => {
     const row = { id: p.id, at: p.created_time, type: fbType(p), text: clip(p.message, 180), link: p.permalink_url || '', img: p.full_picture || '',
       reactions: n0(p.reactions?.summary?.total_count), comments: n0(p.comments?.summary?.total_count), shares: n0(p.shares?.count) };
     const b = ins[i] || {};
     if (b.error) row.noInsights = true;
     for (const m of b.data || []) { const k = FB_POST[m.name]; if (k) row[k] = n0(m.values?.[0]?.value); }
+    for (const v of split[i]?.data?.[0]?.values || []) { if (v.is_from_ads !== undefined) row[String(v.is_from_ads) === '1' ? 'viewsAds' : 'viewsOrganic'] = n0(v.value); }
+    const w = reels[i] && watchBy[reels[i]];
+    if (w && !w.error) for (const m of w.data || []) { if (m.name === 'post_video_avg_time_watched') row.avgWatchMs = n0(m.values?.[0]?.value); if (m.name === 'fb_reels_total_plays') row.plays = n0(m.values?.[0]?.value); }
     row.interactions = row.reactions + row.comments + row.shares;
     return row;
   });
