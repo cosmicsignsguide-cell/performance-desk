@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: PG Social periods check (encrypted)
+      - name: PG Social first Berkowits sync (encrypted)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
@@ -26,7 +26,7 @@ jobs:
           T0YaRJRyqvQsbBGFtvfzOHHClmdBeobMBYcActrhMbExAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
-          curl -sS --max-time 540 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=social:berkowits%20hair" -o out.json -w "call HTTP %{http_code} at $(TZ=Asia/Kolkata date +%H:%M)\n"
+          curl -sS --max-time 540 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=social&client=berkowits&full=1" -o out.json -w "call HTTP %{http_code} at $(TZ=Asia/Kolkata date +%H:%M)\n"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
           gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
           printf '%s:%s' "$K" "$V" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 | sed 's/^/KEY:/'
