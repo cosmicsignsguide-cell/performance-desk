@@ -515,3 +515,29 @@ export async function probeFb(pageId) {
   }
   return out;
 }
+
+// One-off: can Meta split Instagram account numbers by where they were seen (ads apart)?
+export async function probeIg(igId) {
+  const out = { igId };
+  const tok = socialToken();
+  const b = addDays(todayStr(), -1), a = addDays(b, -6);
+  const rng = { since: String(ptStart(a)), until: String(ptStart(addDays(b, 1))) };
+  for (const metric of ['views', 'reach', 'total_interactions', 'likes', 'shares', 'saves', 'comments', 'accounts_engaged', 'profile_views']) {
+    for (const bd of ['media_product_type', 'follow_type', 'follower_type']) {
+      const r = await gget(`${igId}/insights`, { metric, period: 'day', metric_type: 'total_value', breakdown: bd, ...rng }, tok);
+      out[`${metric}|${bd}`] = r.error ? `ERR ${r.error.slice(0, 140)}` : js(r.data?.[0]?.total_value, 400);
+    }
+  }
+  const one = { since: String(ptStart(b)), until: String(ptStart(addDays(b, 1))) };
+  for (const metric of ['views', 'reach']) {
+    const r = await gget(`${igId}/insights`, { metric, period: 'day', metric_type: 'total_value', breakdown: 'media_product_type', ...one }, tok);
+    out[`${metric}|oneDay ${b}`] = r.error ? `ERR ${r.error.slice(0, 140)}` : js(r.data?.[0]?.total_value, 400);
+  }
+  const f = await gget(`${igId}/insights`, { metric: 'follows_and_unfollows', period: 'day', metric_type: 'total_value', breakdown: 'follow_type', ...rng }, tok);
+  out.follows7 = f.error ? `ERR ${f.error.slice(0, 140)}` : js(f.data?.[0]?.total_value, 300);
+  const r30 = await gget(`${igId}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(addDays(b, -30))), until: String(ptStart(addDays(b, 1))) }, tok);
+  out.reach31days = r30.error ? `ERR ${r30.error.slice(0, 160)}` : js(r30.data?.[0]?.total_value, 200);
+  const r28 = await gget(`${igId}/insights`, { metric: 'reach', period: 'day', metric_type: 'total_value', since: String(ptStart(addDays(b, -27))), until: String(ptStart(addDays(b, 1))) }, tok);
+  out.reach28days = r28.error ? `ERR ${r28.error.slice(0, 160)}` : js(r28.data?.[0]?.total_value, 200);
+  return out;
+}

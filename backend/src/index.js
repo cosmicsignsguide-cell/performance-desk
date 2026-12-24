@@ -729,6 +729,7 @@ async function main() {
         // matching Pages and Instagram accounts, and which insights metrics Meta answers for them.
         if (q.startsWith('social:')) out.social = await social.probe(q.slice(7));
         if (q.startsWith('socialfb:')) out.socialfb = await social.probeFb(q.slice(9));
+        if (q.startsWith('socialig:')) out.socialig = await social.probeIg(q.slice(9));
         if (q.startsWith('catdiag:')) { const [, cid, a, b] = q.split(':'); const cl = (await loadClients()).find((x) => x.id === cid); if (cl && /^\d{4}-\d{2}-\d{2}$/.test(a || '') && /^\d{4}-\d{2}-\d{2}$/.test(b || '')) out.catdiag = await catDiag(store, cl, a, b); }
         if (q === 'adsets') {
           for (const cl of (await loadClients()).filter((x) => x.active !== false)) {
