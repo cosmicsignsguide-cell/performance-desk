@@ -11,14 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F5F5F3; --panel:#FFFFFF; --text:#141414; --dim:#464646; --faint:#6C6C6C; --line:#EDEDEA; --border:#E2E2DE; --strong:#CBCBC5;
-  --brand:#F06445; --brand-ink:#FFFFFF; --head:#000000; --head-ink:#FFFFFF; --head-dim:#A6A6A6; --head-line:#333333;
-  --fb:#1877F2; --ig:#D62976; --yt:#E62117; --s1:#257de0; --s2:#f47230; --up:#0F7A55; --down:#B4390E;
-  --tip:#141414; --tip-ink:#FFFFFF; --radius:14px; --grid:#EDEDEA;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#121211; --panel:#1B1B1A; --text:#F2F2EF; --dim:#BEBEB8; --faint:#90908A; --line:#272725; --border:#2F2F2C; --strong:#474743;
-    --brand:#FF7A5C; --brand-ink:#141414; --s1:#338ced; --s2:#e76624; --up:#4CC38A; --down:#FF8B66; --tip:#F2F2EF; --tip-ink:#141414; --grid:#2A2A28; }
+  color-scheme:dark;
+  --bg:#0E1526; --panel:#17213A; --text:#EEF2FB; --dim:#C3CCE0; --faint:#93A0BD; --line:#232F4D; --border:#2A3759; --strong:#46557C;
+  --brand:#FF7A5C; --brand-ink:#14100E; --head:#080D1A; --head-ink:#FFFFFF; --head-dim:#93A0BD; --head-line:#2A3759;
+  --fb:#4C9BFF; --ig:#F0569A; --yt:#FF4E42; --s1:#338ced; --s2:#e76624; --up:#4CD39A; --down:#FF8F6E;
+  --tip:#EEF2FB; --tip-ink:#0E1526; --radius:14px; --grid:#253153;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -49,7 +46,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-w
 .who{color:var(--head-dim);font-size:12.5px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .hbtn{background:transparent;color:var(--head-ink);border:1px solid var(--head-line);border-radius:9px;padding:7px 12px;font-weight:600;font-size:13px;white-space:nowrap}
-.hbtn:hover{border-color:#6a6a6a}
+.hbtn:hover{border-color:var(--strong)}
 .hbtn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .hbtn[disabled]{opacity:.55;cursor:default}
 
@@ -64,7 +61,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-w
 .dates{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto;padding:6px 0}
 .chips{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px}
 .chips button{border:0;background:transparent;border-radius:8px;padding:5px 10px;font-weight:600;font-size:13px;color:var(--dim);white-space:nowrap}
-.chips button[aria-pressed="true"]{background:var(--text);color:var(--panel)}
+.chips button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
 input.date{border:1px solid var(--border);background:var(--panel);border-radius:8px;padding:5px 8px;font-size:13px}
 .span{color:var(--faint);font-size:12.5px;white-space:nowrap}
 .chips .sm,.hbtn .sm{display:none}
@@ -270,7 +267,7 @@ table.t tr:last-child td{border-bottom:0}
   .rhead h1{font-size:26px}
 }
 @media print{
-  :root{ --bg:#fff; --panel:#fff; --text:#000; --dim:#333; --faint:#555; --line:#e6e6e6; --border:#d8d8d8; --strong:#bbb; --up:#0F7A55; --down:#B4390E }
+  :root{ color-scheme:light; --grid:#EDEDEA; --fb:#1877F2; --ig:#D62976; --yt:#E62117; --bg:#fff; --panel:#fff; --text:#000; --dim:#333; --faint:#555; --line:#e6e6e6; --border:#d8d8d8; --strong:#bbb; --up:#0F7A55; --down:#B4390E }
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;font-size:11.5px}
   header.top,.toolbar,.rtools{display:none!important}
@@ -286,8 +283,8 @@ table.t tr:last-child td{border-bottom:0}
 /* ---------- app shell, hero, platform cards, best posts ---------- */
 .sidenav{display:none}
 .ptitle{display:none}
-.hero{--panel:#0D0D0D;--text:#FFFFFF;--faint:#A2A29C;--grid:#232321;--strong:#4A4A46;--up:#4CC38A;--down:#FF8B66;--tip:#FFFFFF;--tip-ink:#141414;
-  background:var(--panel);color:var(--text);border:1px solid #232321;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:8px 28px;padding:26px 26px 14px}
+.hero{--panel:#080D1A;--text:#FFFFFF;--faint:#93A0BD;--grid:#1C2742;--strong:#46557C;--up:#4CC38A;--down:#FF8B66;--tip:#FFFFFF;--tip-ink:#141414;
+  background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:20px;margin-top:24px;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:8px 28px;padding:26px 26px 14px}
 .hero .hl{display:flex;flex-direction:column;min-width:0;padding-bottom:12px}
 .hero h1{font:600 13.5px/1.4 "Hanken Grotesk",sans-serif;color:var(--faint);letter-spacing:0}
 .hero .big{font-family:"Bricolage Grotesque",sans-serif;font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:1;margin:10px 0 2px;white-space:nowrap}
@@ -295,7 +292,7 @@ table.t tr:last-child td{border-bottom:0}
 .hero .vs{margin-top:8px;color:var(--faint);font-size:13px}
 .hero .vs em.d{font-size:14px;margin-right:4px}
 .hero .by{margin-top:auto;padding-top:18px;display:grid;gap:2px}
-.hero .by button{display:flex;align-items:center;gap:9px;background:transparent;border:0;border-top:1px solid #232321;padding:10px 0;color:var(--text);text-align:left}
+.hero .by button{display:flex;align-items:center;gap:9px;background:transparent;border:0;border-top:1px solid #232F4D;padding:10px 0;color:var(--text);text-align:left}
 .hero .by button:hover span{text-decoration:underline}
 .hero .by b{margin-left:auto;font-family:"Bricolage Grotesque",sans-serif;font-size:19px}
 .hero .hr{min-width:0;align-self:end}
@@ -326,7 +323,7 @@ table.t tr:last-child td{border-bottom:0}
 .wins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .win{position:relative;text-decoration:none;display:flex;flex-direction:column;min-width:0}
 .win .thumb{border-radius:16px}
-.win .rank{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font:800 14px "Bricolage Grotesque",sans-serif}
+.win .rank{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;font:800 14px "Bricolage Grotesque",sans-serif}
 .win .over{padding:44px 12px 10px}
 .win .over b{font-size:28px}
 .win .wk{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-top:9px}
@@ -336,9 +333,9 @@ a.win:hover .thumb{outline:2px solid var(--text);outline-offset:-2px}
 
 button.kpi{border:0;background:transparent;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 button.kpi:hover{background:var(--bg)}
-button.kpi[aria-pressed="true"]{background:var(--text);color:var(--panel)}
-button.kpi[aria-pressed="true"] .k,button.kpi[aria-pressed="true"] .n{color:color-mix(in srgb,var(--panel) 72%,var(--text))}
-button.kpi[aria-pressed="true"] em.d{color:var(--panel)}
+button.kpi[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+button.kpi[aria-pressed="true"] .k,button.kpi[aria-pressed="true"] .n{color:var(--brand-ink)}
+button.kpi[aria-pressed="true"] em.d{color:var(--brand-ink)}
 .khint{color:var(--faint);font-size:12.5px;margin:0 0 8px}
 
 @media (min-width:1100px){
@@ -349,9 +346,10 @@ button.kpi[aria-pressed="true"] em.d{color:var(--panel)}
   #brandslot{border-left:0;padding:0 8px}
   #brandslot select{width:100%}
   .sidenav{display:grid;gap:3px;margin-top:8px}
-  .sidenav button{display:flex;align-items:center;gap:11px;width:100%;background:transparent;border:0;border-radius:11px;padding:11px 12px;color:#C9C9C4;font-weight:600;text-align:left}
-  .sidenav button:hover{background:#161616;color:#fff}
-  .sidenav button[aria-pressed="true"]{background:#fff;color:#000}
+  .sidenav button{display:flex;align-items:center;gap:11px;width:100%;background:transparent;border:0;border-radius:11px;padding:11px 12px;color:var(--dim);font-weight:600;text-align:left}
+  .sidenav button:hover{background:var(--panel);color:var(--text)}
+  .sidenav button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+  .sidenav button[aria-pressed="true"] .dot.all{background:var(--brand-ink)}
   .sidenav .dot{width:10px;height:10px}
   .sidenav .dot.all{background:var(--brand)}
   .sidenav small{margin-left:auto;font-weight:500;font-size:12px;opacity:.65}
