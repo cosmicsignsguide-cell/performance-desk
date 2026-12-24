@@ -431,13 +431,15 @@ export async function rangeReach(client, since, until) {
 // What the token can reach for organic social, for Pages / Instagram accounts whose name holds `q`,
 // and which insights metrics and periods Meta answers for them today. Used to set PG Social up.
 const ts = (d) => String(Math.floor(Date.parse(`${d}T00:00:00+05:30`) / 1000));
+const js = (x, n) => String(JSON.stringify(x) ?? 'none').slice(0, n);   // JSON.stringify(undefined) is undefined
 function brief(b) {
   const d = (b.data || [])[0];
   if (!d) return 'empty';
-  if (d.total_value !== undefined) return JSON.stringify(d.total_value).slice(0, 300);
+  if (d.total_value !== undefined) return js(d.total_value, 300);
   const vals = (d.values || []).map((v) => v.value);
-  if (vals.length && vals.every((v) => typeof v === 'number')) return `${d.period}: days ${vals.length} sum ${vals.reduce((a, c) => a + c, 0)} last ${vals[vals.length - 1]}`;
-  return `${d.period}: ${JSON.stringify(vals[vals.length - 1]).slice(0, 300)}`;
+  if (!vals.length) return `${d.period || '?'}: no values`;
+  if (vals.every((v) => typeof v === 'number')) return `${d.period}: days ${vals.length} sum ${vals.reduce((a, c) => a + c, 0)} last ${vals[vals.length - 1]}`;
+  return `${d.period}: ${js(vals[vals.length - 1], 300)}`;
 }
 async function tryMetrics(path, metrics, params, tok) {
   const res = {};
@@ -489,7 +491,7 @@ export async function probeFb(pageId) {
   const a = addDays(todayStr(), -28), b = todayStr();
   for (const bd of ['is_from_ads', 'is_from_followers']) {
     const r = await gget(`${pageId}/insights`, { metric: 'page_media_view,page_total_media_view_unique,page_post_engagements', period: 'total_over_range', since: a, until: b, breakdown: bd }, ptok);
-    out['range_' + bd] = r.error ? `ERR ${r.error}` : (r.data || []).map((m) => `${m.name}: ${JSON.stringify(m.values?.[m.values.length - 1]?.value).slice(0, 200)}`);
+    out['range_' + bd] = r.error ? `ERR ${r.error}` : (r.data || []).map((m) => `${m.name}: ${js(m.values?.[m.values.length - 1]?.value, 200)}`);
     const d = await gget(`${pageId}/insights`, { metric: 'page_media_view', period: 'day', since: addDays(b, -3), until: b, breakdown: bd }, ptok);
     out['day_' + bd] = d.error ? `ERR ${d.error}` : JSON.stringify((d.data?.[0]?.values || []).slice(-2)).slice(0, 300);
   }
