@@ -463,3 +463,35 @@ export async function probe(qRaw) {
   }
   return out;
 }
+
+// One-off: can Meta split Facebook numbers into organic and ads, and does /posts list every post?
+export async function probeFb(pageId) {
+  const out = { pageId };
+  let ptok; try { ptok = await pageToken(pageId); } catch (e) { return { ...out, error: errText(e) }; }
+  const a = addDays(todayStr(), -28), b = todayStr();
+  for (const bd of ['is_from_ads', 'is_from_followers']) {
+    const r = await gget(`${pageId}/insights`, { metric: 'page_media_view,page_total_media_view_unique,page_post_engagements', period: 'total_over_range', since: a, until: b, breakdown: bd }, ptok);
+    out['range_' + bd] = r.error ? `ERR ${r.error}` : (r.data || []).map((m) => `${m.name}: ${JSON.stringify(m.values?.[m.values.length - 1]?.value).slice(0, 200)}`);
+    const d = await gget(`${pageId}/insights`, { metric: 'page_media_view', period: 'day', since: addDays(b, -3), until: b, breakdown: bd }, ptok);
+    out['day_' + bd] = d.error ? `ERR ${d.error}` : JSON.stringify((d.data?.[0]?.values || []).slice(-2)).slice(0, 300);
+  }
+  const s60 = String(Math.floor(Date.parse(`${addDays(b, -60)}T00:00:00Z`) / 1000));
+  for (const edge of ['posts', 'published_posts', 'feed', 'video_reels', 'videos']) {
+    const r = await gall(`${pageId}/${edge}`, { fields: edge.startsWith('video') ? 'id,created_time,updated_time' : 'id,created_time', since: s60 }, ptok, 10);
+    out['count60_' + edge] = r.error ? `ERR ${r.error.slice(0, 120)}` : `${r.data.length} (${r.data.filter((x) => (x.created_time || x.updated_time || '') >= addDays(b, -60)).length} dated in range)`;
+  }
+  const reels = await gall(`${pageId}/video_reels`, { fields: 'id,created_time,description,permalink_url' }, ptok, 2);
+  const reel = !reels.error && reels.data[0];
+  if (reel) {
+    out.reel = { id: reel.id, at: reel.created_time };
+    out.reelInsights = await tryMetrics(`${reel.id}/video_insights`, ['blue_reels_play_count', 'fb_reels_total_plays', 'fb_reels_replay_count', 'post_impressions_unique', 'post_video_avg_time_watched', 'post_video_view_time', 'post_video_social_actions', 'post_video_likes_by_reaction_type'], {}, ptok);
+  }
+  const posts = await gget(`${pageId}/posts`, { fields: 'id,permalink_url,status_type', limit: '5' }, ptok);
+  const p0 = !posts.error && (posts.data || []).find((p) => /reel/.test(p.permalink_url || '')) || (posts.data || [])[0];
+  if (p0) {
+    out.post = { id: p0.id, link: p0.permalink_url, type: p0.status_type };
+    out.postAds = await tryMetrics(`${p0.id}/insights`, ['post_media_view', 'post_total_media_view_unique'], { breakdown: 'is_from_ads' }, ptok);
+    out.postMore = await tryMetrics(`${p0.id}/insights`, ['post_impressions_organic_unique', 'post_impressions_paid_unique', 'post_video_views_organic', 'post_engaged_users', 'post_reactions_like_total'], {}, ptok);
+  }
+  return out;
+}

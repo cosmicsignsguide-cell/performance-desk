@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>PG Social</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAF9F7; --panel:#FFFFFF; --text:#171717; --dim:#4C4A46; --faint:#6B6B6B; --line:#EFECE7; --border:#E8E5E0; --border-strong:#D6D2CB;
+  --accent:#F06445; --accent-ink:#FFFFFF; --accent-soft:rgba(240,100,69,.10);
+  --s1:#257de0; --s2:#f47230; --grid:#EFECE7; --tip:#171717; --tip-ink:#FFFFFF;
+  --fb:#1877F2; --ig:#D62976; --yt:#E62117;
+  --radius:16px; --shadow:0 1px 2px rgba(23,23,23,.04),0 8px 24px rgba(23,23,23,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#141312; --panel:#1C1B19; --text:#F3F1ED; --dim:#B9B4AC; --faint:#8C877F; --line:#262421; --border:#2C2A27; --border-strong:#403D38;
+    --accent:#FF7A5C; --accent-soft:rgba(255,122,92,.12); --s1:#338ced; --s2:#e76624; --grid:#2A2825; --tip:#F3F1ED; --tip-ink:#171717; --shadow:none; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.5 "Hanken Grotesk",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Bricolage Grotesque","Hanken Grotesk",sans-serif;letter-spacing:-.015em;margin:0;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+header.top{background:var(--panel);border-bottom:1px solid var(--border)}
+header.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none}
+.logo i{width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.logo b{font-family:"Bricolage Grotesque",sans-serif;font-size:19px;font-weight:800;white-space:nowrap}
+.brandname{font-weight:600;color:var(--dim)}
+.grow{flex:1}
+.who{color:var(--faint);font-size:13px}
+.btn{border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:8px 13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--border-strong)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:default}
+select.sel,input.date{border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:8px 10px;font-weight:500}
+
+/* controls */
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:18px 0 6px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:7px 13px;border-radius:9px;font-weight:600;color:var(--dim);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.dot.fb{background:var(--fb)} .dot.ig{background:var(--ig)} .dot.yt{background:var(--yt)}
+.range{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.span{color:var(--faint);font-size:13px}
+
+main{padding:10px 0 70px}
+.section{margin-top:28px}
+.section > h2{font-size:18px;margin:0 0 4px}
+.section > .sub{color:var(--faint);font-size:13px;margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.note{color:var(--faint);font-size:12.5px}
+.warn{border:1px solid var(--border-strong);border-left:3px solid var(--accent);background:var(--panel);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--dim);margin-top:10px}
+
+/* platform cards */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px}
+.pcard{padding:18px 18px 12px;display:flex;flex-direction:column}
+.phead{display:flex;align-items:center;gap:10px}
+.phead img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--border);background:var(--line)}
+.phead .pn{font-weight:700}
+.phead .ph{color:var(--faint);font-size:12.5px;text-decoration:none}
+.phead .ph:hover{text-decoration:underline}
+.fol{margin:14px 0 2px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.fol b{font-family:"Bricolage Grotesque",sans-serif;font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.fol span{color:var(--dim);font-weight:600}
+.mrow{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin:14px 0 6px}
+.m .k{color:var(--faint);font-size:12.5px}
+.m .v{font-weight:700;font-size:17px}
+.m .d{color:var(--faint);font-size:12px}
+.mini{margin-top:auto;padding-top:8px}
+
+/* KPI tiles (one platform) */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.kpi{padding:14px 16px}
+.kpi .k{color:var(--faint);font-size:12.5px}
+.kpi .v{font-family:"Bricolage Grotesque",sans-serif;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:2px}
+.kpi .d{color:var(--faint);font-size:12px;margin-top:2px}
+
+/* charts */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:16px;margin-top:14px}
+.chart{padding:16px 16px 10px;position:relative}
+.chart h3{font-size:15px}
+.chart .legend{display:flex;gap:14px;font-size:12.5px;color:var(--dim);margin:6px 0 4px;flex-wrap:wrap}
+.chart .legend i{display:inline-block;width:14px;height:2px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart svg text{font:11px "Hanken Grotesk",sans-serif;fill:var(--faint)}
+.tipbox{position:absolute;pointer-events:none;background:var(--tip);color:var(--tip-ink);border-radius:8px;padding:7px 9px;font-size:12px;line-height:1.4;white-space:nowrap;transform:translate(-50%,-100%);z-index:5;display:none}
+.empty{padding:26px;text-align:center;color:var(--faint)}
+
+/* content */
+.ctools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;text-decoration:none;overflow:hidden}
+.tile:hover{border-color:var(--border-strong)}
+.thumb{position:relative;aspect-ratio:4/5;background:var(--line);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font-weight:600}
+.thumb .lab{position:absolute;left:8px;top:8px;display:flex;gap:6px}
+.chip{background:rgba(23,23,23,.72);color:#fff;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.chip.rank{background:var(--accent)}
+.tb{padding:10px 12px 12px}
+.tv{display:flex;align-items:baseline;gap:6px}
+.tv b{font-family:"Bricolage Grotesque",sans-serif;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.tv span{color:var(--faint);font-size:12.5px}
+.vs{display:flex;align-items:center;gap:8px;margin-top:6px}
+.vs .track{flex:1;height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.vs .track i{display:block;height:100%;border-radius:4px;background:var(--s1)}
+.vs em{font-style:normal;font-size:12px;font-weight:700;color:var(--dim);min-width:58px;text-align:right}
+.tstats{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:12.5px;color:var(--dim)}
+.tstats span b{color:var(--text)}
+.tx{margin:7px 0 0;font-size:12.5px;color:var(--faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.td{font-size:12px;color:var(--faint);margin-top:6px}
+
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:right;font-weight:600;color:var(--faint);font-size:12px;padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.t th.l,table.t td.l{text-align:left}
+table.t th[data-sort]{cursor:pointer}
+table.t th[data-sort]:hover{color:var(--text)}
+table.t th.on{color:var(--text)}
+table.t td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+table.t tr:last-child td{border-bottom:0}
+.pc{display:flex;align-items:center;gap:10px;min-width:260px;max-width:420px;white-space:normal}
+.pc img,.pc .noimg{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:var(--line)}
+.pc a{text-decoration:none;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc a:hover{text-decoration:underline}
+.pc small{display:block;color:var(--faint);font-weight:400}
+.tcard{overflow-x:auto}
+
+/* audience */
+.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:14px}
+.aud{padding:16px}
+.aud h3{font-size:15px;margin-bottom:10px}
+.hb{display:grid;grid-template-columns:90px 1fr 56px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hb .tr{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--s1);border-radius:4px}
+.hb span:last-child{text-align:right;color:var(--dim)}
+
+/* gate */
+.gate{max-width:520px;margin:60px auto;padding:30px;text-align:center}
+.gate h1{font-size:26px}
+.gate p{color:var(--dim)}
+
+/* report */
+.report{max-width:960px;margin:0 auto}
+.rhead{padding:28px 0 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.rhead h1{font-size:34px;font-weight:800;line-height:1.1}
+.rhead .rsub{color:var(--dim);margin-top:6px}
+.rtools{display:flex;gap:8px;align-items:center}
+.rsec{margin-top:30px;break-inside:avoid-page}
+.rsec h2{font-size:20px;margin-bottom:4px}
+.rsec h3{font-size:16px;margin:18px 0 8px}
+.reason{display:block;color:var(--dim);font-size:12.5px;margin-top:3px;white-space:normal}
+.reason b{color:var(--text);font-weight:600}
+.rnote{color:var(--faint);font-size:12px;margin-top:8px}
+@media print{
+  body{background:#fff;color:#000;font-size:11.5px}
+  header.top,.bar,.rtools,.noprint{display:none!important}
+  .card{box-shadow:none;border-color:#ddd}
+  .rsec{break-inside:auto} table.t tr{break-inside:avoid}
+  .wrap{max-width:none;padding:0}
+  a{text-decoration:none}
+}
+@media (max-width:640px){ .cgrid{grid-template-columns:1fr} .fol b{font-size:28px} .rhead h1{font-size:26px} .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .tb{padding:8px 9px 10px} .tv b{font-size:18px} .tx,.tstats{display:none} .vs em{min-width:0} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="social.html" id="home"><i></i><b>PG Social</b></a>
+  <span id="brandslot"></span>
+  <div class="grow"></div>
+  <span class="who" id="who"></span>
+  <button class="btn small" id="out" hidden>Sign out</button>
+</div></header>
+<div class="wrap"><div class="bar" id="bar" hidden></div></div>
+<main><div class="wrap" id="root"><div class="empty">Loading…</div></div></main>
+<div class="tipbox" id="tip" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+'use strict';
+const CFG = window.DESK_CONFIG || {};
+const API = String(CFG.syncUrl || '').replace(/\/(sync|run)(\?.*)?$/, '').replace(/\/$/, '');
+const root = document.getElementById('root'), bar = document.getElementById('bar'), tip = document.getElementById('tip');
+const TOKEN = (location.hash.match(/^#([A-Za-z0-9_-]{16,80})$/) || [])[1] || '';
+const PF = { fb: 'Facebook', ig: 'Instagram', yt: 'YouTube' };
+const S = { mode: TOKEN ? 'client' : 'team', brands: [], brand: '', name: '', data: null, today: '', link: '', platform: 'all', range: 'l28', since: '', until: '',
+  view: 'dash', month: '', sort: 'views', layout: 'wall', type: '', pfFilter: 'all', tsort: 'views', reach: {}, loading: false };
+let fb = null, user = null;
+
+// ---------- helpers ----------
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeLink = (u) => /^https:\/\/(www\.)?(facebook\.com|instagram\.com|youtube\.com|youtu\.be|m\.facebook\.com)\//i.test(String(u || '')) ? String(u) : '';
+const safeImg = (u) => { try { const h = new URL(u).hostname; return /^https:/.test(u) && /(^|\.)(fbcdn\.net|cdninstagram\.com|ytimg\.com|ggpht\.com|googleusercontent\.com|fbsbx\.com)$/.test(h) ? u : ''; } catch { return ''; } };
+const IN = new Intl.NumberFormat('en-IN');
+const fmt = (n) => (n == null || !isFinite(n) ? '–' : IN.format(Math.round(n)));
+function short(n) {
+  if (n == null || !isFinite(n)) return '–';
+  const a = Math.abs(n), s = n < 0 ? '−' : '';
+  if (a >= 1e7) return s + (a / 1e7).toFixed(a >= 1e8 ? 0 : 2).replace(/\.?0+$/, '') + ' Cr';
+  if (a >= 1e5) return s + (a / 1e5).toFixed(a >= 1e6 ? 1 : 2).replace(/\.?0+$/, '') + ' L';
+  return s + IN.format(Math.round(a));
+}
+const signed = (n) => (n == null || !isFinite(n) ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '') + short(Math.abs(n)));
+const pctTxt = (r) => (r == null || !isFinite(r) ? '–' : (r * 100).toFixed(r < 0.1 ? 2 : 1) + '%');
+function delta(cur, prev) {
+  if (cur == null || prev == null || !prev) return '';
+  const r = (cur - prev) / Math.abs(prev);
+  if (!isFinite(r)) return '';
+  return (r > 0 ? '▲ ' : r < 0 ? '▼ ' : '') + Math.abs(r * 100).toFixed(Math.abs(r) < 0.1 ? 1 : 0) + '%';
+}
+const addD = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const istDay = (iso) => { const t = Date.parse(iso); return isFinite(t) ? new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10) : ''; };
+const nDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const dShort = (d) => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]}`; };
+const dLong = (d) => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]} ${y}`; };
+const whenTxt = (iso) => { const t = Date.parse(iso); if (!isFinite(t)) return ''; const x = new Date(t + 5.5 * 3600e3); let h = x.getUTCHours(), mi = x.getUTCMinutes(); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return `${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${h}:${String(mi).padStart(2, '0')} ${ap}`; };
+const timeTxt = (iso) => { const t = Date.parse(iso); if (!isFinite(t)) return ''; const x = new Date(t + 5.5 * 3600e3); let h = x.getUTCHours(); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return `${h}:${String(x.getUTCMinutes()).padStart(2, '0')} ${ap}`; };
+const median = (a) => { const v = a.filter((x) => x != null && isFinite(x)).sort((x, y) => x - y); if (!v.length) return 0; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const xTxt = (r) => (r >= 10 ? Math.round(r) : r >= 1 ? r.toFixed(1).replace(/\.0$/, '') : r.toFixed(2).replace(/0$/, '')) + 'x';
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); }); }
+
+async function get(path) {
+  let r;
+  if (S.mode === 'client') r = await fetch(API + '/r/' + TOKEN + path);
+  else { if (!user) throw new Error('Sign in first'); r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + (await user.getIdToken()) } }); }
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* text */ }
+  if (!r.ok) throw new Error(r.status === 404 ? 'not found' : (j && j.error) || t || ('HTTP ' + r.status));
+  return j;
+}
+
+// ---------- dates ----------
+const RANGES = [['l7', 'Last 7 days'], ['l28', 'Last 28 days'], ['tm', 'This month'], ['lm', 'Last month'], ['l90', 'Last 90 days'], ['custom', 'Custom']];
+function rangeDates() {
+  const y = addD(S.today, -1);
+  let a, b = y;
+  if (S.range === 'l7') a = addD(y, -6);
+  else if (S.range === 'l28') a = addD(y, -27);
+  else if (S.range === 'l90') a = addD(y, -89);
+  else if (S.range === 'tm') { a = S.today.slice(0, 8) + '01'; if (a > y) { a = y; } }
+  else if (S.range === 'lm') { const f = S.today.slice(0, 8) + '01'; b = addD(f, -1); a = b.slice(0, 8) + '01'; }
+  else { a = S.since || addD(y, -27); b = S.until || y; if (a > b) [a, b] = [b, a]; }
+  const n = nDays(a, b);
+  return { a, b, n, pa: addD(a, -n), pb: addD(a, -1) };
+}
+
+// ---------- numbers per platform ----------
+function sumKey(daily, key, a, b) { let s = 0, k = 0; if (!daily) return null; for (let d = a; d <= b; d = addD(d, 1)) { const v = daily[d] && daily[d][key]; if (typeof v === 'number') { s += v; k++; } } return k ? s : null; }
+function lastVal(daily, key, upTo) { if (!daily) return null; const days = Object.keys(daily).filter((d) => d <= upTo && typeof daily[d][key] === 'number').sort(); return days.length ? daily[days[days.length - 1]][key] : null; }
+function firstDay(daily, key) { if (!daily) return ''; const days = Object.keys(daily).filter((d) => typeof daily[d][key] === 'number').sort(); return days[0] || ''; }
+function postsOf(pf) {
+  const d = S.data || {}, src = (d[pf] && d[pf].posts) || [];
+  return src.map((p) => {
+    const q = { pf, ...p, day: istDay(p.at) };
+    if (pf === 'fb') { q.reach = p.viewers > 0 ? p.viewers : null; q.likes = p.reactions; q.interactions = p.interactions ?? ((p.reactions || 0) + (p.comments || 0) + (p.shares || 0)); q.saves = null; }
+    if (pf === 'ig') { q.interactions = p.interactions ?? ((p.likes || 0) + (p.comments || 0) + (p.shares || 0) + (p.saves || 0)); }
+    if (pf === 'yt') { q.reach = null; q.interactions = (p.likes || 0) + (p.comments || 0); q.shares = null; q.saves = null; }
+    q.er = q.interactions != null && (q.reach || q.views) ? q.interactions / (q.reach || q.views) : null;
+    return q;
+  });
+}
+const inRange = (list, a, b) => list.filter((p) => p.day >= a && p.day <= b);
+function summary(pf, a, b) {
+  const d = S.data && S.data[pf]; if (!d || (!d.daily && !d.posts)) return null;
+  const posts = inRange(postsOf(pf), a, b).filter((p) => p.type !== 'Story');
+  if (pf === 'fb') {
+    const end = lastVal(d.daily, 'followers', b), start = lastVal(d.daily, 'followers', addD(a, -1));
+    return { followers: end ?? d.followers, net: end != null && start != null ? end - start : null, follows: sumKey(d.daily, 'follows', a, b), unfollows: sumKey(d.daily, 'unfollows', a, b),
+      views: sumKey(d.daily, 'views', a, b), interactions: sumKey(d.daily, 'engagements', a, b), videoViews: sumKey(d.daily, 'videoViews', a, b), visits: sumKey(d.daily, 'visits', a, b), posts: posts.length };
+  }
+  if (pf === 'ig') {
+    const f = sumKey(d.daily, 'follows', a, b), u = sumKey(d.daily, 'unfollows', a, b);
+    return { followers: d.followers, net: f != null && u != null ? f - u : null, follows: f, unfollows: u, views: sumKey(d.daily, 'views', a, b), interactions: sumKey(d.daily, 'interactions', a, b),
+      linkTaps: sumKey(d.daily, 'linkTaps', a, b), websiteClicks: sumKey(d.daily, 'websiteClicks', a, b), posts: posts.length };
+  }
+  const s0 = lastVal(d.daily, 'subscribers', addD(a, -1)), s1 = lastVal(d.daily, 'subscribers', b), v0 = lastVal(d.daily, 'totalViews', addD(a, -1)), v1 = lastVal(d.daily, 'totalViews', b);
+  return { followers: d.subscribers, net: s0 != null && s1 != null ? s1 - s0 : null, views: v0 != null && v1 != null ? v1 - v0 : null, uploadViews: posts.reduce((t, p) => t + (p.views || 0), 0),
+    interactions: posts.reduce((t, p) => t + p.interactions, 0), posts: posts.length, since: firstDay(d.daily, 'subscribers') };
+}
+const hasData = (d) => !!d && ((d.daily && Object.keys(d.daily).length > 0) || (d.posts && d.posts.length > 0) || typeof d.followers === 'number' || typeof d.subscribers === 'number');
+const enabled = () => ['fb', 'ig', 'yt'].filter((pf) => S.data && hasData(S.data[pf]));
+
+// Unique reach for a range comes from Meta, since it cannot be added up day by day.
+async function loadReach(a, b) {
+  const k = a + '|' + b;
+  if (S.reach[k]) return S.reach[k];
+  S.reach[k] = { pending: true };
+  try { S.reach[k] = await get(S.mode === 'client' ? `/gr?since=${a}&until=${b}` : `/socialrange?client=${encodeURIComponent(S.brand)}&since=${a}&until=${b}`); }
+  catch (e) { S.reach[k] = { fbError: String(e.message || e), igError: String(e.message || e) }; }
+  return S.reach[k];
+}
+function reachCell(pf, a, b) {
+  const r = S.reach[a + '|' + b];
+  if (!r || r.pending) return { v: '…', t: 'Asking Meta' };
+  if (pf === 'fb') return r.fbViewers != null ? { v: short(r.fbViewers), raw: r.fbViewers } : { v: '–', t: r.fbError || '' };
+  if (pf === 'ig') return r.igReach != null ? { v: short(r.igReach), raw: r.igReach } : { v: '–', t: /30 days/.test(r.igError || '') ? 'Instagram gives reach for up to 30 days at a time' : (r.igError || '') };
+  return { v: '–' };
+}
+
+// ---------- charts ----------
+const CH = {};
+function niceStep(span) { const raw = (span > 0 ? span : 1) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p); }
+function chart(id, series, opt = {}) {
+  const W = opt.w || 640, H = opt.h || 210, L = opt.w ? 44 : 52, R = 12, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
+  const days = series[0].points.map((p) => p[0]), n = days.length;
+  if (!n || series.every((s) => s.points.every((p) => p[1] == null))) return `<div class="empty">${esc(opt.empty || 'No numbers for these days yet')}</div>`;
+  const vals = series.flatMap((s) => s.points.map((p) => p[1]).filter((v) => v != null));
+  const vmin = Math.min(0, ...vals), vmax = Math.max(0, ...vals), step = niceStep(vmax - vmin);
+  const lo = Math.floor(vmin / step) * step, hi = Math.max(step, Math.ceil(vmax / step) * step), nt = Math.round((hi - lo) / step);
+  const X = (i) => L + (n === 1 ? pw / 2 : (i * pw) / (n - 1)), Y = (v) => T + ph - ((v - lo) / (hi - lo || 1)) * ph;
+  let g = '';
+  for (let k = 0; k <= nt; k++) { const v = lo + step * k, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--grid)" stroke-width="1"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${esc(short(v))}</text>`; }
+  if (lo < 0) g += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--border-strong)" stroke-width="1"/>`;
+  const ticks = n <= 2 ? [0, n - 1] : [0, Math.floor((n - 1) / 2), n - 1];
+  for (const i of [...new Set(ticks)]) g += `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(dShort(days[i]))}</text>`;
+  let marks = '';
+  if (opt.bars) {
+    const bw = Math.max(1.5, Math.min(14, (pw / n) - 2));
+    series[0].points.forEach((p, i) => { if (p[1] == null) return; const y0 = Y(0), y1 = Y(p[1]); const x = (n === 1 ? L + pw / 2 : L + (i * pw) / (n - 1)) - bw / 2; marks += `<rect x="${x.toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" rx="${Math.min(2, bw / 2)}" fill="${series[0].color}"/>`; });
+  } else {
+    for (const s of series) {
+      let dpath = '', on = false;
+      s.points.forEach((p, i) => { if (p[1] == null) { on = false; return; } dpath += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1); on = true; });
+      marks += `<path d="${dpath}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (n === 1 || s.points.filter((p) => p[1] != null).length === 1) s.points.forEach((p, i) => { if (p[1] != null) marks += `<circle cx="${X(i)}" cy="${Y(p[1])}" r="4" fill="${s.color}"/>`; });
+    }
+  }
+  CH[id] = { series, days, X, Y, W, L, R, T, ph, fmt: opt.fmt || fmt };
+  const legend = series.length > 1 ? `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+  return `${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || '')}" data-ch="${id}">${g}${marks}<line class="xh" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="var(--border-strong)" stroke-width="1" visibility="hidden"/>${series.map((s, k) => `<circle class="hd hd${k}" r="4.5" fill="${s.color}" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>`).join('')}<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" class="hit"/></svg>`;
+}
+function wireCharts() {
+  root.querySelectorAll('svg[data-ch]').forEach((svg) => {
+    const c = CH[svg.dataset.ch]; if (!c) return;
+    const hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh');
+    const move = (ev) => {
+      const box = svg.getBoundingClientRect(), sx = ((ev.clientX - box.left) / box.width) * c.W, n = c.days.length;
+      let i = n === 1 ? 0 : Math.round(((sx - c.L) / (c.W - c.L - c.R)) * (n - 1)); i = Math.max(0, Math.min(n - 1, i));
+      const x = c.X(i); xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible');
+      const lines = [`<b>${esc(dLong(c.days[i]))}</b>`];
+      c.series.forEach((s, k) => { const v = s.points[i][1]; const dot = svg.querySelector('.hd' + k); if (v == null) { dot.setAttribute('visibility', 'hidden'); lines.push(`${esc(s.name)}: no number`); return; } dot.setAttribute('cx', x); dot.setAttribute('cy', c.Y(v)); dot.setAttribute('visibility', 'visible'); lines.push(`${esc(s.name)}: ${esc(c.fmt(v))}`); });
+      tip.innerHTML = lines.join('<br>'); tip.style.display = 'block';
+      const top = Math.min(...c.series.map((s) => (s.points[i][1] == null ? c.T + c.ph : c.Y(s.points[i][1]))));
+      tip.style.left = (box.left + window.scrollX + (x / c.W) * box.width) + 'px'; tip.style.top = (box.top + window.scrollY + (top / c.W) * box.width - 10) + 'px';
+    };
+    const leave = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); svg.querySelectorAll('.hd').forEach((d) => d.setAttribute('visibility', 'hidden')); };
+    hit.addEventListener('mousemove', move); hit.addEventListener('mouseleave', leave);
+    hit.addEventListener('touchstart', (e) => move(e.touches[0]), { passive: true }); hit.addEventListener('touchend', leave);
+  });
+}
+function pts(daily, key, a, b, fn) { const out = []; for (let d = a; d <= b; d = addD(d, 1)) { const r = daily && daily[d]; const v = fn ? (r ? fn(r) : null) : r && typeof r[key] === 'number' ? r[key] : null; out.push([d, v == null || !isFinite(v) ? null : v]); } return out; }
+function ytDiff(daily, key, a, b) { const out = []; for (let d = a; d <= b; d = addD(d, 1)) { const x = daily && daily[d], y = daily && daily[addD(d, -1)]; out.push([d, x && y && typeof x[key] === 'number' && typeof y[key] === 'number' ? x[key] - y[key] : null]); } return out; }
+
+// ---------- rendering ----------
+function renderBar() {
+  bar.hidden = false;
+  const r = rangeDates();
+  const pfs = enabled();
+  const tabs = [['all', 'All platforms'], ...pfs.map((p) => [p, PF[p]])];
+  bar.innerHTML = (S.view === 'dash'
+    ? `<div class="seg" role="group" aria-label="Platform">${tabs.map(([k, l]) => `<button data-pf="${k}" aria-pressed="${S.platform === k}">${k !== 'all' ? `<span class="dot ${k}"></span>` : ''}${esc(l)}</button>`).join('')}</div>
+       <div class="range"><select class="sel" id="range" aria-label="Dates">${RANGES.map(([k, l]) => `<option value="${k}"${S.range === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+       ${S.range === 'custom' ? `<input class="date" type="date" id="since" value="${r.a}" max="${S.today}" aria-label="From"><input class="date" type="date" id="until" value="${r.b}" max="${S.today}" aria-label="To">` : ''}
+       <span class="span">${esc(dLong(r.a))} to ${esc(dLong(r.b))}</span></div>`
+    : `<button class="btn small" id="back">Back to dashboard</button>`)
+    + `<div class="grow"></div>`
+    + (S.mode === 'team' && S.view === 'dash' ? `<button class="btn small" id="sync" title="Pull the latest numbers now">Refresh numbers</button>${S.link ? `<button class="btn small" id="copy">Copy client link</button>` : ''}` : '')
+    + (S.view === 'dash' ? `<button class="btn small primary" id="toreport">Monthly report</button>` : '');
+  bar.querySelectorAll('[data-pf]').forEach((b) => (b.onclick = () => { S.platform = b.dataset.pf; S.pfFilter = 'all'; S.type = ''; render(); }));
+  const rs = bar.querySelector('#range'); if (rs) rs.onchange = () => { S.range = rs.value; if (S.range === 'custom') { const x = rangeDates(); S.since = x.a; S.until = x.b; } render(); };
+  const si = bar.querySelector('#since'), ui = bar.querySelector('#until');
+  if (si) si.onchange = () => { S.since = si.value; render(); };
+  if (ui) ui.onchange = () => { S.until = ui.value; render(); };
+  const tr = bar.querySelector('#toreport'); if (tr) tr.onclick = () => { S.view = 'report'; if (!S.month) S.month = defaultMonth(); render(); window.scrollTo(0, 0); };
+  const bk = bar.querySelector('#back'); if (bk) bk.onclick = () => { S.view = 'dash'; render(); };
+  const cp = bar.querySelector('#copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(S.link); cp.textContent = 'Link copied'; } catch { prompt('Client link', S.link); } setTimeout(() => (cp.textContent = 'Copy client link'), 2000); };
+  const sy = bar.querySelector('#sync'); if (sy) sy.onclick = refreshNow;
+}
+
+function render() {
+  if (!S.data) return;
+  renderBar();
+  if (S.view === 'report') { renderReport(); return; }
+  const r = rangeDates();
+  const needReach = enabled().some((p) => p === 'fb' || p === 'ig');
+  if (needReach && !S.reach[r.a + '|' + r.b]) loadReach(r.a, r.b).then(() => { if (S.view === 'dash') render(); });
+  let h = '';
+  const errs = errorNotes();
+  if (S.platform === 'all') h += renderAll(r); else h += renderOne(S.platform, r);
+  h += renderContent(r);
+  if ((S.platform === 'all' || S.platform === 'ig') && S.data.ig && S.data.ig.audience) h += renderAudience(S.data.ig.audience);
+  h += `<p class="note" style="margin-top:26px">Facebook and Instagram numbers follow Meta's reporting day. Reach and viewers for a date range come straight from Meta, because one person seen on several days counts once. ${S.data.yt ? 'YouTube channel numbers are read once a day, so its daily changes start from ' + esc(dLong(summary('yt', r.a, r.b)?.since || S.today)) + '.' : ''} Updated ${esc(whenTxt(S.data.updatedAt))}.</p>`;
+  root.innerHTML = errs + h;
+  wire();
+}
+function errorNotes() {
+  const out = [];
+  for (const pf of S.mode === 'team' ? ['fb', 'ig', 'yt'] : enabled()) {
+    const e = S.data[pf] && S.data[pf].error; if (!e) continue;
+    out.push(S.mode === 'team' ? `<div class="warn"><b>${PF[pf]}:</b> ${esc(e)}</div>` : `<div class="warn">Some ${PF[pf]} numbers are still being connected and will appear here soon.</div>`);
+  }
+  return out.join('');
+}
+
+function kv(k, v, d, title) { return `<div class="m"${title ? ` title="${esc(title)}"` : ''}><div class="k">${esc(k)}</div><div class="v">${v}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}</div>`; }
+function renderAll(r) {
+  const cards = enabled().map((pf) => {
+    const d = S.data[pf], s = summary(pf, r.a, r.b) || {}, p = summary(pf, r.pa, r.pb) || {};
+    const name = pf === 'fb' ? d.name : pf === 'ig' ? '@' + (d.username || '') : d.title;
+    const pic = safeImg(d.picture), link = safeLink(d.link);
+    const rc = reachCell(pf, r.a, r.b);
+    let body = '';
+    if (pf === 'fb') body = kv('Views', short(s.views), delta(s.views, p.views)) + kv('Viewers', rc.v, '', rc.t) + kv('Engagements', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
+    if (pf === 'ig') body = kv('Views', short(s.views), delta(s.views, p.views)) + kv('Reach', rc.v, '', rc.t) + kv('Interactions', short(s.interactions), delta(s.interactions, p.interactions)) + kv('Posts', fmt(s.posts), delta(s.posts, p.posts));
+    if (pf === 'yt') body = kv('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'from ' + dShort(s.since || S.today) : '') + kv('Views on new uploads', short(s.uploadViews)) + kv('Likes and comments', short(s.interactions)) + kv('Uploads', fmt(s.posts));
+    const chartPts = pf === 'yt' ? ytDiff(d.daily, 'totalViews', r.a, r.b) : pts(d.daily, 'views', r.a, r.b);
+    return `<div class="card pcard"><div class="phead">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="dot ${pf}"></span>`}<div><div class="pn">${esc(PF[pf])}</div>${link ? `<a class="ph" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<span class="ph">${esc(name)}</span>`}</div></div>
+      <div class="fol"><b>${fmt(s.followers)}</b><span>${pf === 'yt' ? 'subscribers' : 'followers'}</span></div>
+      <div class="note">${s.net != null ? `${signed(s.net)} in these days` : pf === 'yt' ? 'Change shows once two days are tracked' : 'Change not available'}</div>
+      <div class="mrow">${body}</div>
+      <div class="mini chart" style="padding:0">${chart('mini-' + pf, [{ name: pf === 'yt' ? 'Channel views' : 'Views', color: 'var(--s1)', points: chartPts }], { h: 130, w: 360, label: PF[pf] + ' views per day', empty: pf === 'yt' ? 'Daily views start once two days are tracked' : 'No numbers for these days yet' })}</div></div>`;
+  });
+  return `<section class="section"><h2>${esc(S.name)} across platforms</h2><p class="sub">Followers now, and what happened from ${esc(dLong(r.a))} to ${esc(dLong(r.b))}. Arrows compare with the ${r.n} days before.</p><div class="pgrid">${cards.join('')}</div></section>`;
+}
+
+function tile(k, v, d, title) { return `<div class="card kpi"${title ? ` title="${esc(title)}"` : ''}><div class="k">${esc(k)}</div><div class="v">${v}</div>${d ? `<div class="d">${esc(d)}</div>` : '<div class="d">&nbsp;</div>'}</div>`; }
+function renderOne(pf, r) {
+  const d = S.data[pf], s = summary(pf, r.a, r.b) || {}, p = summary(pf, r.pa, r.pb) || {};
+  const rc = reachCell(pf, r.a, r.b);
+  const vs = (a, b) => { const x = delta(a, b); return x ? x + ' vs the ' + r.n + ' days before' : ''; };
+  let tiles = '', charts = '';
+  if (pf === 'fb') {
+    tiles = tile('Followers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : '') + tile('Views', short(s.views), vs(s.views, p.views)) + tile('Viewers', rc.v, 'unique, from Meta', rc.t)
+      + tile('Engagements', short(s.interactions), vs(s.interactions, p.interactions)) + tile('Video views', short(s.videoViews), vs(s.videoViews, p.videoViews)) + tile('Page visits', short(s.visits), vs(s.visits, p.visits));
+    charts = `<div class="card chart"><h3>Views and viewers per day</h3>${chart('fb-v', [{ name: 'Views', color: 'var(--s1)', points: pts(d.daily, 'views', r.a, r.b) }, { name: 'Viewers', color: 'var(--s2)', points: pts(d.daily, 'viewers', r.a, r.b) }], { label: 'Facebook views and viewers per day' })}</div>
+      <div class="card chart"><h3>Net new followers per day</h3><div class="legend"><span>Follows minus unfollows. ${esc(fmt(s.follows))} follows, ${esc(fmt(s.unfollows))} unfollows in these days.</span></div>${chart('fb-f', [{ name: 'Net followers', color: 'var(--s1)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, label: 'Facebook net followers per day', fmt: (v) => signed(v) })}</div>`;
+  } else if (pf === 'ig') {
+    tiles = tile('Followers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : 'now') + tile('Views', short(s.views), vs(s.views, p.views)) + tile('Reach', rc.v, 'unique accounts, from Meta', rc.t)
+      + tile('Interactions', short(s.interactions), vs(s.interactions, p.interactions)) + tile('Link taps', short(s.linkTaps ?? s.websiteClicks), vs(s.linkTaps ?? s.websiteClicks, p.linkTaps ?? p.websiteClicks)) + tile('Posts', fmt(s.posts), vs(s.posts, p.posts));
+    charts = `<div class="card chart"><h3>Views and reach per day</h3>${chart('ig-v', [{ name: 'Views', color: 'var(--s1)', points: pts(d.daily, 'views', r.a, r.b) }, { name: 'Reach', color: 'var(--s2)', points: pts(d.daily, 'reach', r.a, r.b) }], { label: 'Instagram views and reach per day' })}</div>
+      <div class="card chart"><h3>Net new followers per day</h3><div class="legend"><span>Follows minus unfollows.${s.follows != null ? ` ${esc(fmt(s.follows))} follows, ${esc(fmt(s.unfollows))} unfollows in these days.` : ''}</span></div>${chart('ig-f', [{ name: 'Net followers', color: 'var(--s1)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, label: 'Instagram net followers per day', fmt: (v) => signed(v) })}</div>`;
+  } else {
+    tiles = tile('Subscribers', fmt(s.followers), s.net != null ? signed(s.net) + ' in these days' : 'tracked from ' + dShort(s.since || S.today)) + tile('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'tracked from ' + dShort(s.since || S.today) : 'all videos, these days')
+      + tile('Uploads', fmt(s.posts), vs(s.posts, p.posts)) + tile('Views on new uploads', short(s.uploadViews), 'lifetime views of these uploads') + tile('Likes and comments', short(s.interactions), 'on these uploads');
+    charts = `<div class="card chart"><h3>Channel views per day</h3>${chart('yt-v', [{ name: 'Channel views', color: 'var(--s1)', points: ytDiff(d.daily, 'totalViews', r.a, r.b) }], { label: 'YouTube channel views per day', empty: 'Daily views start once two days are tracked' })}</div>
+      <div class="card chart"><h3>Subscribers</h3>${chart('yt-s', [{ name: 'Subscribers', color: 'var(--s1)', points: pts(d.daily, 'subscribers', r.a, r.b) }], { label: 'YouTube subscribers', empty: 'Subscribers are tracked from ' + dLong(s.since || S.today) })}</div>`;
+  }
+  return `<section class="section"><h2>${esc(PF[pf])}</h2><p class="sub">${esc(dLong(r.a))} to ${esc(dLong(r.b))}</p><div class="kgrid">${tiles}</div><div class="cgrid">${charts}</div></section>`;
+}
+
+const SORTS = [['views', 'Most views'], ['reach', 'Most reach'], ['er', 'Engagement rate'], ['interactions', 'Most interactions'], ['shares', 'Most shares'], ['saves', 'Most saves'], ['comments', 'Most comments'], ['recent', 'Newest']];
+function contentList(r) {
+  const pfs = S.platform === 'all' ? (S.pfFilter === 'all' ? enabled() : [S.pfFilter]) : [S.platform];
+  let list = pfs.flatMap((pf) => inRange(postsOf(pf), r.a, r.b));
+  if (S.type) list = list.filter((p) => p.type === S.type);
+  return list;
+}
+function sortList(list, key) {
+  const v = (p) => (key === 'recent' ? Date.parse(p.at) : p[key] == null ? -1 : p[key]);
+  return list.slice().sort((a, b) => v(b) - v(a));
+}
+function renderContent(r) {
+  const base = contentList(r);
+  const types = [...new Set((S.platform === 'all' ? enabled() : [S.platform]).flatMap((pf) => inRange(postsOf(pf), r.a, r.b).map((p) => p.type)))].sort();
+  const tools = `<div class="ctools">
+    ${S.platform === 'all' ? `<select class="sel" id="pff" aria-label="Platform">${[['all', 'All platforms'], ...enabled().map((p) => [p, PF[p]])].map(([k, l]) => `<option value="${k}"${S.pfFilter === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
+    <select class="sel" id="ty" aria-label="Type"><option value="">All types</option>${types.map((t) => `<option${S.type === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <select class="sel" id="so" aria-label="Sort">${SORTS.map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <div class="grow"></div>
+    <div class="seg" role="group" aria-label="Layout"><button data-lay="wall" aria-pressed="${S.layout === 'wall'}">Wall</button><button data-lay="table" aria-pressed="${S.layout === 'table'}">Table</button></div></div>`;
+  if (!base.length) return `<section class="section"><h2>Posts</h2><p class="sub">Nothing was posted in these days${S.type ? ' of this type' : ''}.</p>${tools}</section>`;
+  const med = median(base.map((p) => p.views));
+  let body;
+  if (S.layout === 'wall') {
+    const list = sortList(base, S.sort).slice(0, 36), max = Math.max(...list.map((p) => p.views || 0), 1);
+    body = `<div class="wall">${list.map((p, i) => wallTile(p, i, med, max)).join('')}</div>${base.length > 36 ? `<p class="note" style="margin-top:10px">Showing 36 of ${base.length}. The table has all of them.</p>` : ''}`;
+  } else body = `<div class="card tcard">${postTable(sortList(base, S.tsort), true)}</div>`;
+  return `<section class="section"><h2>Posts</h2><p class="sub">${base.length} posted from ${esc(dLong(r.a))} to ${esc(dLong(r.b))}. Each tile compares its views with the middle post of these days (${esc(short(med))} views).</p>${tools}${body}</section>`
+    + renderTypes(base);
+}
+function thumb(p, cls) { const src = safeImg(p.img); return src ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls ? 'noimg' : 'ph'}',textContent:''}))">` : `<span class="${cls ? 'noimg' : 'ph'}">${cls ? '' : esc(p.type)}</span>`; }
+function wallTile(p, i, med, max) {
+  const link = safeLink(p.link), ratio = med ? (p.views || 0) / med : null;
+  const stats = [p.reach != null ? `<span>Reach <b>${short(p.reach)}</b></span>` : '', p.er != null ? `<span>ER <b>${pctTxt(p.er)}</b></span>` : '', p.shares ? `<span>Shares <b>${short(p.shares)}</b></span>` : '', p.saves ? `<span>Saves <b>${short(p.saves)}</b></span>` : '', p.pf === 'yt' && p.likes ? `<span>Likes <b>${short(p.likes)}</b></span>` : ''].join('');
+  return `<a class="card tile" ${link ? `href="${esc(link)}" target="_blank" rel="noopener noreferrer"` : ''}>
+    <div class="thumb">${thumb(p)}<div class="lab">${S.sort !== 'recent' && i < 3 ? `<span class="chip rank">#${i + 1}</span>` : ''}<span class="chip"><span class="dot ${p.pf}"></span>${esc(p.type)}</span></div></div>
+    <div class="tb"><div class="tv"><b>${short(p.views)}</b><span>views</span></div>
+    <div class="vs"><span class="track"><i style="width:${Math.max(2, ((p.views || 0) / max) * 100).toFixed(1)}%"></i></span><em>${ratio != null ? xTxt(ratio) + ' median' : ''}</em></div>
+    <div class="tstats">${stats}</div>${p.text ? `<p class="tx">${esc(p.text)}</p>` : ''}<div class="td">${esc(PF[p.pf])}, ${esc(whenTxt(p.at))}</div></div></a>`;
+}
+const COLS = [['views', 'Views'], ['reach', 'Reach'], ['interactions', 'Interactions'], ['er', 'ER'], ['shares', 'Shares'], ['saves', 'Saves'], ['comments', 'Comments']];
+function postTable(list, sortable, reasons) {
+  const cols = COLS.filter(([k]) => list.some((p) => p[k] != null));
+  const th = cols.map(([k, l]) => `<th${sortable ? ` data-sort="${k}"${S.tsort === k ? ' class="on" aria-sort="descending"' : ''}` : ''}>${esc(l)}</th>`).join('');
+  return `<table class="t"><thead><tr>${reasons ? '<th>#</th>' : ''}<th class="l">Post</th>${th}</tr></thead><tbody>${list.map((p, i) => {
+    const link = safeLink(p.link);
+    return `<tr>${reasons ? `<td>${i + 1}</td>` : ''}<td class="l"><div class="pc">${thumb(p, 'th')}<div>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(p.text || p.type)}</a>` : esc(p.text || p.type)}<small>${esc(PF[p.pf])} ${esc(p.type)}, ${esc(whenTxt(p.at))}</small>${reasons && reasons[i] ? `<span class="reason">${reasons[i]}</span>` : ''}</div></div></td>${cols.map(([k]) => `<td>${k === 'er' ? pctTxt(p.er) : fmt(p[k])}</td>`).join('')}</tr>`;
+  }).join('')}</tbody></table>`;
+}
+function typeRows(list) {
+  const by = {};
+  for (const p of list) { const k = p.pf + '|' + p.type; const x = (by[k] = by[k] || { pf: p.pf, type: p.type, n: 0, views: 0, reach: 0, inter: 0, ers: [] }); x.n++; x.views += p.views || 0; x.reach += p.reach || 0; x.inter += p.interactions || 0; if (p.er != null) x.ers.push(p.er); }
+  const tot = {}; for (const x of Object.values(by)) tot[x.pf] = (tot[x.pf] || 0) + x.views;
+  return Object.values(by).map((x) => ({ ...x, avg: x.views / x.n, er: median(x.ers), share: tot[x.pf] ? x.views / tot[x.pf] : null })).sort((a, b) => b.views - a.views);
+}
+function typeTable(list) {
+  const rows = typeRows(list);
+  return `<table class="t"><thead><tr><th class="l">Type</th><th>Posts</th><th>Views</th><th>Avg views</th><th>Median ER</th><th>Share of platform views</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="l"><span class="dot ${x.pf}"></span> ${esc(PF[x.pf])} ${esc(x.type)}</td><td>${fmt(x.n)}</td><td>${fmt(x.views)}</td><td>${fmt(x.avg)}</td><td>${x.ers.length ? pctTxt(x.er) : '–'}</td><td>${x.share != null ? pctTxt(x.share) : '–'}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderTypes(list) {
+  const rows = typeRows(list.filter((p) => p.type !== 'Story'));
+  if (rows.length < 2) return '';
+  const pfRows = {}; for (const x of rows) (pfRows[x.pf] = pfRows[x.pf] || []).push(x);
+  const lines = Object.entries(pfRows).filter(([, v]) => v.length > 1).map(([pf, v]) => { const s = v.slice().sort((a, b) => b.avg - a.avg); return `On ${PF[pf]}, ${s[0].type.toLowerCase()}s averaged ${xTxt(s[0].avg / (s[s.length - 1].avg || 1))} the views of ${s[s.length - 1].type.toLowerCase()}s.`; });
+  return `<section class="section"><h2>What kind of post works</h2><p class="sub">${esc(lines.join(' ') || 'Views by type of post in these days.')}</p><div class="card tcard">${typeTable(list.filter((p) => p.type !== 'Story'))}</div></section>`;
+}
+function renderAudience(a) {
+  const block = (title, obj, order) => {
+    if (!obj) return '';
+    let e = Object.entries(obj); if (!e.length) return '';
+    if (order) e.sort((x, y) => order(x[0]) - order(y[0]));
+    const tot = e.reduce((t, x) => t + x[1], 0) || 1, max = Math.max(...e.map((x) => x[1]));
+    return `<div class="card aud"><h3>${esc(title)}</h3>${e.slice(0, 10).map(([k, v]) => `<div class="hb"><span>${esc(k === 'F' ? 'Women' : k === 'M' ? 'Men' : k === 'U' ? 'Not given' : k)}</span><span class="tr"><i style="width:${((v / max) * 100).toFixed(1)}%"></i></span><span>${pctTxt(v / tot)}</span></div>`).join('')}</div>`;
+  };
+  const ageOrder = (k) => parseInt(k, 10) || 999;
+  const h = block('Age', a.age, ageOrder) + block('Gender', a.gender) + block('Top cities', a.city) + block('Top countries', a.country);
+  return h ? `<section class="section"><h2>Instagram followers</h2><p class="sub">Who follows the account, as Meta reported it on ${esc(dLong(istDay(a.at) || S.today))}.</p><div class="agrid">${h}</div></section>` : '';
+}
+
+function wire() {
+  wireCharts();
+  const pff = root.querySelector('#pff'); if (pff) pff.onchange = () => { S.pfFilter = pff.value; S.type = ''; render(); };
+  const ty = root.querySelector('#ty'); if (ty) ty.onchange = () => { S.type = ty.value; render(); };
+  const so = root.querySelector('#so'); if (so) so.onchange = () => { S.sort = so.value; if (so.value !== 'recent') S.tsort = so.value; render(); };
+  root.querySelectorAll('[data-lay]').forEach((b) => (b.onclick = () => { S.layout = b.dataset.lay; render(); }));
+  root.querySelectorAll('th[data-sort]').forEach((th) => (th.onclick = () => { S.tsort = th.dataset.sort; render(); }));
+}
+
+// ---------- monthly report ----------
+function months() {
+  const set = new Set();
+  for (const pf of enabled()) { for (const d of Object.keys(S.data[pf].daily || {})) set.add(d.slice(0, 7)); for (const p of S.data[pf].posts || []) set.add(istDay(p.at).slice(0, 7)); }
+  return [...set].filter((m) => m && m <= S.today.slice(0, 7)).sort().reverse();
+}
+function defaultMonth() { const cur = S.today.slice(0, 7), list = months(); return list.find((m) => m < cur) || cur; }
+function monthRange(m) { const a = m + '-01', next = addD(a, 32).slice(0, 7) + '-01'; let b = addD(next, -1); if (b >= S.today) b = addD(S.today, -1); return { a, b }; }
+function why(p, group, top) {
+  const med = (k) => median(group.map((x) => x[k]));
+  const mv = med('views'), r = mv ? (p.views || 0) / mv : null;
+  const parts = [];
+  if (r == null) parts.push(p.type);
+  else if (top) parts.push(r >= 1.15 ? `${p.type} with ${xTxt(r)} the month's median views` : `${p.type}, views close to the month's median`);
+  else parts.push(r <= 0.85 ? `${p.type} with ${xTxt(r)} of the month's median views` : `${p.type}, views close to the month's median`);
+  const sigs = [['shares', 'shares'], ['saves', 'saves'], ['comments', 'comments'], ['er', 'engagement rate']]
+    .map(([k, l]) => { const mm = med(k); return p[k] != null && mm ? { l, x: p[k] / mm } : null; }).filter(Boolean);
+  if (top) { const s1 = sigs.sort((a, b) => b.x - a.x)[0]; if (s1 && s1.x >= 1.5) parts.push(`${s1.l} ${xTxt(s1.x)} the median`); }
+  else { const s1 = sigs.sort((a, b) => a.x - b.x)[0]; if (s1 && s1.x <= 0.5) parts.push(s1.x === 0 ? `no ${s1.l}` : `${s1.l} ${xTxt(s1.x)} of the median`); }
+  // How this kind of post did across the month, when it clearly differs from the rest.
+  const same = group.filter((x) => x.type === p.type), other = group.filter((x) => x.type !== p.type);
+  if (same.length >= 2 && other.length >= 2) {
+    const lift = (same.reduce((t, x) => t + (x.views || 0), 0) / same.length) / ((other.reduce((t, x) => t + (x.views || 0), 0) / other.length) || 1);
+    if (top && lift >= 1.4) parts.push(`${p.type.toLowerCase()}s averaged ${xTxt(lift)} the views of other posts this month`);
+    if (!top && lift <= 0.7) parts.push(`${p.type.toLowerCase()}s averaged ${xTxt(lift)} the views of other posts this month`);
+  }
+  parts.push(`posted ${WD[new Date(Date.parse(p.at) + 5.5 * 3600e3).getUTCDay()]} ${timeTxt(p.at)}`);
+  return `<b>${top ? 'Top post reason' : 'Bottom post reason'}:</b> ${esc(parts.join('; '))}.`;
+}
+function renderReport() {
+  const list = months(); if (!S.month || !list.includes(S.month)) S.month = defaultMonth();
+  const { a, b } = monthRange(S.month), n = nDays(a, b);
+  const pm = addD(a, -1).slice(0, 7), pr = monthRange(pm);
+  const [y, mo] = S.month.split('-');
+  const label = `${MONTH[+mo - 1]} ${y}`;
+  const partial = b < addD(addD(S.month + '-01', 32).slice(0, 7) + '-01', -1);
+  if (!S.reach[a + '|' + b]) loadReach(a, b).then(() => { if (S.view === 'report') render(); });
+  const pfs = enabled();
+  const rowsAt = pfs.map((pf) => {
+    const s = summary(pf, a, b) || {}, p = summary(pf, pr.a, pr.b) || {}, rc = reachCell(pf, a, b);
+    return `<tr><td class="l"><span class="dot ${pf}"></span> ${esc(PF[pf])}</td><td>${fmt(s.followers)}</td><td>${s.net != null ? signed(s.net) : '–'}</td><td>${fmt(s.views)}<small class="note"> ${esc(delta(s.views, p.views))}</small></td><td title="${esc(rc.t || '')}">${pf === 'yt' ? '–' : esc(rc.raw != null ? fmt(rc.raw) : rc.v)}</td><td>${fmt(s.interactions)}<small class="note"> ${esc(delta(s.interactions, p.interactions))}</small></td><td>${fmt(s.posts)}</td></tr>`;
+  }).join('');
+  let h = `<div class="report"><div class="rhead"><div><h1>${esc(S.name)} social media report</h1><div class="rsub">${esc(label)}${partial ? `, 1 to ${+b.slice(8)} (month in progress)` : ''}. ${esc(pfs.map((x) => PF[x]).join(', ').replace(/, ([^,]*)$/, ' and $1'))}.</div></div>
+    <div class="rtools"><select class="sel" id="month" aria-label="Month">${list.map((m) => { const [yy, mm] = m.split('-'); return `<option value="${m}"${m === S.month ? ' selected' : ''}>${MONTH[+mm - 1]} ${yy}</option>`; }).join('')}</select><button class="btn primary" id="print">Print or save as PDF</button></div></div>
+    <section class="rsec"><h2>At a glance</h2><p class="sub note">Arrows compare with ${esc(MONTH[+pm.slice(5) - 1])}.</p><div class="card tcard"><table class="t"><thead><tr><th class="l">Platform</th><th>Followers</th><th>Net new</th><th>Views</th><th>Reach</th><th>Interactions</th><th>Posts</th></tr></thead><tbody>${rowsAt}</tbody></table></div>
+    <p class="rnote">Reach is unique people or accounts for the whole month, from Meta. Facebook calls them viewers.${pfs.includes('yt') ? ' YouTube shows channel views only from the day tracking began.' : ''} Engagement rate is interactions divided by reach, or by views where a platform gives no reach.</p></section>`;
+  for (const pf of pfs) {
+    const posts = inRange(postsOf(pf), a, b).filter((p) => p.type !== 'Story');
+    if (!posts.length) { h += `<section class="rsec"><h2>${esc(PF[pf])}</h2><p class="note">No posts in ${esc(label)}.</p></section>`; continue; }
+    const byViews = sortList(posts, 'views');
+    const top = byViews.slice(0, 5), bottom = byViews.slice(Math.max(5, byViews.length - 5));
+    h += `<section class="rsec"><h2>${esc(PF[pf])}</h2><p class="note">${posts.length} post${posts.length === 1 ? '' : 's'} in ${esc(label)}, median ${esc(fmt(median(posts.map((p) => p.views))))} views. Tables are sorted by views, high to low.${posts.length <= 5 ? ' With five posts or fewer, all of them are listed once.' : ''}</p>
+      <h3>${top.length < 5 ? 'All posts' : 'Top 5 posts'}</h3><div class="card tcard">${postTable(top, false, top.map((p) => why(p, posts, true)))}</div>
+      ${bottom.length ? `<h3>Bottom ${bottom.length} post${bottom.length === 1 ? '' : 's'}</h3><div class="card tcard">${postTable(bottom, false, bottom.map((p) => why(p, posts, false)))}</div>` : ''}
+      <h3>By type of post</h3><div class="card tcard">${typeTable(posts)}</div></section>`;
+  }
+  if (S.data.ig && S.data.ig.audience) h += `<section class="rsec">${renderAudience(S.data.ig.audience).replace('<section class="section">', '').replace(/<\/section>$/, '')}</section>`;
+  h += `<p class="rnote" style="margin-top:28px">Prepared by Per4mance Guru from Meta${pfs.includes('yt') ? ' and YouTube' : ''} data, ${esc(whenTxt(S.data.updatedAt))}. Facebook and Instagram days follow Meta's reporting day.</p></div>`;
+  root.innerHTML = h;
+  const ms = root.querySelector('#month'); if (ms) ms.onchange = () => { S.month = ms.value; render(); };
+  root.querySelector('#print').onclick = () => window.print();
+  wireCharts();
+}
+
+// ---------- loading ----------
+async function loadBrand() {
+  root.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const j = await get(S.mode === 'client' ? '/g' : '/social?client=' + encodeURIComponent(S.brand));
+    S.name = (j.brand && j.brand.name) || ''; S.today = j.today || new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); S.link = j.link || ''; S.reach = {};
+    document.title = 'PG Social: ' + S.name;
+    if (!j.data) { bar.hidden = true; root.innerHTML = `<div class="card gate"><h1>${esc(S.name)}</h1><p>The first pull of numbers has not run yet.${S.mode === 'team' ? ' Use Refresh numbers, or wait for the next scheduled pull.' : ' Please check back a little later.'}</p>${S.mode === 'team' ? '<button class="btn primary" id="firstsync">Pull numbers now</button>' : ''}</div>`; const f = document.getElementById('firstsync'); if (f) f.onclick = refreshNow; return; }
+    S.data = j.data;
+    if (S.platform !== 'all' && !S.data[S.platform]) S.platform = 'all';
+    render();
+  } catch (e) {
+    bar.hidden = true;
+    root.innerHTML = `<div class="card gate"><h1>${S.mode === 'client' ? 'This link does not work' : 'Could not load'}</h1><p>${S.mode === 'client' ? 'It may have been replaced with a new one. Ask your Per4mance Guru contact for the current link.' : esc(e.message || e)}</p></div>`;
+  }
+}
+async function refreshNow() {
+  const b = document.getElementById('sync') || document.getElementById('firstsync');
+  if (b) { b.disabled = true; b.textContent = 'Pulling numbers…'; }
+  try {
+    const r = await fetch(API + '/run?mode=social&client=' + encodeURIComponent(S.brand), { method: 'POST', headers: { Authorization: 'Bearer ' + (await user.getIdToken()) } });
+    if (!r.ok && r.status !== 409) throw new Error((await r.text()) || 'HTTP ' + r.status);
+    const was = S.data && S.data.updatedAt;
+    for (let i = 0; i < 24; i++) {
+      await new Promise((ok) => setTimeout(ok, 10000));
+      const j = await get('/social?client=' + encodeURIComponent(S.brand)).catch(() => null);
+      if (j && j.data && j.data.updatedAt !== was) { S.data = j.data; S.reach = {}; render(); return; }
+    }
+    if (b) { b.disabled = false; b.textContent = 'Still pulling, check again in a minute'; }
+  } catch (e) { if (b) { b.disabled = false; b.textContent = 'Refresh failed: ' + String(e.message || e).slice(0, 60); } }
+}
+
+// ---------- sign in (team) ----------
+function gate(title, msg, button) {
+  bar.hidden = true;
+  root.innerHTML = '<div class="card gate"><h1>' + esc(title) + '</h1><p>' + esc(msg) + '</p>' + (button ? '<button class="btn primary" id="signin">Sign in with Google</button>' : '') + '</div>';
+  const b = document.getElementById('signin'); if (b) b.onclick = signIn;
+}
+function allowed(email) { const d = CFG.allowedDomains || [], u = CFG.allowedEmails || []; if (!d.length && !u.length) return true; const e = String(email || '').toLowerCase(); return u.map((x) => x.toLowerCase()).includes(e) || d.some((x) => e.endsWith('@' + x.toLowerCase())); }
+async function signIn() {
+  const p = new firebase.auth.GoogleAuthProvider();
+  try { await fb.auth().signInWithPopup(p); }
+  catch (e) { if (/popup/.test((e && e.code) || '')) { await fb.auth().signInWithRedirect(p); return; } gate('Could not sign you in', (e && e.message) || String(e), true); }
+}
+function brandPicker() {
+  const slot = document.getElementById('brandslot');
+  if (S.mode === 'client') { slot.innerHTML = `<span class="brandname">${esc(S.name)}</span>`; return; }
+  if (S.brands.length <= 1) { slot.innerHTML = `<span class="brandname">${esc((S.brands[0] && S.brands[0].name) || '')}</span>`; return; }
+  slot.innerHTML = `<select class="sel" id="brand" aria-label="Brand">${S.brands.map((x) => `<option value="${esc(x.id)}"${x.id === S.brand ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+  slot.querySelector('#brand').onchange = (e) => { S.brand = e.target.value; try { localStorage.pgSocialBrand = S.brand; } catch { /* private mode */ } S.data = null; S.view = 'dash'; S.platform = 'all'; loadBrand(); };
+}
+async function boot() {
+  if (!API) { gate('PG Social is not set up here', 'config.js with the desk-api address is missing.', false); return; }
+  if (S.mode === 'client') { await loadBrand(); brandPicker(); return; }
+  if (!CFG.firebase || !CFG.firebase.apiKey) { gate('PG Social is not set up here', 'config.js with the Firebase project is missing.', false); return; }
+  const v = CFG.firebaseVersion || '10.14.1';
+  try { for (const f of ['app', 'auth']) await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-${f}-compat.js`); }
+  catch (e) { gate('Could not load sign-in', e.message, false); return; }
+  firebase.initializeApp(CFG.firebase); fb = firebase;
+  fb.auth().onAuthStateChanged(async (u) => {
+    const out = document.getElementById('out');
+    if (!u) { user = null; document.getElementById('who').textContent = ''; out.hidden = true; gate('PG Social', 'Facebook, Instagram and YouTube numbers for the brands we run. Team only.', true); return; }
+    if (!allowed(u.email)) { gate('Not on the team list', u.email + ' cannot use PG Social. Sign in with your Per4mance Guru account.', true); fb.auth().signOut(); return; }
+    user = u; document.getElementById('who').textContent = u.email; out.hidden = false; out.onclick = () => fb.auth().signOut();
+    try {
+      const j = await get('/social');
+      S.brands = j.brands || [];
+      if (!S.brands.length) { gate('No brands yet', 'Add a social block to a client in clients.json to put it on PG Social.', false); return; }
+      const want = new URLSearchParams(location.search).get('b'); let saved = ''; try { saved = localStorage.pgSocialBrand || ''; } catch { /* private mode */ }
+      S.brand = (S.brands.find((x) => x.id === want) || S.brands.find((x) => x.id === saved) || S.brands[0]).id;
+      brandPicker(); await loadBrand();
+    } catch (e) { gate('Could not load', String(e.message || e), false); }
+  });
+}
+window.addEventListener('hashchange', () => location.reload());
+window.addEventListener('scroll', () => { tip.style.display = 'none'; }, { passive: true });
+boot();
+</script>
+</body>
+</html>
