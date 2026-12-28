@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light" style="color-scheme:light">
+<html lang="en" data-theme="light" style="color-scheme:light" data-nx="tasks">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,11 +8,11 @@
 <title>Task Dashboard · Garuda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
 :root{--bg:#F2F3EF;--panel:#FFFFFF;--border:#DFE1DA;--line:#E9EBE4;--text:#101418;--dim:#454B50;--faint:#6A7076;
-  --accent:#FF5A1F;--accent-soft:rgba(255,90,31,.10);--accent-line:rgba(255,90,31,.34);
+  --accent:#2F5BEA;--accent-soft:rgba(47,91,234,.10);--accent-line:rgba(47,91,234,.34);
   --bad:#D93A3A;--bad-bg:rgba(217,58,58,.08);--good:#0E9F78;--good-bg:rgba(14,159,120,.09);--warn:#C98500;--warn-bg:rgba(242,162,12,.11);--info:#3D6FE0;--info-bg:rgba(61,111,224,.08);--r:14px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -20,18 +20,18 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Inter",syste
 header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
 .mark{width:40px;height:40px;border-radius:11px;background:var(--accent);display:grid;place-items:center;flex:none}
 .mark svg{width:25px;height:25px}
-h1{font:800 24px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:0}
-.sub{color:var(--faint);font:500 12.5px "Hanken Grotesk",sans-serif;margin-top:3px}
+h1{font:800 24px/1.1 "Inter",sans-serif;letter-spacing:-.02em;margin:0}
+.sub{color:var(--faint);font:500 12.5px "Inter",sans-serif;margin-top:3px}
 .grow{flex:1}
-.pill{border:1px solid var(--border);background:var(--panel);border-radius:99px;padding:6px 12px;font:600 12.5px "Hanken Grotesk",sans-serif;color:var(--dim)}
+.pill{border:1px solid var(--border);background:var(--panel);border-radius:99px;padding:6px 12px;font:600 12.5px "Inter",sans-serif;color:var(--dim)}
 .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
 .sum{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
 .sum.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .sum .n{font:700 26px/1.1 "Inter";letter-spacing:-.03em}
-.sum .l{font:600 12px "Hanken Grotesk";color:var(--faint);margin-top:2px}
+.sum .l{font:600 12px "Inter";color:var(--faint);margin-top:2px}
 .sum.bad .n{color:var(--bad)}.sum.good .n{color:var(--good)}.sum.warn .n{color:var(--warn)}.sum.info .n{color:var(--info)}
 .sec{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.sec h2{font:700 17px "Bricolage Grotesque";margin:0}.sec span{color:var(--faint);font:500 12.5px "Hanken Grotesk"}
+.sec h2{font:700 17px "Inter";margin:0}.sec span{color:var(--faint);font:500 12.5px "Inter"}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
 .task{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;border-left:4px solid var(--c,var(--border))}
 .task.bad{--c:var(--bad)}.task.good{--c:var(--good)}.task.warn{--c:var(--warn)}.task.info{--c:var(--info)}
@@ -40,32 +40,33 @@ h1{font:800 24px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;marg
 .th{display:flex;gap:12px;padding:12px 14px 8px}
 .thumbs{display:flex;gap:4px;flex:none}
 .thumbs img,.thumbs .ph{width:64px;height:64px;border-radius:9px;object-fit:cover;background:var(--line);display:block}
-.thumbs .ph{display:grid;place-items:center;font:700 10px "Hanken Grotesk";color:var(--faint)}
+.thumbs .ph{display:grid;place-items:center;font:700 10px "Inter";color:var(--faint)}
 .tt{min-width:0;flex:1}
-.tag{display:inline-block;font:700 11px "Hanken Grotesk";padding:2px 8px;border-radius:99px;background:var(--c-bg,var(--line));color:var(--c,var(--dim));margin-right:4px;letter-spacing:.01em}
+.tag{display:inline-block;font:700 11px "Inter";padding:2px 8px;border-radius:99px;background:var(--c-bg,var(--line));color:var(--c,var(--dim));margin-right:4px;letter-spacing:.01em}
 .task.bad .tag.k{--c-bg:var(--bad-bg)}.task.good .tag.k{--c-bg:var(--good-bg)}.task.warn .tag.k{--c-bg:var(--warn-bg)}.task.info .tag.k{--c-bg:var(--info-bg)}
 .tag.r{background:var(--line);color:var(--dim)}
 .tag.blk{background:var(--bad);color:#fff}
 .name{font:650 14px/1.3 "Inter";margin:6px 0 2px;word-break:break-word}
-.path{font:500 11.5px "Hanken Grotesk";color:var(--faint);word-break:break-word}
+.path{font:500 11.5px "Inter";color:var(--faint);word-break:break-word}
 .why{padding:0 14px 8px;color:var(--dim);font-size:13px}
 .why b{color:var(--text)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:auto}
 .stats>div{padding:8px 12px;border-right:1px solid var(--line)}.stats>div:last-child{border-right:0}
-.stats dt{font:600 10.5px "Hanken Grotesk";color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+.stats dt{font:600 10.5px "Inter";color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
 .stats dd{margin:2px 0 0;font:600 12.5px "Inter";font-variant-numeric:tabular-nums}
 .stats dd small{color:var(--faint);font-weight:500}
 .act{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,var(--bg))}
-.act label{display:flex;align-items:center;gap:6px;font:600 12.5px "Hanken Grotesk";cursor:pointer}
+.act label{display:flex;align-items:center;gap:6px;font:600 12.5px "Inter";cursor:pointer}
 .act .todo{margin-left:auto;font:700 12.5px "Inter";color:var(--c,var(--text))}
 .empty{background:var(--panel);border:1px dashed var(--border);border-radius:var(--r);padding:18px;color:var(--faint)}
-.note{color:var(--faint);font:500 12px "Hanken Grotesk";margin-top:26px;line-height:1.6}
+.note{color:var(--faint);font:500 12px "Inter";margin-top:26px;line-height:1.6}
 .msg{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:28px;text-align:center;color:var(--dim);margin-top:40px}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
-.filters button{border:1px solid var(--border);background:var(--panel);border-radius:99px;padding:5px 11px;font:600 12px "Hanken Grotesk";color:var(--dim);cursor:pointer}
+.filters button{border:1px solid var(--border);background:var(--panel);border-radius:99px;padding:5px 11px;font:600 12px "Inter";color:var(--dim);cursor:pointer}
 .filters button.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
 @media (max-width:640px){.grid{grid-template-columns:1fr}.wrap{padding:16px 12px 40px}.thumbs img,.thumbs .ph{width:54px;height:54px}}
 </style>
+<link rel="stylesheet" href="nexus.css">
 </head>
 <body>
 <div class="wrap" id="app"><div class="msg">Loading tasks…</div></div>

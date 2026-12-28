@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-nx="report">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <title>Performance Report · Per4mance Guru</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FF5A1F'/%3E%3Cstop offset='1' stop-color='%23FF3D6E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='800' font-size='38' text-anchor='middle' fill='%23fff'%3E4%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232F5BEA'/%3E%3Cstop offset='1' stop-color='%237C5CF6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-family='Arial' font-weight='800' font-size='38' text-anchor='middle' fill='%23fff'%3E4%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
 <style>
 /* Per4mance Guru client statement, single-screen edition.
    The earlier version of this page was a document: one 720px column, eight sections stacked, read
@@ -34,8 +34,8 @@
   --rule:#EBE6DD;
   --rule-2:#DAD2C4;
   --accent:#E04A21;
-  --sig:linear-gradient(90deg,#FF5A1F,#FF3D6E);
-  --accent-soft:rgba(224,74,33,.09);
+  --sig:linear-gradient(90deg,#2F5BEA,#7C5CF6);
+  --accent-soft:rgba(47,91,234,.09);
   --good:#1E6B4A;
   --warn:#96650F;
   --shadow:rgba(34,31,25,.05);
@@ -81,7 +81,7 @@ body::before{
 }
 .board{position:relative;z-index:1;max-width:1560px;margin:0 auto}
 .fig,.n,.v,td,.tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
-.serif{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.serif{font-family:"Inter",system-ui,sans-serif}
 
 /* masthead: agency, client, period and the period switch, all on one line ------ */
 .mast{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:11px;margin-bottom:12px;
@@ -163,7 +163,7 @@ body::before{
 .kpi.hero::after{content:"";position:absolute;inset:0 0 auto;height:2px;
   background:linear-gradient(90deg,var(--accent),transparent)}
 .kpi.hero .n{color:var(--accent)}
-.kpi.hero .plain{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:12.5px;line-height:1.35;
+.kpi.hero .plain{font-family:"Inter",system-ui,sans-serif;font-size:12.5px;line-height:1.35;
   color:var(--ink-2);margin-top:7px}
 
 /* what was agreed: budget and target, stated before the month is reported against them ---- */
@@ -171,7 +171,7 @@ body::before{
 .pact .n{font-size:clamp(28px,3.1vw,40px);font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:4px}
 .pact .sub{font-size:12.5px;color:var(--ink-2);margin-top:6px;line-height:1.35}
 .pact .sub b{font-weight:700;color:var(--ink)}
-.pact .unset{font-size:12.5px;color:var(--ink-3);margin-top:6px;font-family:"Hanken Grotesk",system-ui,sans-serif}
+.pact .unset{font-size:12.5px;color:var(--ink-3);margin-top:6px;font-family:"Inter",system-ui,sans-serif}
 .track{position:relative;height:7px;border-radius:99px;background:var(--rule);margin-top:11px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .5s cubic-bezier(.22,.61,.36,1)}
 .track i.ok{background:var(--good)} .track i.warn{background:var(--warn)}
@@ -219,7 +219,7 @@ body::before{
   padding-top:5px;border-top:1px solid var(--rule)}
 .crnums b{font-size:12.5px;font-weight:700;letter-spacing:-.015em}
 .crnums i{font-style:normal;font-size:11px;font-weight:700;color:var(--accent)}
-.empty{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:13px;color:var(--ink-3);padding:14px 2px}
+.empty{font-family:"Inter",system-ui,sans-serif;font-size:13px;color:var(--ink-3);padding:14px 2px}
 
 /* facts: the working behind the headline figures, as pairs rather than a table -- */
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);
@@ -253,7 +253,7 @@ table.split{width:100%;border-collapse:collapse;font-size:13px}
 .two .k{font-size:9.5px;font-weight:700;letter-spacing:.012em;text-transform:none;color:var(--ink-3)}
 .two .n{font-size:clamp(19px,1.7vw,23px);font-weight:800;letter-spacing:-.025em;margin-top:4px;white-space:nowrap}
 .two .t{font-size:11.5px;color:var(--ink-3);margin-top:4px;line-height:1.35}
-.note{margin:10px 0 0;font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:12.5px;line-height:1.45;
+.note{margin:10px 0 0;font-family:"Inter",system-ui,sans-serif;font-size:12.5px;line-height:1.45;
   color:var(--ink-2)}
 
 /* chart ---------------------------------------------------------------------- */
@@ -374,14 +374,14 @@ footer a:hover{text-decoration:underline}
 /* ===== v3 identity: shared with the internal desk =========================================== */
 :root{
   --ground:#FFFFFF; --paper:#FFFFFF; --wash:#F8F9F5; --ink:#101418; --ink-2:#454B50; --ink-3:#6A7076;
-  --rule:#E3E5DE; --rule-2:#CFD2C9; --accent:#FF5A1F; --accent-soft:rgba(255,90,31,.10);
+  --rule:#E3E5DE; --rule-2:#CFD2C9; --accent:#2F5BEA; --accent-soft:rgba(47,91,234,.10);
   --good:#16794F; --bar:#2F7F78; --bar-hi:#1F5F59;
 }
-body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
-.serif{font-family:"Hanken Grotesk",system-ui,sans-serif!important}
-.verdict{font-family:"Bricolage Grotesque","Hanken Grotesk",sans-serif!important;font-weight:500;letter-spacing:-.02em;line-height:1.35}
+body{font-family:"Inter",system-ui,sans-serif;font-size:14.5px}
+.serif{font-family:"Inter",system-ui,sans-serif!important}
+.verdict{font-family:"Inter","Inter",sans-serif!important;font-weight:500;letter-spacing:-.02em;line-height:1.35}
 .verdict b{font-weight:700}
-.kpi .n,.pact .n,.pm-v,.fig,.brand .nm{font-family:"Bricolage Grotesque","Hanken Grotesk",sans-serif!important}
+.kpi .n,.pact .n,.pm-v,.fig,.brand .nm{font-family:"Inter","Inter",sans-serif!important}
 .panel{border-radius:16px}
 
 /* hero: the sentence is the headline. A client reads this line first and the rest to check it. */
@@ -389,18 +389,18 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
 .verdict .hi{color:var(--accent)} .verdict .nm{display:block;font-size:.5em;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-bottom:6px}
 .verdict b{color:var(--ink)}
 .mast{border-bottom:0!important;padding-bottom:4px!important}
-[style*="Georgia"],.kpi .s,.kpi .was{font-family:"Hanken Grotesk",system-ui,sans-serif!important}
+[style*="Georgia"],.kpi .s,.kpi .was{font-family:"Inter",system-ui,sans-serif!important}
 
 /* ===== v4: dark mission control, same language as the internal Command Center ================== */
 :root:not([data-theme="light"]){
   color-scheme:dark;
   --ground:#091015; --paper:#0E171D; --wash:#122029; --ink:#E7EDEF; --ink-2:#A9B8BE; --ink-3:#74878F;
-  --rule:#1B2A33; --rule-2:#2A3E4A; --accent:#FF5A1F; --accent-soft:rgba(255,90,31,.12);
+  --rule:#1B2A33; --rule-2:#2A3E4A; --accent:#2F5BEA; --accent-soft:rgba(47,91,234,.12);
   --good:#34D3A1; --warn:#FFB93D; --bar:#2FA89C; --bar-hi:#5CD0C4;
-  --shadow:rgba(0,0,0,.35); --shadow-2:rgba(0,0,0,.5); --sig:linear-gradient(90deg,#FF5A1F,#FF3D6E);
+  --shadow:rgba(0,0,0,.35); --shadow-2:rgba(0,0,0,.5); --sig:linear-gradient(90deg,#2F5BEA,#7C5CF6);
 }
 :root:not([data-theme="light"]) body::before{
-  background:radial-gradient(900px 480px at 14% -10%,rgba(255,90,31,.10),transparent 70%),
+  background:radial-gradient(900px 480px at 14% -10%,rgba(47,91,234,.10),transparent 70%),
              radial-gradient(800px 500px at 100% 0,rgba(52,211,161,.05),transparent 70%)}
 :root:not([data-theme="light"]) body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background-image:linear-gradient(rgba(231,237,239,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(231,237,239,.028) 1px,transparent 1px);
@@ -409,7 +409,7 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
 .panel:hover{border-color:var(--rule-2)}
 /* cursor-following light, same idea as the desk: the card under the pointer catches a little ember */
 .panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;
-  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,90,31,.10),transparent 65%)}
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(47,91,234,.10),transparent 65%)}
 .panel:hover::after{opacity:1}
 .verdict .hi{background:var(--sig);-webkit-background-clip:text;background-clip:text;color:transparent}
 .verdict b{color:var(--ink)}
@@ -417,7 +417,7 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
 .kpi.hero .n{background:var(--sig);-webkit-background-clip:text;background-clip:text;color:transparent}
 .kpi.hero::after{background:var(--sig)}
 .tabs button[aria-selected="true"],.chips button[aria-pressed="true"],.brand .tile,.fbrand .tile{background:var(--sig)}
-.demo{background:rgba(255,90,31,.08)}
+.demo{background:rgba(47,91,234,.08)}
 .mast{border-bottom:1px solid var(--rule)!important}
 .verdict .nm{display:flex!important;align-items:center;gap:8px;font-size:.5em;font-weight:800;color:var(--ink)!important;letter-spacing:-.01em}
 .verdict .nm .wave{display:inline-block;transform-origin:70% 78%;animation:rwave 2.4s ease-in-out 2.4s 2 both}
@@ -432,7 +432,7 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
 /* intro: skyline rises, reticle locks on, wordmark cuts in, iris opens onto the report */
 .rboot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FFFFFF;overflow:hidden;
   clip-path:circle(150% at 50% 46%);transition:clip-path .7s cubic-bezier(.65,0,.2,1),opacity .5s ease .2s,visibility .7s}
-.rboot::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(620px 360px at 50% 44%,rgba(255,90,31,.06),transparent 70%)}
+.rboot::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(620px 360px at 50% 44%,rgba(47,91,234,.06),transparent 70%)}
 .rboot.go{clip-path:circle(0% at 50% 46%);opacity:0;visibility:hidden;pointer-events:none}
 .rb-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding:0 24px}
 .rb-sky{position:relative;width:min(280px,72vw);height:100px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 6px}
@@ -442,25 +442,25 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
 .rb-sky em{position:absolute;left:0;right:0;bottom:52px;border-top:1px dashed rgba(34,31,25,.35);transform-origin:0 50%;animation:rbLine .7s cubic-bezier(.3,.8,.3,1) .1s both}
 @keyframes rbLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .rb-ret{position:absolute;inset:-16px -20px -10px;pointer-events:none;animation:rbLock .8s cubic-bezier(.2,.9,.2,1) .8s both}
-.rb-ret i{position:absolute;width:15px;height:15px;border:2px solid #FF5A1F;filter:drop-shadow(0 0 6px rgba(255,90,31,.7))}
+.rb-ret i{position:absolute;width:15px;height:15px;border:2px solid #2F5BEA;filter:drop-shadow(0 0 6px rgba(47,91,234,.7))}
 .rb-ret i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.rb-ret i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
 .rb-ret i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.rb-ret i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
 @keyframes rbLock{0%{opacity:0;transform:scale(2.4)}55%{opacity:1;transform:scale(.96)}75%{transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
-.rb-word{margin-top:30px;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(26px,5vw,42px);font-weight:800;letter-spacing:.03em;line-height:1;color:#221F19;white-space:nowrap;
+.rb-word{margin-top:30px;font-family:"Inter",sans-serif;font-size:clamp(26px,5vw,42px);font-weight:800;letter-spacing:.03em;line-height:1;color:#221F19;white-space:nowrap;
   clip-path:inset(0 100% 0 0);animation:rbWipe .7s cubic-bezier(.22,.9,.28,1) 1.2s both}
-.rb-word i{font-style:normal;background:linear-gradient(90deg,#FF5A1F,#FF3D6E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rb-word i{font-style:normal;background:linear-gradient(90deg,#2F5BEA,#7C5CF6);-webkit-background-clip:text;background-clip:text;color:transparent}
 @keyframes rbWipe{to{clip-path:inset(0 0 0 0)}}
 .rb-sub{margin-top:13px;font-size:9.5px;letter-spacing:.34em;color:#6B7480;white-space:nowrap;animation:rbFade .6s ease-out 1.5s both}
 @keyframes rbFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 .brand .nm i,.fbrand b i,.mark i{background:var(--sig);-webkit-background-clip:text;background-clip:text;color:transparent}
-.brand .tile,.fbrand .tile{font-family:"Bricolage Grotesque",sans-serif;color:#fff}
+.brand .tile,.fbrand .tile{font-family:"Inter",sans-serif;color:#fff}
 @media print{
-  :root:not([data-theme="light"]),:root{color-scheme:light;--ground:#fff;--paper:#fff;--wash:#F8F9F5;--ink:#101418;--ink-2:#454B50;--ink-3:#6A7076;--rule:#E3E5DE;--rule-2:#CFD2C9;--good:#16794F;--bar:#2F7F78;--bar-hi:#1F5F59;--accent-soft:rgba(255,90,31,.10)}
+  :root:not([data-theme="light"]),:root{color-scheme:light;--ground:#fff;--paper:#fff;--wash:#F8F9F5;--ink:#101418;--ink-2:#454B50;--ink-3:#6A7076;--rule:#E3E5DE;--rule-2:#CFD2C9;--good:#16794F;--bar:#2F7F78;--bar-hi:#1F5F59;--accent-soft:rgba(47,91,234,.10)}
   body,body::before,body::after{background:#fff!important}
   body::after,.rboot,.panel::after{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .board>*{animation:none!important}
-  .verdict .hi,.kpi.hero .n{background:none;-webkit-background-clip:border-box;color:#FF5A1F}
+  .verdict .hi,.kpi.hero .n{background:none;-webkit-background-clip:border-box;color:#2F5BEA}
 }
 @media (hover:hover) and (pointer:fine){
   html.cx, html.cx *{cursor:none!important}
@@ -469,38 +469,39 @@ body{font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:14.5px}
 .cur-dot,.cur-ring,.cur-tag{position:fixed;left:0;top:0;pointer-events:none;z-index:10000;opacity:0;transition:opacity .2s ease}
 html.cx-on .cur-dot,html.cx-on .cur-ring,html.cx-on .cur-tag.show{opacity:1}
 html.cx-text .cur-dot,html.cx-text .cur-ring,html.cx-text .cur-tag{opacity:0!important}
-.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#FF5A1F;box-shadow:0 0 0 2px rgba(255,90,31,.25),0 0 14px rgba(255,61,110,.6)}
-.cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid rgba(255,90,31,.55);
+.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#2F5BEA;box-shadow:0 0 0 2px rgba(47,91,234,.25),0 0 14px rgba(124,92,246,.6)}
+.cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid rgba(47,91,234,.55);
   transition:opacity .2s ease,width .24s cubic-bezier(.2,.8,.2,1),height .24s cubic-bezier(.2,.8,.2,1),margin .24s cubic-bezier(.2,.8,.2,1),border-radius .24s ease,border-color .2s ease,background .2s ease}
-.cur-ring::before,.cur-ring::after{content:"";position:absolute;background:rgba(255,90,31,.8);transition:opacity .15s}
+.cur-ring::before,.cur-ring::after{content:"";position:absolute;background:rgba(47,91,234,.8);transition:opacity .15s}
 .cur-ring::before{left:-9px;right:-9px;top:50%;height:1.5px;margin-top:-.75px;-webkit-mask:linear-gradient(90deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px));mask:linear-gradient(90deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px))}
 .cur-ring::after{top:-9px;bottom:-9px;left:50%;width:1.5px;margin-left:-.75px;-webkit-mask:linear-gradient(180deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px));mask:linear-gradient(180deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px))}
-.cur-ring i{position:absolute;width:14px;height:14px;border:2.5px solid #FF3D6E;opacity:0;transition:opacity .15s ease;border-radius:2px}
+.cur-ring i{position:absolute;width:14px;height:14px;border:2.5px solid #7C5CF6;opacity:0;transition:opacity .15s ease;border-radius:2px}
 .cur-ring i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0} .cur-ring i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0}
 .cur-ring i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0} .cur-ring i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0}
-.cur-ring.lock{border-color:transparent;border-radius:6px;background:rgba(255,90,31,.045)}
+.cur-ring.lock{border-color:transparent;border-radius:6px;background:rgba(47,91,234,.045)}
 .cur-ring.lock::before,.cur-ring.lock::after{opacity:0}
 .cur-ring.lock i{opacity:1}
-.cur-ring.down{background:rgba(255,61,110,.12)}
-.cur-ring:not(.lock).hot{border-color:rgba(255,61,110,.9)}
-.cur-tag{margin:18px 0 0 18px;padding:5px 10px;border-radius:7px;background:#FF5A1F;background:var(--sig,#FF5A1F);color:#fff;font:600 12px/1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 20px -8px rgba(255,61,110,.6);transition:opacity .15s ease}
+.cur-ring.down{background:rgba(124,92,246,.12)}
+.cur-ring:not(.lock).hot{border-color:rgba(124,92,246,.9)}
+.cur-tag{margin:18px 0 0 18px;padding:5px 10px;border-radius:7px;background:#2F5BEA;background:var(--sig,#2F5BEA);color:#fff;font:600 12px/1 "Inter",system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 20px -8px rgba(124,92,246,.6);transition:opacity .15s ease}
 @media (hover:none),(pointer:coarse){ .cur-dot,.cur-ring,.cur-tag{display:none} }
 /* Cursor v2: a plain arrow that everyone recognises, with a soft halo that follows it. Over anything
    clickable the halo swells and a small word says what a click will do. The old crosshair and brackets
    are hidden rather than removed so the script below stays unchanged. */
-.cur-dot{width:20px;height:22px;margin:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 20 22'%3E%3Cpath d='M2.5 2 2.5 17.2 6.4 13.6 9 19.6 11.9 18.4 9.3 12.5 14.8 12.5Z' fill='%23FF5A1F' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 0 0/20px 22px;box-shadow:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
-.cur-ring{width:30px;height:30px;margin:-15px 0 0 -15px;border:0;background:radial-gradient(circle,rgba(255,90,31,.26),rgba(255,61,110,.10) 55%,transparent 72%)}
+.cur-dot{width:20px;height:22px;margin:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 20 22'%3E%3Cpath d='M2.5 2 2.5 17.2 6.4 13.6 9 19.6 11.9 18.4 9.3 12.5 14.8 12.5Z' fill='%232F5BEA' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 0 0/20px 22px;box-shadow:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
+.cur-ring{width:30px;height:30px;margin:-15px 0 0 -15px;border:0;background:radial-gradient(circle,rgba(47,91,234,.26),rgba(124,92,246,.10) 55%,transparent 72%)}
 .cur-ring::before,.cur-ring::after,.cur-ring i{display:none!important}
-.cur-ring:not(.lock).hot{width:52px;height:52px;margin:-26px 0 0 -26px;border:0;background:radial-gradient(circle,rgba(255,90,31,.34),rgba(255,61,110,.14) 58%,transparent 74%)}
-.cur-ring.lock{border:1.5px solid rgba(255,90,31,.7);border-radius:10px;background:rgba(255,90,31,.07)}
+.cur-ring:not(.lock).hot{width:52px;height:52px;margin:-26px 0 0 -26px;border:0;background:radial-gradient(circle,rgba(47,91,234,.34),rgba(124,92,246,.14) 58%,transparent 74%)}
+.cur-ring.lock{border:1.5px solid rgba(47,91,234,.7);border-radius:10px;background:rgba(47,91,234,.07)}
 .cur-ring.down{transform-origin:center}
-.cur-tag{margin:24px 0 0 16px;padding:4px 9px;border-radius:999px;font:600 11.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.01em}
+.cur-tag{margin:24px 0 0 16px;padding:4px 9px;border-radius:999px;font:600 11.5px/1.1 "Inter",system-ui,sans-serif;letter-spacing:.01em}
 
 @media print{.cur-dot,.cur-ring,.cur-tag{display:none!important}}
 @media (prefers-reduced-motion:reduce){.cur-ring{transition:none}}
 
 @media (prefers-reduced-motion:reduce){.rboot{display:none}.board>*,.verdict .nm .wave{animation:none!important}}
 </style>
+<link rel="stylesheet" href="nexus.css">
 </head>
 <body>
 <div id="rboot" class="rboot" role="presentation"><div class="rb-in"><div class="rb-sky"><b style="--i:0;--h:55%;--c:#34D3A1"></b><b style="--i:1;--h:80%;--c:#34D3A1"></b><b style="--i:2;--h:50%;--c:#FFB93D"></b><b style="--i:3;--h:100%;--c:#34D3A1"></b><b style="--i:4;--h:30%;--c:#FF6B73"></b><b style="--i:5;--h:90%;--c:#34D3A1"></b><b style="--i:6;--h:65%;--c:#34D3A1"></b><b style="--i:7;--h:42%;--c:#FFB93D"></b><b style="--i:8;--h:95%;--c:#34D3A1"></b><em></em><span class="rb-ret"><i></i><i></i><i></i><i></i></span></div><span class="rb-word">PER<i>4</i>MANCE</span><span class="rb-sub">GURU &nbsp;&middot;&nbsp; PERFORMANCE REPORT</span></div></div>

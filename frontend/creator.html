@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-nx="creator">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creator Portal · Per4mance Guru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
 <style>
   /* A darkroom light table. You lay a frame down (upload), a number gets burned into its
      corner (the code), and you carry the strip of sprocket holes down the page the whole
@@ -19,7 +19,7 @@
   }
   *{box-sizing:border-box;}
   body{ margin:0; background:var(--rail); color:var(--ink);
-        font:16px/1.5 "Hanken Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+        font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
         -webkit-font-smoothing:antialiased; }
   .filmwrap{ display:flex; min-height:100vh; }
   .rail{ flex:0 0 16px; background-color:var(--rail);
@@ -34,9 +34,9 @@
   .topline .org{ color:var(--ink); font-weight:600; }
   .topline a{ color:var(--muted); }
   .who{ display:flex; align-items:center; gap:8px; }
-  h1{ font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:29px; letter-spacing:-.02em; margin:0 0 8px; color:var(--ink); }
+  h1{ font-family:"Inter",sans-serif; font-weight:700; font-size:29px; letter-spacing:-.02em; margin:0 0 8px; color:var(--ink); }
   .lede{ color:var(--muted); font-size:15px; line-height:1.55; margin:0 0 26px; max-width:40ch; }
-  h2{ font-family:"Bricolage Grotesque",sans-serif; font-size:16px; font-weight:700; letter-spacing:-.01em; margin:30px 0 4px; color:var(--ink); }
+  h2{ font-family:"Inter",sans-serif; font-size:16px; font-weight:700; letter-spacing:-.01em; margin:30px 0 4px; color:var(--ink); }
 
   /* The frame */
   .frame{ position:relative; background:var(--surface); border:1px solid var(--line); }
@@ -45,7 +45,7 @@
   label:first-child{ margin-top:0; }
   select, textarea{
     width:100%; padding:10px 12px; border:1px solid var(--line-strong); border-radius:6px;
-    font-size:15.5px; font-family:inherit; background:#140F0A; color:var(--ink); transition:border-color .15s ease;
+    font-size:15.5px; font-family:inherit; background:var(--field); color:var(--ink); transition:border-color .15s ease;
   }
   select{ appearance:none; -webkit-appearance:none; -moz-appearance:none; cursor:pointer;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23A99A80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
@@ -83,27 +83,27 @@
   @keyframes stubIn{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
   .stub{ padding:22px 22px 24px; animation:stubIn .35s cubic-bezier(.2,.8,.3,1) both; }
   .stub-label{ font-size:13px; color:var(--muted); font-weight:600; }
-  .stub-code{ font-family:"Bricolage Grotesque",monospace; font-size:44px; font-weight:800; letter-spacing:.03em;
+  .stub-code{ font-family:"Inter",monospace; font-size:44px; font-weight:800; letter-spacing:.03em;
     color:var(--accent); margin:4px 0 14px; text-shadow:0 0 28px var(--accent-dim); }
   .stub p{ font-size:14px; color:var(--muted); line-height:1.6; margin:0 0 10px; }
   .stub p b{ color:var(--ink); font-weight:600; }
-  .example{ font-family:"Bricolage Grotesque",monospace; font-size:12.5px; color:var(--muted);
-    background:#140F0A; border:1px solid var(--line); border-radius:6px; padding:9px 11px; word-break:break-all; }
+  .example{ font-family:"Inter",monospace; font-size:12.5px; color:var(--muted);
+    background:var(--field); border:1px solid var(--line); border-radius:6px; padding:9px 11px; word-break:break-all; }
   .example b{ color:var(--accent); font-weight:700; }
 
-  .avatar{ width:26px; height:26px; border-radius:50%; flex-shrink:0; overflow:hidden; background:#140F0A; border:1px solid var(--line-strong); }
+  .avatar{ width:26px; height:26px; border-radius:50%; flex-shrink:0; overflow:hidden; background:var(--field); border:1px solid var(--line-strong); }
   .avatar svg{ display:block; }
 
   .row{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
   .row:last-child{ border-bottom:none; }
   .row .left{ min-width:0; }
-  .row .code-sm{ font-family:"Bricolage Grotesque",monospace; font-weight:700; font-size:15px; color:var(--ink); }
+  .row .code-sm{ font-family:"Inter",monospace; font-weight:700; font-size:15px; color:var(--ink); }
   .row .meta{ font-size:13.5px; color:var(--muted); margin-top:2px; }
   .row .status{ font-size:13px; font-weight:600; white-space:nowrap; flex-shrink:0; }
   .row .status.live{ color:var(--accent); }
   .row .status.pending{ color:var(--faint); }
   .perf{ display:flex; gap:16px; margin-top:8px; font-size:12.5px; color:var(--muted); }
-  .perf b{ display:block; font-size:15px; font-weight:700; color:var(--ink); font-family:"Bricolage Grotesque",sans-serif; }
+  .perf b{ display:block; font-size:15px; font-weight:700; color:var(--ink); font-family:"Inter",sans-serif; }
   .thumb{ width:100%; border-radius:6px; margin-top:10px; max-height:200px; object-fit:cover; border:1px solid var(--line); display:block; }
   .empty{ color:var(--muted); font-size:14.5px; padding:6px 0 0; }
 
@@ -122,7 +122,7 @@
   @keyframes achvPop{ 0%{ opacity:0; transform:scale(.82) translateY(10px); } 70%{ transform:scale(1.03); } 100%{ opacity:1; transform:none; } }
   .achv-icon{ color:var(--accent); filter:drop-shadow(0 0 20px var(--accent-dim)); margin-bottom:6px; }
   .achv-label{ font-size:13px; color:var(--muted); font-weight:600; }
-  .achv-title{ font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:28px; letter-spacing:-.01em; color:var(--ink); margin:4px 0 10px; }
+  .achv-title{ font-family:"Inter",sans-serif; font-weight:800; font-size:28px; letter-spacing:-.01em; color:var(--ink); margin:4px 0 10px; }
   .achv-sub{ font-size:14px; color:var(--muted); line-height:1.6; margin:0 0 18px; }
 
   /* Today's race: raw counts, not the fairness-adjusted weekly score, so it is simple enough
@@ -145,7 +145,7 @@
   .race-item .ri-status{ font-weight:600; }
   .race-item .ri-status.live{ color:var(--accent); }
   .race-item .ri-status.pending{ color:var(--faint); }
-  .race-rank{ font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:13px; color:var(--faint); width:16px; text-align:center; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .race-rank{ font-family:"Inter",sans-serif; font-weight:700; font-size:13px; color:var(--faint); width:16px; text-align:center; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
   .race-row.lead .race-rank, .race-row.lead .race-name{ color:var(--accent); }
   .race-row.lead .race-fill{ background:var(--accent); box-shadow:0 0 12px var(--accent-dim); }
   .race-row.me .race-name{ text-decoration:underline; text-decoration-color:var(--line-strong); text-decoration-thickness:2px; }
@@ -153,7 +153,7 @@
   .race-main{ flex:1; min-width:0; }
   .race-top{ display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; margin-bottom:4px; gap:8px; }
   .race-name{ font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .race-count{ font-family:"Bricolage Grotesque",sans-serif; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; flex-shrink:0; }
+  .race-count{ font-family:"Inter",sans-serif; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; flex-shrink:0; }
   .race-track{ height:5px; border-radius:3px; background:var(--line); overflow:hidden; }
   .race-fill{ height:100%; background:var(--faint); border-radius:3px; transition:width .5s cubic-bezier(.2,.8,.3,1); }
   .race-gap{ font-size:10.5px; color:var(--muted); margin-top:4px; }
@@ -162,12 +162,13 @@
   /* The two numbers that make the race personal: who's ahead, and exactly how far you are
      from them right now. */
   .race-stats{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
-  .race-stat{ background:#140F0A; border:1px solid var(--line); border-radius:7px; padding:10px 12px; }
-  .race-stat-leader{ border-color:var(--accent); background:linear-gradient(135deg, var(--accent-dim), #140F0A 70%); }
+  .race-stat{ background:var(--field); border:1px solid var(--line); border-radius:7px; padding:10px 12px; }
+  .race-stat-leader{ border-color:var(--accent); background:linear-gradient(135deg, var(--accent-dim), var(--field) 70%); }
   .race-stat-label{ font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
   .race-stat-value{ font-size:12.5px; font-weight:700; color:var(--ink); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .race-stat-big{ font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:22px; color:var(--ink); margin-top:2px; }
+  .race-stat-big{ font-family:"Inter",sans-serif; font-weight:800; font-size:22px; color:var(--ink); margin-top:2px; }
 </style>
+<link rel="stylesheet" href="nexus.css">
 </head>
 <body>
 <div class="filmwrap">

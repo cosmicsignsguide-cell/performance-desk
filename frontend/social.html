@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-nx="social">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
 <title>PG Social</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;
@@ -19,11 +19,11 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:14px/1.5 "Hanken Grotesk",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+body{background:var(--bg);color:var(--text);font:14px/1.5 "Inter",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 a{color:inherit}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-h1,h2,h3{font-family:"Bricolage Grotesque","Hanken Grotesk",sans-serif;letter-spacing:-.018em;margin:0;font-weight:700;text-wrap:balance}
+h1,h2,h3{font-family:"Inter","Inter",sans-serif;letter-spacing:-.018em;margin:0;font-weight:700;text-wrap:balance}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .grow{flex:1}
@@ -39,7 +39,7 @@ header.top{background:var(--head);color:var(--head-ink)}
 header.top .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
 .logo{display:flex;align-items:center;gap:9px;text-decoration:none}
 .logo img{display:block;height:30px;width:auto}
-.logo b{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+.logo b{font-family:"Inter",sans-serif;font-size:20px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
 #brandslot{border-left:1px solid var(--head-line);padding-left:12px}
 .brandname{font-weight:600;color:var(--head-dim)}
 #brandslot select{background:var(--head);color:var(--head-ink);border:1px solid var(--head-line);border-radius:8px;padding:5px 8px;font-weight:600}
@@ -74,8 +74,8 @@ main{padding:0 0 70px}
 
 /* overview lede */
 .lede{padding:30px 0 16px}
-.lede h1{font-size:15px;font-weight:600;font-family:"Hanken Grotesk",sans-serif;color:var(--faint);letter-spacing:0}
-.lede p{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;line-height:1.22;font-weight:700;letter-spacing:-.022em;margin:6px 0 0;max-width:900px;text-wrap:balance}
+.lede h1{font-size:15px;font-weight:600;font-family:"Inter",sans-serif;color:var(--faint);letter-spacing:0}
+.lede p{font-family:"Inter",sans-serif;font-size:30px;line-height:1.22;font-weight:700;letter-spacing:-.022em;margin:6px 0 0;max-width:900px;text-wrap:balance}
 
 /* scoreboard */
 .board{overflow:hidden}
@@ -90,7 +90,7 @@ button.brow:hover{background:color-mix(in srgb,var(--bg) 70%,var(--panel))}
 .who2 small{display:block;color:var(--faint);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cell{min-width:0;display:block}
 .cell .lbl{display:none}
-.cell b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:23px;font-weight:700;letter-spacing:-.022em;line-height:1.2;white-space:nowrap}
+.cell b{display:block;font-family:"Inter",sans-serif;font-size:23px;font-weight:700;letter-spacing:-.022em;line-height:1.2;white-space:nowrap}
 .cell small{display:block;color:var(--faint);font-size:12px}
 .split{display:block;height:5px;border-radius:5px;background:var(--strong);overflow:hidden;margin:4px 0 2px;max-width:130px}
 .split i{display:block;height:100%;background:var(--pc,var(--brand));border-radius:5px}
@@ -104,7 +104,7 @@ a.feat:hover,a.tile:hover{border-color:var(--strong)}
 .fb2{padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .fk{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--dim)}
 .fnum{display:flex;align-items:baseline;gap:6px;margin-top:2px}
-.fnum b{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.fnum b{font-family:"Inter",sans-serif;font-size:30px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
 .fnum span{color:var(--faint);font-size:12.5px}
 
 /* posts */
@@ -113,7 +113,7 @@ a.feat:hover,a.tile:hover{border-color:var(--strong)}
 .thumb .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font-weight:600;font-size:12.5px}
 .chip{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.7);color:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
 .over{position:absolute;left:0;right:0;bottom:0;padding:28px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;display:flex;align-items:baseline;gap:5px}
-.over b{font-family:"Bricolage Grotesque",sans-serif;font-size:23px;font-weight:800;letter-spacing:-.02em}
+.over b{font-family:"Inter",sans-serif;font-size:23px;font-weight:800;letter-spacing:-.02em}
 .over span{font-size:12px;opacity:.85}
 .mult{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;background:var(--bg);color:var(--faint);white-space:nowrap}
 .mult.hi{background:var(--text);color:var(--panel)}
@@ -134,12 +134,12 @@ select.sel{border:1px solid var(--border);background:var(--panel);border-radius:
 .phero a:hover{text-decoration:underline}
 .phero .av{width:54px;height:54px}
 .pfol{margin-left:auto;text-align:right}
-.pfol b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:38px;font-weight:800;letter-spacing:-.028em;line-height:1.05}
+.pfol b{display:block;font-family:"Inter",sans-serif;font-size:38px;font-weight:800;letter-spacing:-.028em;line-height:1.05}
 .pfol span{color:var(--faint);font-size:13px}
 .kpis{display:flex;flex-wrap:wrap;overflow:hidden}
 .kpi{flex:1 1 144px;padding:14px 14px;box-shadow:0 0 0 .5px var(--line)}
 .kpi .k{color:var(--faint);font-size:12.5px}
-.kpi .v{font-family:"Bricolage Grotesque",sans-serif;font-size:27px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-top:2px;white-space:nowrap}
+.kpi .v{font-family:"Inter",sans-serif;font-size:27px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-top:2px;white-space:nowrap}
 .kpi .n{color:var(--faint);font-size:12px;margin-top:1px}
 
 /* charts */
@@ -151,11 +151,11 @@ select.sel{border:1px solid var(--border);background:var(--panel);border-radius:
 .chart .legend{display:flex;gap:14px;font-size:12.5px;color:var(--dim);margin:6px 0 4px;flex-wrap:wrap}
 .chart .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
-.chart svg text{font:11px "Hanken Grotesk",sans-serif;fill:var(--faint)}
+.chart svg text{font:11px "Inter",sans-serif;fill:var(--faint)}
 .tipbox{position:absolute;pointer-events:none;background:var(--tip);color:var(--tip-ink);border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.45;white-space:nowrap;transform:translate(-50%,-100%);z-index:30;display:none}
 .empty{padding:26px;text-align:center;color:var(--faint)}
 .mix{display:flex;gap:26px;flex-wrap:wrap;margin:18px 0 12px}
-.mix div b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:30px;font-weight:700;letter-spacing:-.025em}
+.mix div b{display:block;font-family:"Inter",sans-serif;font-size:30px;font-weight:700;letter-spacing:-.025em}
 .mix div span{color:var(--faint);font-size:12.5px;display:flex;align-items:center;gap:6px}
 .mix i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .mixbar{display:flex;gap:2px;height:16px;border-radius:6px;overflow:hidden}
@@ -222,7 +222,7 @@ table.t tr:last-child td{border-bottom:0}
 .rsec{margin-top:30px}
 .rsec h2{font-size:21px;margin-bottom:4px}
 .rsec h3{font-size:16px;margin:18px 0 8px}
-.glance td b{font-family:"Bricolage Grotesque",sans-serif;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.glance td b{font-family:"Inter",sans-serif;font-size:18px;font-weight:700;letter-spacing:-.02em}
 .glance td{vertical-align:baseline}
 .reason{display:block;color:var(--dim);font-size:12.5px;margin-top:3px;white-space:normal}
 .reason b{color:var(--text);font-weight:600}
@@ -286,18 +286,18 @@ table.t tr:last-child td{border-bottom:0}
 .hero{--panel:#080D1A;--text:#FFFFFF;--faint:#93A0BD;--grid:#1C2742;--strong:#46557C;--up:#4CC38A;--down:#FF8B66;--tip:#FFFFFF;--tip-ink:#141414;
   background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:20px;margin-top:24px;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:8px 28px;padding:26px 26px 14px}
 .hero .hl{display:flex;flex-direction:column;min-width:0;padding-bottom:12px}
-.hero h1{font:600 13.5px/1.4 "Hanken Grotesk",sans-serif;color:var(--faint);letter-spacing:0}
-.hero .big{font-family:"Bricolage Grotesque",sans-serif;font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:1;margin:10px 0 2px;white-space:nowrap}
+.hero h1{font:600 13.5px/1.4 "Inter",sans-serif;color:var(--faint);letter-spacing:0}
+.hero .big{font-family:"Inter",sans-serif;font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:1;margin:10px 0 2px;white-space:nowrap}
 .hero .what{font-size:15px;font-weight:600}
 .hero .vs{margin-top:8px;color:var(--faint);font-size:13px}
 .hero .vs em.d{font-size:14px;margin-right:4px}
 .hero .by{margin-top:auto;padding-top:18px;display:grid;gap:2px}
 .hero .by button{display:flex;align-items:center;gap:9px;background:transparent;border:0;border-top:1px solid #232F4D;padding:10px 0;color:var(--text);text-align:left}
 .hero .by button:hover span{text-decoration:underline}
-.hero .by b{margin-left:auto;font-family:"Bricolage Grotesque",sans-serif;font-size:19px}
+.hero .by b{margin-left:auto;font-family:"Inter",sans-serif;font-size:19px}
 .hero .hr{min-width:0;align-self:end}
 .hero svg{display:block;width:100%;height:auto;overflow:visible}
-.hero svg text{font:11px "Hanken Grotesk",sans-serif;fill:var(--faint)}
+.hero svg text{font:11px "Inter",sans-serif;fill:var(--faint)}
 .hero .legend{display:flex;justify-content:flex-end;gap:16px;font-size:12.5px;color:var(--faint);margin:0 0 10px;flex-wrap:wrap}
 .hero .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px}
@@ -308,13 +308,13 @@ table.t tr:last-child td{border-bottom:0}
 .pcard .ph1 small{display:block;color:var(--faint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard .go{margin-left:auto;font-weight:700;font-size:12.5px;color:var(--dim);white-space:nowrap}
 .pcard .fol{padding:14px 16px 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.pcard .fol b{font-family:"Bricolage Grotesque",sans-serif;font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.pcard .fol b{font-family:"Inter",sans-serif;font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
 .pcard .fol span{color:var(--faint);font-size:12.5px}
 .pcard .st{display:grid;grid-template-columns:1.3fr .7fr;border-top:1px solid var(--line);width:100%}
 .pcard .st span{padding:10px 16px;display:block}
 .pcard .st span+span{border-left:1px solid var(--line)}
 .pcard .st i{font-style:normal;display:block;color:var(--faint);font-size:12px}
-.pcard .st b{font-family:"Bricolage Grotesque",sans-serif;font-size:23px;margin-right:6px;letter-spacing:-.02em}
+.pcard .st b{font-family:"Inter",sans-serif;font-size:23px;margin-right:6px;letter-spacing:-.02em}
 .pcard .adl{padding:0 16px 10px;color:var(--faint);font-size:12px}
 .pcard .sp{padding:4px 0 0;margin-top:auto;width:100%;min-height:52px}
 .pcard .sp .spark{height:52px}
@@ -323,7 +323,7 @@ table.t tr:last-child td{border-bottom:0}
 .wins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .win{position:relative;text-decoration:none;display:flex;flex-direction:column;min-width:0}
 .win .thumb{border-radius:16px}
-.win .rank{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;font:800 14px "Bricolage Grotesque",sans-serif}
+.win .rank{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;font:800 14px "Inter",sans-serif}
 .win .over{padding:44px 12px 10px}
 .win .over b{font-size:28px}
 .win .wk{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-top:9px}
@@ -360,7 +360,7 @@ button.kpi[aria-pressed="true"] em.d{color:var(--brand-ink)}
   .actions .primary{order:-1}
   .toolbar .tabs{display:none}
   .toolbar .wrap{min-height:64px}
-  .ptitle{display:block;font:800 21px "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+  .ptitle{display:block;font:800 21px "Inter",sans-serif;letter-spacing:-.02em}
 }
 @media (min-width:1100px) and (max-height:720px){
   header.top .wrap{padding:14px 12px;gap:9px}
@@ -381,6 +381,7 @@ button.kpi[aria-pressed="true"] em.d{color:var(--brand-ink)}
 @media print{ body{padding-left:0} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
+<link rel="stylesheet" href="nexus.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
