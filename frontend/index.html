@@ -988,43 +988,13 @@ textarea.upd{width:100%;min-height:240px;border:1px solid var(--border);border-r
 @media (min-width:1000px){ .sky{max-width:calc(100vw - 460px)} }
 @media (max-width:760px){ .sky{padding:20px 10px 96px 38px} .sky-plot{height:220px} .sky-line{left:-38px;right:-10px} .sky-tick{left:-34px} .sky-cols{gap:3px} }
 @media (prefers-reduced-motion:reduce){ .sky-bar{animation:none} }
-/* Cursor: a targeting reticle, because the whole desk is about hitting a target. Idle it is a crosshair
-   that trails the mouse. Over a row, a column or a button it locks on: four brackets snap to that
-   element's edges and a small tag says what it is and how far it is from target. Real mouse only. */
+/* Cursor: the orange arrow, handed to the operating system so it moves with the mouse with no delay.
+   It used to be a drawn element that chased the pointer frame by frame, which felt slow. */
 @media (hover:hover) and (pointer:fine){
-  html.cx, html.cx *{cursor:none!important}
-  html.cx input,html.cx textarea,html.cx select,html.cx [contenteditable]{cursor:text!important}
-  html.cx .wall,html.cx .wall *{cursor:default!important}
+  body{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 20 22'%3E%3Cpath d='M2.5 2 2.5 17.2 6.4 13.6 9 19.6 11.9 18.4 9.3 12.5 14.8 12.5Z' fill='%23FF5A1F' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2,auto}
+  input,textarea,[contenteditable]{cursor:text}
+  select,input[type=checkbox],input[type=radio],input[type=range]{cursor:pointer}
 }
-.cur-dot,.cur-ring,.cur-tag{position:fixed;left:0;top:0;pointer-events:none;z-index:10000;opacity:0;transition:opacity .2s ease}
-html.cx-on .cur-dot,html.cx-on .cur-ring,html.cx-on .cur-tag.show{opacity:1}
-html.cx-text .cur-dot,html.cx-text .cur-ring,html.cx-text .cur-tag{opacity:0!important}
-.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#FF5A1F;box-shadow:0 0 0 2px rgba(255,90,31,.25),0 0 14px rgba(255,61,110,.6)}
-.cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid rgba(255,90,31,.55);
-  transition:opacity .2s ease,width .24s cubic-bezier(.2,.8,.2,1),height .24s cubic-bezier(.2,.8,.2,1),margin .24s cubic-bezier(.2,.8,.2,1),border-radius .24s ease,border-color .2s ease,background .2s ease}
-.cur-ring::before,.cur-ring::after{content:"";position:absolute;background:rgba(255,90,31,.8);transition:opacity .15s}
-.cur-ring::before{left:-9px;right:-9px;top:50%;height:1.5px;margin-top:-.75px;-webkit-mask:linear-gradient(90deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px));mask:linear-gradient(90deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px))}
-.cur-ring::after{top:-9px;bottom:-9px;left:50%;width:1.5px;margin-left:-.75px;-webkit-mask:linear-gradient(180deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px));mask:linear-gradient(180deg,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px))}
-.cur-ring i{position:absolute;width:14px;height:14px;border:2.5px solid #FF3D6E;opacity:0;transition:opacity .15s ease;border-radius:2px}
-.cur-ring i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0} .cur-ring i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0}
-.cur-ring i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0} .cur-ring i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0}
-.cur-ring.lock{border-color:transparent;border-radius:6px;background:rgba(255,90,31,.045)}
-.cur-ring.lock::before,.cur-ring.lock::after{opacity:0}
-.cur-ring.lock i{opacity:1}
-.cur-ring.down{background:rgba(255,61,110,.12)}
-.cur-ring:not(.lock).hot{border-color:rgba(255,61,110,.9)}
-.cur-tag{margin:18px 0 0 18px;padding:5px 10px;border-radius:7px;background:#FF5A1F;background:var(--sig,#FF5A1F);color:#fff;font:600 12px/1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 20px -8px rgba(255,61,110,.6);transition:opacity .15s ease}
-@media (hover:none),(pointer:coarse){ .cur-dot,.cur-ring,.cur-tag{display:none} }
-/* Cursor v2: a plain arrow that everyone recognises, with a soft halo that follows it. Over anything
-   clickable the halo swells and a small word says what a click will do. The old crosshair and brackets
-   are hidden rather than removed so the script below stays unchanged. */
-.cur-dot{width:20px;height:22px;margin:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 20 22'%3E%3Cpath d='M2.5 2 2.5 17.2 6.4 13.6 9 19.6 11.9 18.4 9.3 12.5 14.8 12.5Z' fill='%23FF5A1F' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 0 0/20px 22px;box-shadow:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
-.cur-ring{width:30px;height:30px;margin:-15px 0 0 -15px;border:0;background:radial-gradient(circle,rgba(255,90,31,.26),rgba(255,61,110,.10) 55%,transparent 72%)}
-.cur-ring::before,.cur-ring::after,.cur-ring i{display:none!important}
-.cur-ring:not(.lock).hot{width:52px;height:52px;margin:-26px 0 0 -26px;border:0;background:radial-gradient(circle,rgba(255,90,31,.34),rgba(255,61,110,.14) 58%,transparent 74%)}
-.cur-ring.lock{border:1.5px solid rgba(255,90,31,.7);border-radius:10px;background:rgba(255,90,31,.07)}
-.cur-ring.down{transform-origin:center}
-.cur-tag{margin:24px 0 0 16px;padding:4px 9px;border-radius:999px;font:600 11.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.01em}
 
 .glow{position:relative}
 .glow::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;
@@ -2699,34 +2669,6 @@ function plCardHTML(o){
     +(x.flags.length?'<div class="pf-flags"><b>'+x.flags.length+' flag'+(x.flags.length>1?'s':'')+'</b>'+x.flags.slice(0,3).map(f=>'<div class="pf-flag '+f.sev+'">'+esc(String(f.text).slice(0,110))+'</div>').join('')+'</div>':'<div class="pf-flags none">No open flags</div>')
     +'<button class="pf-go mag" type="button" data-act="nav" data-client="'+esc(c.id)+'">Open client &rarr;</button>';
 }
-/* Custom cursor, see the CSS above. The system cursor is only hidden once this has started, so if the
-   script ever fails the page still has a pointer. */
-(function(){
-  if(!(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches)) return;
-  const root=document.documentElement, dot=document.createElement('div'), ring=document.createElement('div'), tag=document.createElement('div');
-  dot.className='cur-dot'; ring.className='cur-ring'; ring.innerHTML='<i></i><i></i><i></i><i></i>'; tag.className='cur-tag'; document.body.append(ring,dot,tag);
-  let x=-100,y=-100,rx=-100,ry=-100,live=false,lockEl=null;
-  const HOT='button,a,[data-act],.prow,.sky-col,summary,[role=button],label,.mag,[data-pl-close]', TXT='input,textarea,select,[contenteditable]';
-  const say=el=>{ const id=el&&el.dataset&&el.dataset.pl, o=id&&window.__pl&&window.__pl[id];
-    if(o) return o.x.c.name.replace(' (sample)','')+'  '+(o.r.dev==null?'no target':(Math.round(Math.abs(o.r.dev*100))===0?'on target':(o.r.dev>0?'+':'\u2212')+Math.round(Math.abs(o.r.dev*100))+'%'));
-    const t=(el.getAttribute&&(el.getAttribute('data-cursor')||el.getAttribute('aria-label')))||''; if(t&&t.length<30) return t; const n=el.tagName; return n==='A'?'Open':(n==='LABEL'?'Select':(n==='BUTTON'||n==='SUMMARY'||(el.getAttribute&&el.getAttribute('role')==='button')?'Click':'')); };
-  document.addEventListener('mousemove',e=>{ x=e.clientX; y=e.clientY; if(!live){ live=true; rx=x; ry=y; root.classList.add('cx','cx-on'); } },{passive:true});
-  document.addEventListener('mouseover',e=>{ const t=e.target; if(!t.closest) return; const h=t.closest(HOT);
-    root.classList.toggle('cx-text',!!t.closest(TXT)); ring.classList.toggle('hot',!!h);
-    lockEl=null; if(h){ const r=h.getBoundingClientRect(); if(r.width<1250&&r.height<340&&r.width>10&&r.height>10) lockEl=h; }
-    ring.classList.toggle('lock',!!lockEl);
-    const txt=h?say(h):''; tag.textContent=txt; tag.classList.toggle('show',!!txt); });
-  document.addEventListener('mousedown',()=>ring.classList.add('down')); document.addEventListener('mouseup',()=>ring.classList.remove('down'));
-  document.addEventListener('mouseleave',()=>root.classList.remove('cx-on')); document.addEventListener('mouseenter',()=>{ if(live) root.classList.add('cx-on'); });
-  (function loop(){
-    let tx=x,ty=y;
-    if(lockEl&&lockEl.isConnected){ const r=lockEl.getBoundingClientRect(), p=4; tx=r.left+r.width/2; ty=r.top+r.height/2;
-      ring.style.width=(r.width+p*2)+'px'; ring.style.height=(r.height+p*2)+'px'; ring.style.margin=(-(r.height+p*2)/2)+'px 0 0 '+(-(r.width+p*2)/2)+'px'; }
-    else { if(lockEl){ lockEl=null; ring.classList.remove('lock'); } ring.style.width=ring.style.height=ring.style.margin=''; }
-    const k=lockEl?.34:.22; rx+=(tx-rx)*k; ry+=(ty-ry)*k;
-    dot.style.transform='translate3d('+x+'px,'+y+'px,0)'; ring.style.transform='translate3d('+rx.toFixed(1)+'px,'+ry.toFixed(1)+'px,0)'; tag.style.transform='translate3d('+x+'px,'+y+'px,0)';
-    requestAnimationFrame(loop); })();
-})();
 /* Pointer effects: a soft light that follows the cursor inside .glow surfaces, and buttons that lean
    toward the cursor. Both are decoration only, and both stay off for touch and for reduced motion. */
 (function(){
