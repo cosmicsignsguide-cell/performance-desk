@@ -2276,11 +2276,19 @@ async function freshFor(id){
     if(!r.ok) return;
     const j=await r.json(); f.ts=Date.now(); f.at=j.at||'';
     const key=x=>x.clientId+'|'+x.date+'|'+x.platform, by=new Map((j.rows||[]).filter(x=>x&&x.clientId===id).map(x=>[key(x),x]));
-    D.daily=D.daily.map(x=>{ const n=by.get(key(x)); if(!n) return x; by.delete(key(x)); return {...x,...n}; });
-    for(const n of by.values()) D.daily.push(n);
+    mergeFresh(by,key);
     if(state.view==='client'&&state.clientId===id){ animateNext=false; const y=window.scrollY; render(); window.scrollTo(0,y); }
   }catch(e){ console.warn('could not refresh yesterday and today',e); }
   finally{ f.busy=false; }
+}
+// The fresh rows are whole-account rows, so they go into the raw copy (D._raw) and never straight
+// into what the page reads: a client pinned to a campaign segment (Berkowits Products) would
+// otherwise show the whole account's spend for yesterday and today. A new array makes applySeg()
+// split them again on the next render.
+function mergeFresh(by,key){
+  const list=(D._raw?D._raw.daily:D.daily).map(x=>{ const n=by.get(key(x)); if(!n) return x; by.delete(key(x)); return {...x,...n}; });
+  for(const n of by.values()) list.push(n);
+  if(D._raw) D._raw={...D._raw,daily:list}; else D.daily=list;
 }
 function asOf(id){ const f=FRESHC[id]; if(!f||!f.at) return ''; return ', as of '+new Date(f.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}); }
 const LGSTATE={};   // the lead gen view keeps its tab and sort across re-renders
