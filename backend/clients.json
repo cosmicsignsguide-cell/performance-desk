@@ -1839,7 +1839,8 @@
     "campaignDays": 60,
     "googleAdsColumns": true,
     "exactMoney": true,
-    "metaPurchase": "ConfmPageView"
+    "metaPurchase": "ConfmPageView",
+    "metaPurchaseEvent": "ConfmPageView"
   },
   {
     "id": "berkowits-services",

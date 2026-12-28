@@ -193,7 +193,9 @@ async function syncClient(store, client, { mode, days, sources: onlySources = nu
       const needHist = !backfill && !histOk(source);
       // Google's by-click-time columns keep changing for past days as late conversions come in, so a
       // client shown in those columns has a longer stretch re-read than the usual 1 or 7 days.
-      const lateDays = source === 'google' && client.googleAdsColumns ? (mode === 'hourly' ? 35 : 95) : 0;
+      const lateDays = source === 'google' && client.googleAdsColumns ? (mode === 'hourly' ? 35 : 95)
+        // A campaign renamed into or out of a segment moves past days too (Berkowits Meta).
+        : source === 'meta' && client.metaPurchaseEvent && mode === 'daily' ? 35 : 0;
       const since = backfill ? restateSince
         : lateDays ? addDays(today, -lateDays)
         : needHist ? addDays(today, -Math.max(config.historyDays, MIN_HISTORY + 1))

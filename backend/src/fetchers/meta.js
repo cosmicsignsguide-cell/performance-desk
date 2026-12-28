@@ -40,6 +40,26 @@ const STD_PURCHASE = ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_
 // different clients cannot mix them up.
 const purchaseCtx = new AsyncLocalStorage();
 const PURCHASE_ = () => purchaseCtx.getStore() || STD_PURCHASE;
+// A custom pixel event by name (Berkowits: ConfmPageView). Meta's `actions` only has one total for all
+// custom events together; each event on its own, the Ads Manager column, is under `conversions` and
+// `conversion_values`. Those are asked for and folded into actions, so every reader below sees them.
+const EVENT_PREFIX = 'offsite_conversion.fb_pixel_custom.';
+const namedEvents = () => PURCHASE_().filter((t) => t.startsWith(EVENT_PREFIX));
+function askNamed(url) {
+  if (!namedEvents().length) return url;
+  const u = new URL(url), f = (u.searchParams.get('fields') || '').split(',');
+  if (!f.includes('actions')) return url;
+  for (const x of ['conversions', 'conversion_values']) if (!f.includes(x)) f.push(x);
+  u.searchParams.set('fields', f.join(','));
+  return u.toString();
+}
+function foldNamed(rows) {
+  for (const t of namedEvents()) for (const r of rows) for (const [from, to] of [['conversions', 'actions'], ['conversion_values', 'action_values']]) {
+    const hit = (r[from] || []).find((x) => x.action_type === t);
+    if (hit) r[to] = [...(r[to] || []).filter((x) => x.action_type !== t), hit];
+  }
+  return rows;
+}
 const LEAD = ['lead', 'onsite_conversion.lead_grouped', 'offsite_conversion.fb_pixel_lead'];
 // Brands whose ads start WhatsApp or Messenger chats (SkySham, SkyTours) get most of their leads as
 // conversations, not form fills. For a client with metaLead 'conversations' a lead is a form lead
@@ -155,7 +175,7 @@ async function metaGet(url) {
 
 async function paged(url) {
   const out = [];
-  let next = url;
+  let next = askNamed(url);
   while (next) {
     let body;
     try { body = await metaGet(next); }
@@ -172,7 +192,7 @@ async function paged(url) {
     out.push(...(body.data || []));
     next = body.paging?.next || null;
   }
-  return out;
+  return foldNamed(out);
 }
 
 // Meta answers a query it considers too heavy with a 500 and this message. Retrying the same query
@@ -597,6 +617,9 @@ async function purchaseTypes(client, id) {
   // metaPurchase (a custom conversion's name) wins when it resolves; metaPurchaseTypes is then
   // only the fallback, so a renamed or missing conversion never drops sales to zero.
   const fallback = Array.isArray(client.metaPurchaseTypes) && client.metaPurchaseTypes.length ? client.metaPurchaseTypes : STD_PURCHASE;
+  // A pixel event, not a custom conversion: counted by its own name only, with no fallback, so other
+  // custom events never get added to it.
+  if (client.metaPurchaseEvent) return [EVENT_PREFIX + client.metaPurchaseEvent];
   if (!client.metaPurchase && !client.metaPurchaseId) return fallback;
   const key = `${id}|${String(client.metaPurchase).toLowerCase()}|${client.metaPurchaseId || ''}`;
   if (!convCache.has(key) && client.metaPurchaseId) {
