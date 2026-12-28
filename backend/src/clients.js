@@ -91,6 +91,7 @@ export function normalizeClient(c) {
     // Lead gen view (Berkowits Services): campaigns whose name contains this text, on Meta and Google.
     leadgen: c.leadgen && typeof c.leadgen === 'object' ? { match: String(c.leadgen.match || 'Service'), also: Array.isArray(c.leadgen.also) ? c.leadgen.also.map(String).filter(Boolean) : [], since: /^\d{4}-\d{2}-\d{2}$/.test(c.leadgen.since || '') ? c.leadgen.since : '' } : null,
     campaignDays: Number(c.campaignDays) || 0, entityDays: Number(c.entityDays) || 0,
+    googleAdsColumns: c.googleAdsColumns === true,   // Google sales and orders as the Google Ads screen shows them
     metaPurchaseTypes: Array.isArray(c.metaPurchaseTypes) ? c.metaPurchaseTypes.map(String).filter(Boolean) : [],
     // A sister page for the same brand (Berkowits Products <-> Services + Grow): [id, button label].
     pair: c.pair && c.pair.id ? { id: String(c.pair.id), label: String(c.pair.label || c.pair.id) } : null,

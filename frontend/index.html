@@ -2037,6 +2037,7 @@ function summarize(D,c,range){
 const SYM={INR:'₹',USD:'$',AED:'AED ',AUD:'A$',CAD:'C$',LKR:'Rs ',GBP:'£',EUR:'€'};
 function fmtMoney(v,c){ const cur=(c&&c.currency)||'INR'; const s=SYM[cur]||cur+' '; if(v===null||!isFinite(v)) return 'n/a'; const a=Math.abs(v); if(cur==='INR'){ if(a>=1e7) return s+(v/1e7).toFixed(2)+' Cr'; if(a>=1e5) return s+(v/1e5).toFixed(1)+' L'; return s+Math.round(v).toLocaleString('en-IN'); } if(a>=1e6) return s+(v/1e6).toFixed(2)+'M'; if(a>=1e4) return s+(v/1e3).toFixed(1)+'K'; return s+Math.round(v).toLocaleString('en-US'); }
 function fmtNum(v){ return isFinite(v)?Math.round(v).toLocaleString('en-IN'):'n/a' }
+function fmtQty(v){ const q=Math.round(v*100)/100; return isFinite(q)&&!Number.isInteger(q)?q.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):fmtNum(v) }
 function fmtX(v){ return v!==null&&isFinite(v)?v.toFixed(2)+'x':'n/a' }
 function fmtPct(v){ return v===null||!isFinite(v)?'n/a':v.toFixed(1)+'%' }
 function pct(v){ return isFinite(v)?Math.round(v*100)+'%':'n/a' }
@@ -3350,7 +3351,7 @@ function ecomKpis(x,V){
     card(cls,src,ICONS.spend,name+' spend',fmtMoney(o.spend,c),o.spend?d(o.spend,po.spend):'no spend in this period','',cls==='kc-mix'?['Meta \u00b7 Google',fmtMoney(C.m.spend,c)+' \u00b7 '+fmtMoney(C.g.spend,c)]:['Share',share(o.spend,C.a.spend)],m14(pf,m=>m.spend),'money'),
     card(cls,src,ICONS.target,name+' sales',fmtMoney(o.revenue,c),o.revenue||po.revenue?d(o.revenue,po.revenue):'none reported','',['AOV',o.purchases?fmtMoney(o.revenue/o.purchases,c):'--'],m14(pf,m=>m.revenue),'money'),
     card(cls,src,ICONS.trend,name+' ROAS',o.spend?fmtX(roas(o.revenue,o.spend)):'--',o.spend?d(roas(o.revenue,o.spend),roas(po.revenue,po.spend)):'needs spend',o.spend?t(roas(o.revenue,o.spend)):'',tgt,m14(pf,m=>m.spend?m.revenue/m.spend:0),'x'),
-    card(cls,src,ICONS.bag,name+' orders',fmtNum(o.purchases),o.purchases||po.purchases?d(o.purchases,po.purchases):'none reported','',['CPA',o.purchases?fmtMoney(o.spend/o.purchases,c):'--'],m14(pf,m=>m.purchases),'num'),
+    card(cls,src,ICONS.bag,name+' orders',fmtQty(o.purchases),o.purchases||po.purchases?d(o.purchases,po.purchases):'none reported','',['CPA',o.purchases?fmtMoney(o.spend/o.purchases,c):'--'],m14(pf,m=>m.purchases),'num'),
   ];
   const g=plat(C.g,P.g,isG,'kc-google',['google'],'Google');
   // Google by conversion time: each conversion sits on the day it happened rather than on the day of
