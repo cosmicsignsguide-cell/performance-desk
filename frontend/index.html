@@ -2035,7 +2035,7 @@ function summarize(D,c,range){
 
 /* ============================== FORMAT =================================== */
 const SYM={INR:'₹',USD:'$',AED:'AED ',AUD:'A$',CAD:'C$',LKR:'Rs ',GBP:'£',EUR:'€'};
-function fmtMoney(v,c){ const cur=(c&&c.currency)||'INR'; const s=SYM[cur]||cur+' '; if(v===null||!isFinite(v)) return 'n/a'; const a=Math.abs(v); if(cur==='INR'){ if(a>=1e7) return s+(v/1e7).toFixed(2)+' Cr'; if(a>=1e5) return s+(v/1e5).toFixed(1)+' L'; return s+Math.round(v).toLocaleString('en-IN'); } if(a>=1e6) return s+(v/1e6).toFixed(2)+'M'; if(a>=1e4) return s+(v/1e3).toFixed(1)+'K'; return s+Math.round(v).toLocaleString('en-US'); }
+function fmtMoney(v,c){ const cur=(c&&c.currency)||'INR'; const s=SYM[cur]||cur+' '; if(v===null||!isFinite(v)) return 'n/a'; const a=Math.abs(v); if(c&&c.exactMoney) return s+v.toLocaleString(cur==='INR'?'en-IN':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); if(cur==='INR'){ if(a>=1e7) return s+(v/1e7).toFixed(2)+' Cr'; if(a>=1e5) return s+(v/1e5).toFixed(1)+' L'; return s+Math.round(v).toLocaleString('en-IN'); } if(a>=1e6) return s+(v/1e6).toFixed(2)+'M'; if(a>=1e4) return s+(v/1e3).toFixed(1)+'K'; return s+Math.round(v).toLocaleString('en-US'); }
 function fmtNum(v){ return isFinite(v)?Math.round(v).toLocaleString('en-IN'):'n/a' }
 function fmtQty(v){ const q=Math.round(v*100)/100; return isFinite(q)&&!Number.isInteger(q)?q.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):fmtNum(v) }
 function fmtX(v){ return v!==null&&isFinite(v)?v.toFixed(2)+'x':'n/a' }

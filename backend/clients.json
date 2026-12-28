@@ -1838,6 +1838,7 @@
     },
     "campaignDays": 60,
     "googleAdsColumns": true,
+    "exactMoney": true,
     "metaPurchase": "ConfmPageView"
   },
   {
