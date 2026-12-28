@@ -27,7 +27,10 @@ jobs:
           -----END PUBLIC KEY-----
           PEM
           curl -sS --max-time 90 "$API/health" >/dev/null || true
-          curl -sS --max-time 540 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=verifygoogle&client=berkowits&days=28" -o out.json -w "call HTTP %{http_code}\n"
+          : > out.json
+          for r in 2026-12-27:2026-12-27 2026-12-28:2026-12-28 2026-12-21:2026-12-27 2026-12-01:2026-12-28; do
+            curl -sS --max-time 300 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=metamtd:berkowits:$r" -w "\\n" >> out.json
+          done
           echo "done at $(TZ=Asia/Kolkata date +%H:%M)"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
           gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
