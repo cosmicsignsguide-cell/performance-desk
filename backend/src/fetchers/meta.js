@@ -737,13 +737,13 @@ export async function diagConvs(client, date, like) {
 export async function diagRange(client, since, until) {
   const out = {};
   const seg = client.segment && client.segment.match && client.segment.match.meta;
-  const pick = (row) => { const t = {}; for (const a of row.actions || []) if (/offsite_conversion\.fb_pixel_custom|purchase|offsite_conversion\.custom/i.test(a.action_type)) (t[a.action_type] = t[a.action_type] || {}).n = Number(a.value); for (const a of row.action_values || []) if (/offsite_conversion\.fb_pixel_custom|purchase|offsite_conversion\.custom/i.test(a.action_type)) (t[a.action_type] = t[a.action_type] || {}).v = Number(a.value); return { spend: Number(row.spend || 0), types: t }; };
+  const pick = (row) => { const t = {}; for (const a of row.actions || []) if (/offsite_conversion\.fb_pixel_custom|purchase|offsite_conversion\.custom/i.test(a.action_type)) (t[a.action_type] = t[a.action_type] || {}).n = Number(a.value); for (const a of row.action_values || []) if (/offsite_conversion\.fb_pixel_custom|purchase|offsite_conversion\.custom/i.test(a.action_type)) (t[a.action_type] = t[a.action_type] || {}).v = Number(a.value); const named = {}; for (const a of row.conversions || []) (named[a.action_type] = named[a.action_type] || {}).n = Number(a.value); for (const a of row.conversion_values || []) (named[a.action_type] = named[a.action_type] || {}).v = Number(a.value); return { spend: Number(row.spend || 0), types: t, named }; };
   for (const id of metaIds(client)) {
     const r = {};
     for (const [name, filt, uni] of [['segment', seg, false], ['segmentUnified', seg, true], ['account', null, false], ['accountUnified', null, true]]) {
       if (!filt && name.startsWith('segment') && !seg) continue;
       try {
-        const params = { level: 'account', time_range: JSON.stringify({ since, until }), fields: 'spend,actions,action_values' };
+        const params = { level: 'account', time_range: JSON.stringify({ since, until }), fields: 'spend,actions,action_values,conversions,conversion_values' };
         if (uni) params.use_unified_attribution_setting = 'true'; else params.action_attribution_windows = JSON.stringify(config.meta.attribution.split(','));
         if (filt) params.filtering = JSON.stringify([{ field: 'campaign.name', operator: 'CONTAIN', value: filt }]);
         const b = await metaGet(`${BASE()}/act_${id}/insights?${new URLSearchParams({ access_token: config.meta.token, ...params })}`);
