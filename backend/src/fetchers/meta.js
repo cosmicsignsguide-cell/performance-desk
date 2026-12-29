@@ -573,6 +573,12 @@ export async function listAccounts() {
   for (let i = 0; url && i < 20; i++) { const b = await metaGet(url); out.push(...(b.data || [])); url = b.paging?.next || ''; }
   return out;
 }
+// The same list with each account's last 7 days of spend, in the same calls. Read only.
+export async function listAccountsSpend() {
+  const out = []; let url = `${BASE()}/me/adaccounts?${new URLSearchParams({ access_token: config.meta.token, fields: 'name,account_id,currency,business_name,insights.date_preset(last_7d){spend}', limit: '50' })}`;
+  for (let i = 0; url && i < 40; i++) { const b = await metaGet(url); out.push(...(b.data || []).map((a) => ({ id: a.account_id, name: a.name, business: a.business_name || '', currency: a.currency || '', spend: Number(a.insights?.data?.[0]?.spend || 0) }))); url = b.paging?.next || ''; }
+  return out;
+}
 // Spend over the last 30 days for one account, for the access check. Read only.
 export async function recentSpend(actId) {
   const q = new URLSearchParams({ access_token: config.meta.token, fields: 'spend', date_preset: 'last_30d' });

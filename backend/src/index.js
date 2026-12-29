@@ -716,6 +716,13 @@ async function main() {
         // (name, platform, status, 30 day spend), to check naming before filtering on it.
         // q = "adsets": for every active client, its Meta ad set names by 30 day spend, to write the
         // product categories for the "Meta by category" view.
+        // q = "unlisted": Meta ad accounts that spent in the last 7 days but are on no client, so a
+        // missing brand can be found. Names are in the answer for this one question only.
+        if (q === 'unlisted') {
+          const used = new Set((await loadClients()).flatMap((c) => String(c.accounts?.meta || '').split(',').map((x) => x.trim().replace(/^act_/, ''))));
+          try { out.unlisted = (await meta.listAccountsSpend()).filter((a) => a.spend > 0 && !used.has(a.id)); out.metaTotal = out.meta; }
+          catch (e) { out.unlistedError = String(e.message || e).slice(0, 160); }
+        }
         // q = "tz": every active client's Meta ad account timezone (from the stored tree), to set
         // a client's day boundaries when its account is not on the desk's timezone.
         if (q === 'tz') {
