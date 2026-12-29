@@ -197,6 +197,11 @@ export async function recentSpend(customerId) {
   const rows = await gaql(String(customerId), 'SELECT metrics.cost_micros FROM customer WHERE segments.date DURING LAST_30_DAYS');
   return rows.reduce((t, r) => t + num(r.metrics?.costMicros) / 1e6, 0);
 }
+// The last week day by day plus today, per campaign, for the access check. Read only.
+export async function dayCampaigns(customerId, since, until) {
+  const rows = await gaql(String(customerId), `SELECT segments.date, campaign.name, campaign.status, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date BETWEEN '${since}' AND '${until}' AND metrics.cost_micros > 0 ORDER BY segments.date`);
+  return rows.map((r) => ({ date: r.segments?.date, campaign: r.campaign?.name, status: r.campaign?.status, cost: Math.round(num(r.metrics?.costMicros) / 1e4) / 100, currency: r.customer?.currencyCode }));
+}
 export async function testToken(client) {
   const rows = await gaql(client.accounts.google, 'SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.time_zone FROM customer LIMIT 1');
   const c = rows[0]?.customer || {};

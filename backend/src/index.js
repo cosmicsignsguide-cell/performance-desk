@@ -732,6 +732,11 @@ async function main() {
             }
           } catch (e) { out.unlistedGoogleError = String(e.message || e).slice(0, 160); }
         }
+        // q = "gspend:<google id>": that account's last 7 days and today, by campaign.
+        if (/^gspend:\d{10}$/.test(q)) {
+          try { out.gspend = await google.dayCampaigns(q.slice(7), addDays(todayStr(), -7), todayStr()); }
+          catch (e) { out.gspendError = String(e.message || e).slice(0, 160); }
+        }
         // q = "tz": every active client's Meta ad account timezone (from the stored tree), to set
         // a client's day boundaries when its account is not on the desk's timezone.
         if (q === 'tz') {
