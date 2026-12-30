@@ -27,6 +27,7 @@ import { raise } from './alerts.js';
 import { handleChat, notesApi } from './chat/index.js';
 import { verifyShopify, verifyMeta, verifyGoogle } from './verify.js';
 import { auditClient } from './audit.js';
+import { runCheckup } from './checkup.js';
 import { packedKb } from './entpack.js';
 import { buildLeadgen } from './leadgen.js';
 import { buildSourceFeed } from './orderSources.js';
@@ -639,6 +640,10 @@ async function main() {
     };
     const reportBase = (req) => (process.env.DESK_REPORT_BASE || '').replace(/\/$/, '') || `https://${req.headers.host}`;
 
+    // One Health Check at a time; a second request waits for the one already running.
+    let checkupRun = null;
+    const checkupOnce = (clients) => checkupRun || (checkupRun = runCheckup(store, clients).finally(() => { checkupRun = null; }));
+
     async function runMode(mode, days, url = new URL('http://x/')) {
       await syncClientsFromFile();
       await loadShopTokens(store);   // stores connected through the install link since the last run
@@ -798,6 +803,12 @@ async function main() {
         for (const c of list) results.push(await auditClient(store, c, { days: n }));
         return { mode, days: n, clients: list.length, results: results.map((r) => [r.client, r.meta, r.google, r.shopify, r.creatives].join(' ')) };
       }
+      if (mode === 'checkup') {
+        // Health Check: only counts go back, because a scheduler's log may be public. The report
+        // itself is read by signed-in teammates from GET /checkup.
+        const r = await checkupOnce(clients);
+        return { mode, clients: r.summary.clients, summary: r.summary, tookSec: r.tookSec };
+      }
       if (mode === 'verifymeta') {
         const r = await verifyMeta(store, clients, { only: String(url.searchParams.get('client') || '').trim().toLowerCase(), days: Math.min(120, Math.max(1, parseInt(url.searchParams.get('days') || '7', 10) || 7)) });
         await store.merge('meta', 'lastRun', { verifyMeta: nowIso(), verifyMetaSummary: `${r.clean} clean, ${r.mismatched} mismatched, ${r.skipped} skipped`, verifyMetaProblems: r.problems.slice(0, 60) });
@@ -938,8 +949,10 @@ async function main() {
         if (m === 45) job('stock', () => runMode('stock', NaN)).then((r) => { if (r && r.clients?.length) log(`clock: stock done (${r.clients.length} client${r.clients.length > 1 ? 's' : ''})`); });
         if (h === 2 && m === 35) job('daily', () => runMode('daily', NaN)).then((r) => { if (r) log(`clock: daily done (${r.clients} clients)`); return job('history', () => runMode('history', NaN)); });
         if ((h === 9 || h === 16) && m === 22) hokipo();
+        // Health Check, ready before the team reaches the office.
+        if (h === 8 && m === 35) job('checkup', () => runMode('checkup', NaN));
       }, 20 * 1000);
-      log(`clock: internal schedule on (hourly at :05, daily 02:35, Hokipo 09:22 and 16:22 ${config.tz})${self ? ', keeping awake via ' + self : ', no RENDER_EXTERNAL_URL so no self-ping'}`);
+      log(`clock: internal schedule on (hourly at :05, daily 02:35, health check 08:35, Hokipo 09:22 and 16:22 ${config.tz})${self ? ', keeping awake via ' + self : ', no RENDER_EXTERNAL_URL so no self-ping'}`);
     }
 
     // The last line of defence. A background run started by /run has no request to answer to, so
@@ -1080,7 +1093,7 @@ async function main() {
       const isCreatorRoute = url.pathname.startsWith('/creator/');
       const isChatRoute = url.pathname === '/chat' || url.pathname.startsWith('/chat/');
       const isSpyRoute = url.pathname.startsWith('/spy/');
-      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh', '/social', '/socialrange'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
+      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/checkup', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh', '/social', '/socialrange'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
 
       // Two ways in, and only one of them may ever reach a browser.
       //
@@ -1127,6 +1140,20 @@ async function main() {
 
       if (!who) { res.writeHead(401); res.end('unauthorized'); return; }
       if (who !== 'sync key') log(`auth: ${url.pathname} requested by ${who}`);
+
+      // Health Check report (team only). GET reads the last one; POST starts a fresh run in the
+      // background, which the page then polls for.
+      if (url.pathname === '/checkup') {
+        if (req.method === 'POST') {
+          if (!checkupRun) {
+            await syncClientsFromFile(); await loadShopTokens(store);
+            checkupOnce(await loadClients()).catch((e) => log(`checkup FAILED ${String(e.message || e).slice(0, 200)}`));
+          }
+          res.writeHead(202, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, running: true })); return;
+        }
+        sendJsonZ(req, res, { running: !!checkupRun, report: await store.get('health', 'latest') });
+        return;
+      }
 
       // Garuda chatbot. Team members only (a signed-in teammate, never a shared key), read-only:
       // it answers from the synced data and cannot touch an ad account.
@@ -1357,7 +1384,7 @@ async function main() {
       }
 
       const asked = url.searchParams.get('mode');
-      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history', 'stock', 'social'].includes(asked) ? asked : 'hourly';
+      const mode = ['daily', 'hourly', 'sitewatch', 'weekly', 'verify', 'verifymeta', 'verifygoogle', 'creators', 'access', 'purge', 'creatives', 'audit', 'leadgen', 'history', 'stock', 'social', 'checkup'].includes(asked) ? asked : 'hourly';
       // ?days=N restates N days of history instead of the usual 7. Ignored for hourly and
       // sitewatch, which have nothing to restate.
       const days = mode === 'daily' ? parseInt(url.searchParams.get('days') || '', 10) : NaN;

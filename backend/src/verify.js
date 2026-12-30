@@ -19,7 +19,7 @@ const close = (a, b, tolAbs, tolPct) => Math.abs(a - b) <= Math.max(tolAbs, Math
 // hasn't happened yet. The timezone is the client's tz setting, else the Meta account's as stored
 // with the campaign tree; with neither, the IST yesterday stands.
 const tzCache = new Map();
-async function doneUntil(store, c, untilAll) {
+export async function doneUntil(store, c, untilAll) {
   if (!tzCache.has(c.id)) {
     let tz = c.tz || '';
     if (!tz) { try { tz = ((await store.get('entities', c.id)) || {}).account?.timezone || ''; } catch { tz = ''; } }
