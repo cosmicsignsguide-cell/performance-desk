@@ -1,6 +1,6 @@
 /* Garuda, new look (preview). Loaded only by future.html. It only adds to what the app has already
    drawn: forces the dark theme here (the saved choice for the normal page is left alone), puts the PG
-   logo in the top bar, draws a client radar, the health score and priority list, the month end forecast and a Tools menu. */
+   logo in the top bar, draws a client radar, the health score and priority list, the month end forecast, the change log and a Tools menu. */
 (function(){
   var html = document.documentElement;
   html.classList.add('fx');
@@ -347,6 +347,154 @@
     after.insertAdjacentElement('afterend', sec);
   }
 
+  /* ---- Change log: what was changed in the ad accounts, marked on the daily graphs (read only) --- */
+  var CH = {}, chKind = 'all', chDay = '', chAll = false, chClient = '';
+  var MARK = { budget:'#FF8A4C', off:'#FF4D5E', on:'#2FE0A0', new:'#4DA3FF', bid:'#C49BFF', audience:'#C49BFF' };
+  var RANK = ['off','budget','on','new','bid','audience'];
+  var TABS = [['all','All'],['budget','Budget'],['status','Paused or turned on'],['new','New'],['other','Other edits']];
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function dayName(d){ return +d.slice(8) + ' ' + MON[+d.slice(5,7) - 1]; }
+
+  function loadChanges(L, id){
+    var have = CH[id];
+    if(have && (have.status === 'loading' || Date.now() - have.at < 30 * 60 * 1000)) return have;
+    var st = CH[id] = { status:'loading', at:Date.now() };
+    var test = window.__GARUDA_CHANGES_TEST;
+    var run = test ? Promise.resolve().then(function(){ return test(id); }) : Promise.resolve(L.idToken()).then(function(tok){
+      if(!tok || !L.apiBase) throw new Error('sign in');
+      return fetch(L.apiBase + '/changes?client=' + encodeURIComponent(id), { headers:{ Authorization:'Bearer ' + tok } }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+    });
+    run.then(function(d){ CH[id] = { status:'ok', at:Date.now(), data:d }; queue(); }, function(e){ CH[id] = { status:'error', at:Date.now(), why:String(e && e.message || e) }; queue(); });
+    return st;
+  }
+
+  function kindOf(it){
+    if(it.kind !== 'status') return it.kind;
+    return /inactive|paused|removed|deleted|archived|off/i.test(String(it.to)) ? 'off' : 'on';
+  }
+  function level(what){ return /ad set/i.test(what) ? 'Ad set' : /ad group/i.test(what) ? 'Ad group' : /campaign/i.test(what) ? 'Campaign' : /\bad\b/i.test(what) ? 'Ad' : ''; }
+  function sentence(L, c, it){
+    var k = kindOf(it), name = it.name ? ': ' + it.name : '', lv = level(it.what);
+    var money = function(v){ return it.money ? L.fmtMoney(v, c) : v; };
+    var move = it.to === undefined || it.to === '' ? '' : it.from === undefined || it.from === '' ? ', now ' + money(it.to) : ', ' + money(it.from) + ' to ' + money(it.to);
+    if(it.count > 1) return it.what + ' (' + it.count + ' changes)' + name;
+    if(k === 'budget' && it.money && it.from !== '' && it.from !== undefined) return (+it.to > +it.from ? 'Budget raised' : +it.to < +it.from ? 'Budget lowered' : 'Budget changed') + name + move;
+    if((k === 'off' || k === 'on') && lv) return lv + (k === 'off' ? ' paused' : ' turned on') + name;
+    return it.what + name + move;
+  }
+
+  function markDay(day){ chDay = day; chKind = 'all'; queue(); setTimeout(function(){ var n = document.querySelector('.main-client .fx-log'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); }, 80); }
+
+  function shape(tag, attrs){ var n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); }); return n; }
+
+  function marks(L, c, items, stamp){
+    var byDay = {};
+    items.forEach(function(it){ if(MARK[kindOf(it)]) (byDay[it.date] = byDay[it.date] || []).push(it); });
+    Array.prototype.forEach.call(document.querySelectorAll('.main-client svg[role="img"]'), function(svg){
+      var label = svg.getAttribute('aria-label') || '';
+      if(!/^Daily spend and |spend, sales and ROAS per day$/.test(label)) return;
+      var key = stamp + '|' + label;
+      var old = svg.querySelector(':scope > g.fx-marks');
+      if(old && old.getAttribute('data-key') === key) return;
+      if(old) old.remove();
+      var only = /^Meta /.test(label) ? 'meta' : /^Google /.test(label) ? 'google' : '';
+      var box = svg.viewBox.baseVal, g = shape('g', { 'class':'fx-marks', 'data-key':key });
+      Array.prototype.forEach.call(svg.querySelectorAll(':scope > rect > title'), function(t){
+        var day = t.textContent.slice(0, 10), list = (byDay[day] || []).filter(function(it){ return !only || it.platform === only; });
+        if(!list.length) return;
+        var r = t.parentNode, x = +r.getAttribute('x') + r.getAttribute('width') / 2;
+        list.sort(function(a, b){ return RANK.indexOf(kindOf(a)) - RANK.indexOf(kindOf(b)); });
+        var col = MARK[kindOf(list[0])];
+        var m = shape('g', { 'class':'fx-mark', tabindex:'0', role:'button', 'aria-label':list.length + ' changes on ' + dayName(day) });
+        var tip = shape('title', {}); tip.textContent = dayName(day) + '\n' + list.slice(0, 4).map(function(it){ return sentence(L, c, it); }).join('\n') + (list.length > 4 ? '\nand ' + (list.length - 4) + ' more. Click to see all.' : '');
+        m.appendChild(tip);
+        m.appendChild(shape('line', { x1:x, x2:x, y1:10, y2:box.height - 30, stroke:col, 'stroke-width':1, 'stroke-dasharray':'2 4', opacity:'.55', 'pointer-events':'none' }));
+        m.appendChild(shape('rect', { x:x - 8, y:0, width:16, height:16, fill:'transparent' }));
+        m.appendChild(shape('path', { d:'M' + x + ' 1l6 6-6 6-6-6z', fill:col }));
+        m.addEventListener('click', function(){ markDay(day); });
+        m.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); markDay(day); } });
+        g.appendChild(m);
+      });
+      svg.appendChild(g);
+    });
+  }
+
+  function changeLog(){
+    var head = document.querySelector('.main-client .page-head'); if(!head) return;
+    var h = window.__desk; if(!h || !h.lib) return;
+    var L = h.lib(); if(L.SHARE) return;
+    var x = h.S[h.state.clientId]; if(!x) return;
+    var c = x.c;
+    if(chClient !== c.id){ chClient = c.id; chKind = 'all'; chDay = ''; chAll = false; }
+    if(!window.__GARUDA_CHANGES_TEST && !(c.accounts && (c.accounts.meta || c.accounts.google))) return;
+    if(!window.__GARUDA_CHANGES_TEST && !L.apiBase) return;
+    var st = loadChanges(L, c.id);
+    var d = st.data || { items:[], errors:{} };
+    var stamp = c.id + st.at + st.status;
+    if(st.status === 'ok') marks(L, c, d.items, stamp);
+
+    var graph = document.querySelector('.main-client svg[aria-label^="Daily spend and "]');
+    var after = (graph && graph.closest('.section')) || document.querySelector('.main-client .fx-fc') || document.querySelector('.main-client .fx-health') || head;
+    var key = stamp + chKind + chDay + chAll;
+    var old = document.querySelector('.main-client .fx-log');
+    if(old && old.getAttribute('data-key') === key && old.previousElementSibling === after) return;
+    if(old) old.remove();
+
+    var card = el('div','fx-log'); card.setAttribute('data-key', key);
+    var top = el('div','fx-todo-head');
+    top.appendChild(text('h2','', 'What changed'));
+    top.appendChild(text('p','', 'Changes made in Meta and Google Ads in the last 30 days. A diamond on a daily graph means something was changed that day.'));
+    card.appendChild(top);
+    after.insertAdjacentElement('afterend', card);
+    if(st.status === 'loading'){ card.appendChild(text('p','fx-log-note','Reading the change history from Meta and Google. This can take a minute the first time.')); return; }
+    if(st.status === 'error'){
+      card.appendChild(text('p','fx-log-note','Could not read the change history.'));
+      var again = text('button','fx-more','Try again'); again.type = 'button';
+      again.addEventListener('click', function(){ delete CH[c.id]; queue(); }); card.appendChild(again);
+      return;
+    }
+    Object.keys(d.errors || {}).forEach(function(p){ card.appendChild(text('p','fx-log-note warn', (PF[p] || p) + ' history could not be read: ' + why(d.errors[p]) + '. Changes made there are missing below.')); });
+
+    var chips = el('div','fx-chips');
+    TABS.forEach(function(t){
+      var b = text('button', chKind === t[0] ? 'on' : '', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(chKind === t[0]));
+      b.addEventListener('click', function(){ chKind = t[0]; chDay = ''; queue(); }); chips.appendChild(b);
+    });
+    if(chDay){ var clear = text('button','on', dayName(chDay) + ' only, show all days'); clear.type = 'button'; clear.addEventListener('click', function(){ chDay = ''; queue(); }); chips.appendChild(clear); }
+    card.appendChild(chips);
+
+    var list = d.items.filter(function(it){
+      if(chDay && it.date !== chDay) return false;
+      if(chKind === 'all') return true;
+      if(chKind === 'other') return ['budget','status','new'].indexOf(it.kind) < 0;
+      return it.kind === chKind;
+    });
+    if(!list.length){ card.appendChild(text('p','fx-log-note', d.items.length ? 'Nothing of this kind.' : 'No changes found in the last 30 days.')); return; }
+    var days = []; list.forEach(function(it){ if(!days.length || days[days.length - 1].date !== it.date) days.push({ date:it.date, items:[] }); days[days.length - 1].items.push(it); });
+    var shown = chAll || chDay ? days : days.slice(0, 5);
+    shown.forEach(function(day){
+      var blk = el('div','fx-day'), dh = el('div','fx-day-head');
+      dh.appendChild(text('b','', dayName(day.date)));
+      var a = L.agg(x.rows.filter(function(r){ return r.date === day.date && (r.platform === 'meta' || r.platform === 'google'); }));
+      if(a.spend > 0){ var k = L.kpiOf(c, a); dh.appendChild(text('i','', 'that day: spend ' + L.fmtMoney(a.spend, c) + (isFinite(k) && k > 0 ? ', ' + L.kpiLabel(c) + ' ' + L.kpiFmt(c, k) : ''))); }
+      blk.appendChild(dh);
+      var ul = el('ul'), cap = chDay ? day.items.length : 6;
+      day.items.slice(0, chAll ? day.items.length : cap).forEach(function(it){
+        var li = el('li'); li.style.setProperty('--m', MARK[kindOf(it)] || '#6B7480');
+        li.appendChild(text('span','fx-pf', PF[it.platform] || it.platform));
+        li.appendChild(text('span','fx-txt', sentence(L, c, it)));
+        li.appendChild(text('em','', [it.who, it.time].filter(Boolean).join(', ')));
+        ul.appendChild(li);
+      });
+      if(!chAll && day.items.length > cap){ var rest = el('li','fx-rest'); var btn = text('button','', 'and ' + (day.items.length - cap) + ' more on this day'); btn.type = 'button'; btn.addEventListener('click', function(){ chDay = day.date; queue(); }); rest.appendChild(btn); ul.appendChild(rest); }
+      blk.appendChild(ul); card.appendChild(blk);
+    });
+    if(!chDay && days.length > 5){
+      var more = text('button','fx-more', chAll ? 'Show fewer' : 'Show all ' + days.length + ' days'); more.type = 'button';
+      more.addEventListener('click', function(){ chAll = !chAll; queue(); }); card.appendChild(more);
+    }
+  }
+
   /* ---- Tools menu: every agency tool, one click from Garuda ---------------------------------- */
   var TOOLS = [['health.html','Health Check','Are the numbers right and updating'],['social.html','PG Social','Instagram, Facebook and YouTube'],
     ['scout.html','PG Scout','Competitor ads'],['tasks.html','Hokipo tasks','Daily Meta optimisation'],['creator-admin.html','Creators','Creator portal']];
@@ -366,7 +514,7 @@
   }
 
   var queued = false;
-  function paint(){ queued = false; dark(); logo(); tools(); radar(); todo(); scoreCard(); forecastList(); forecastCard(); }
+  function paint(){ queued = false; dark(); logo(); tools(); radar(); todo(); scoreCard(); forecastList(); forecastCard(); changeLog(); }
   function queue(){ if(!queued){ queued = true; setTimeout(paint, 30); } }
   dark();
   new MutationObserver(queue).observe(html, { childList:true, subtree:true, attributes:true, attributeFilter:['data-theme'] });

@@ -682,6 +682,16 @@ function mergeDailyParts(parts) {
   }
   return [...by.values()].map((r) => ({ ...r, spend: round(r.spend), revenue: round(r.revenue) }));
 }
+// The account's activity log: who changed a budget, paused something or added an ad. Read only.
+export async function fetchActivities(client, since, until) {
+  const out = [];
+  for (const id of metaIds(client)) {
+    const q = new URLSearchParams({ access_token: config.meta.token, fields: 'event_type,event_time,translated_event_type,object_name,actor_name,extra_data', since, until: addDays(until, 1), limit: '200' });
+    out.push(...(await paged(`${BASE()}/act_${id}/activities?${q}`)));
+  }
+  return out;
+}
+
 export async function fetchCampaignSpend(client, since, until) {
   const parts = await each(client, (c) => fetchCampaignSpendOne(c, since, until));
   if (parts.length === 1) return parts[0];

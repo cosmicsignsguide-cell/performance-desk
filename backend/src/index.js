@@ -28,6 +28,7 @@ import { handleChat, notesApi } from './chat/index.js';
 import { verifyShopify, verifyMeta, verifyGoogle } from './verify.js';
 import { auditClient } from './audit.js';
 import { runCheckup } from './checkup.js';
+import { cachedChanges } from './changes.js';
 import { packedKb } from './entpack.js';
 import { buildLeadgen } from './leadgen.js';
 import { buildSourceFeed } from './orderSources.js';
@@ -1093,7 +1094,7 @@ async function main() {
       const isCreatorRoute = url.pathname.startsWith('/creator/');
       const isChatRoute = url.pathname === '/chat' || url.pathname.startsWith('/chat/');
       const isSpyRoute = url.pathname.startsWith('/spy/');
-      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/checkup', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh', '/social', '/socialrange'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
+      if (!isCreatorRoute && !isChatRoute && !isSpyRoute && !['/sync', '/run', '/links', '/rotate', '/creators', '/creators/today', '/checkup', '/sources', '/targets', '/targets/remind', '/weeknotes', '/fresh', '/social', '/socialrange', '/changes'].includes(url.pathname)) { res.writeHead(404); res.end('not found'); return; }
 
       // Two ways in, and only one of them may ever reach a browser.
       //
@@ -1152,6 +1153,17 @@ async function main() {
           res.writeHead(202, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, running: true })); return;
         }
         sendJsonZ(req, res, { running: !!checkupRun, report: await store.get('health', 'latest') });
+        return;
+      }
+
+      // Change log for one client's graphs (see changes.js). Team only, read only.
+      if (url.pathname === '/changes') {
+        if (req.method !== 'GET') { res.writeHead(405); res.end('method not allowed'); return; }
+        const client = (await loadClients()).find((c) => c.id === url.searchParams.get('client'));
+        if (!client) { res.writeHead(404); res.end('no such client'); return; }
+        let tz = client.tz || '';
+        if (!tz) { try { tz = (await store.get('entities', client.id))?.account?.timezone || ''; } catch { tz = ''; } }
+        sendJsonZ(req, res, await cachedChanges(client, { tz }));
         return;
       }
 

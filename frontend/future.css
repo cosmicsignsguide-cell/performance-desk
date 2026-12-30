@@ -180,3 +180,34 @@ html.fx .fx-todo{grid-column:1/-1;width:100%;min-width:0;margin:26px 0 8px;borde
   html.fx .rail .rail-mark{width:46px}
 }
 @media (prefers-reduced-motion:reduce){ .fx-sweep,.fx-blip.bad::after{animation:none} }
+
+/* Change log */
+.fx-log{margin:0 0 18px;border:1px solid var(--border);border-radius:10px;background:rgba(14,17,22,.92);overflow:hidden}
+.fx-log-note{margin:0;padding:14px 20px;color:var(--faint);font-size:13px}
+.fx-log-note.warn{color:#FFB020}
+.fx-chips{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.fx-chips button{padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:none;color:var(--faint);font:inherit;font-size:12.5px;cursor:pointer}
+.fx-chips button.on{border-color:#FF8A4C;color:#FF8A4C;font-weight:700}
+.fx-day{padding:12px 20px 4px;border-bottom:1px solid var(--line)}
+.fx-day:last-child{border-bottom:0}
+.fx-day-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:4px}
+.fx-day-head b{font-family:"Chakra Petch",sans-serif;font-size:15px}
+.fx-day-head i{font-style:normal;font-size:12px;color:var(--faint)}
+.fx-day ul{list-style:none;margin:0;padding:0}
+.fx-day li{display:grid;grid-template-columns:10px 56px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 0;font-size:13.5px}
+.fx-day li::before{content:"";width:8px;height:8px;transform:rotate(45deg);background:var(--m)}
+.fx-day li.fx-rest{display:block;padding-left:20px}
+.fx-day li.fx-rest::before{content:none}
+.fx-rest button{border:0;background:none;padding:0;color:#FF8A4C;font:inherit;font-size:12.5px;cursor:pointer}
+.fx-pf{font-size:12px;color:var(--faint)}
+.fx-txt{overflow-wrap:anywhere}
+.fx-day em{font-style:normal;font-size:12px;color:var(--faint);white-space:nowrap}
+.fx-mark{cursor:pointer}
+.fx-mark:focus{outline:none}
+.fx-mark:focus-visible path{stroke:#fff;stroke-width:1.5}
+@media (max-width:640px){
+  .fx-day,.fx-chips,.fx-log-note{padding-left:14px;padding-right:14px}
+  .fx-day li{grid-template-columns:10px minmax(0,1fr);row-gap:2px}
+  .fx-day li .fx-pf,.fx-day li .fx-txt,.fx-day li em{grid-column:2}
+  .fx-day li::before{grid-column:1;grid-row:1}
+}

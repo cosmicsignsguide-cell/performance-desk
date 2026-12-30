@@ -188,6 +188,12 @@ export async function fetchEntities(client, until) {
 }
 
 // Every account under the manager (MCC) login, for the access check. Read only.
+// Who changed what, from Google's change history (it only keeps 30 days). Read only.
+export async function fetchChanges(client, since, until) {
+  const rows = await gaql(client.accounts.google, `SELECT change_event.change_date_time, change_event.user_email, change_event.change_resource_type, change_event.resource_change_operation, change_event.changed_fields, change_event.old_resource, change_event.new_resource, campaign.name FROM change_event WHERE change_event.change_date_time >= '${since}' AND change_event.change_date_time <= '${until} 23:59:59' ORDER BY change_event.change_date_time DESC LIMIT 2000`);
+  return rows.map((r) => ({ ...(r.changeEvent || {}), campaignName: r.campaign?.name || '' }));
+}
+
 export async function listAccounts() {
   const rows = await gaql(config.google.loginCustomerId, 'SELECT customer_client.id, customer_client.descriptive_name, customer_client.status, customer_client.manager, customer_client.level FROM customer_client');
   return rows.map((r) => r.customerClient || {});
