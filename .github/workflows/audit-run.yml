@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Berkowits Google re-sync (encrypted)
+      - name: Health check run (encrypted)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
@@ -27,7 +27,12 @@ jobs:
           -----END PUBLIC KEY-----
           PEM
           curl -sS --max-time 90 "$API/health" >/dev/null || true
-          curl -sS --max-time 200 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=gspend:7805074347" -o out.json -w "call HTTP %{http_code}\\n" || echo "curl failed" > out.json
+          curl -sS --max-time 120 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/checkup" -o start.json -w "start HTTP %{http_code}\\n"
+          for i in $(seq 1 45); do
+            sleep 12
+            curl -sS --compressed --max-time 60 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/checkup" -o out.json || continue
+            if grep -q '"running":false' out.json; then echo "finished after poll $i"; break; fi
+          done
           echo "done at $(TZ=Asia/Kolkata date +%H:%M)"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
           gzip -9c out.json | openssl enc -aes-256-cbc -K "$K" -iv "$V" | base64 -w 3000 | sed 's/^/DATA:/'
