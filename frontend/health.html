@@ -10,62 +10,107 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b1020;--panel:#121a30;--line:#222d4a;--text:#eef1f8;--soft:#9aa5c3;--orange:#ff7a1a;--amber:#f2c14e;--green:#3fcf8e;--grey:#5a6586}
+:root{--bg:#080d1c;--panel:#111931;--panel2:#16203d;--line:#232f52;--text:#eef1f8;--soft:#98a4c6;--orange:#ff7a1a;--amber:#ffc857;--green:#34d399;--grey:#57648c}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:radial-gradient(1100px 520px at 78% -160px,#1c2850 0,transparent 70%),var(--bg);color:var(--text);font:500 15px/1.55 Manrope,system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
-.wrap{max-width:980px;margin:0 auto;padding:0 20px}
-header{border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:14px;height:62px}
-.logo{font:600 16px Sora,sans-serif;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:10px}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(900px 560px at 82% -120px,#1d2b5c 0,transparent 68%),radial-gradient(700px 500px at -10% 8%,#141f45 0,transparent 70%),var(--bg);background-attachment:fixed;color:var(--text);font:500 15px/1.55 Manrope,system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:rgba(8,13,28,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;height:62px}
+.logo{font:600 16px Sora,sans-serif;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:10px;white-space:nowrap}
 .logo img{width:26px;height:26px;border-radius:6px}
 .grow{flex:1;min-width:0}
 .who{color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.btn{background:transparent;border:1px solid var(--line);color:var(--text);font:600 13px Manrope,sans-serif;padding:8px 14px;border-radius:8px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn{background:transparent;border:1px solid var(--line);color:var(--text);font:600 13px Manrope,sans-serif;padding:9px 15px;border-radius:10px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-block}
 .btn:hover{border-color:var(--soft)}
 .btn.primary{background:var(--orange);border-color:var(--orange);color:#1a0d02}
-.btn:disabled{opacity:.6;cursor:default}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.65;cursor:default}
 :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-main{padding:34px 0 60px}
-h1{font:700 clamp(26px,4.4vw,40px)/1.18 Sora,sans-serif;letter-spacing:-.02em;max-width:22ch}
-.sub{color:var(--soft);margin-top:8px}
-.head{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
-.head>.grow{min-width:260px}
-.strip{display:flex;gap:3px;margin:26px 0 12px;height:34px}
-.strip button{flex:1;border:0;border-radius:3px;cursor:pointer;background:var(--grey);min-width:3px}
-.strip button:hover{filter:brightness(1.3)}
-.red{--c:var(--orange)}.amber{--c:var(--amber)}.ok{--c:var(--green)}.unchecked{--c:var(--grey)}
-.strip .red,.dot.red,.dot.amber,.dot.ok,.dot.unchecked,.strip .amber,.strip .ok,.strip .unchecked{background:var(--c)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.tab{background:none;border:1px solid transparent;color:var(--soft);font:600 13px Manrope,sans-serif;padding:7px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px}
-.tab.on{background:var(--panel);border-color:var(--line);color:var(--text)}
-.dot{width:9px;height:9px;border-radius:50%;flex:none}
-.list{border-top:1px solid var(--line)}
-.row{border-bottom:1px solid var(--line);scroll-margin-top:12px}
-.row summary{display:grid;grid-template-columns:14px minmax(120px,220px) 1fr auto;gap:14px;align-items:start;padding:16px 4px;cursor:pointer;list-style:none}
+main{padding:30px 0 70px}
+h1{font:700 clamp(28px,4.6vw,46px)/1.14 Sora,sans-serif;letter-spacing:-.025em;max-width:18ch;text-wrap:balance}
+.sub{color:var(--soft);margin-top:10px}
+.hero{display:grid;grid-template-columns:1fr 280px;gap:30px;align-items:center}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+
+/* the ring: one arc per client, coloured by its state */
+.ring{position:relative;width:280px;max-width:100%;aspect-ratio:1;justify-self:center}
+.ring svg{width:100%;height:100%;display:block;overflow:visible}
+.ring path{stroke:var(--c);fill:none;stroke-width:17;cursor:pointer;transition:stroke-width .15s}
+.ring path:hover,.ring path:focus{stroke-width:25;outline:none}
+.ring .centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 46px}
+.ring .big{font:700 52px/1 Sora,sans-serif;letter-spacing:-.03em}
+.ring .cap{color:var(--soft);font-size:13px;margin-top:8px;line-height:1.4;overflow-wrap:anywhere}
+.ring .sweep{position:absolute;inset:26px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,122,26,.32));animation:spin 2.4s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,transparent 58%,#000 59%);mask:radial-gradient(circle,transparent 58%,#000 59%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.red{--c:var(--orange)}.amber{--c:var(--amber)}.ok{--c:var(--green)}.unchecked{--c:var(--grey)}.all{--c:#8fa2e8}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c);display:inline-block}
+
+.counts{display:grid;grid-template-columns:repeat(5,1fr);margin:30px 0 16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.count{background:none;border:0;border-right:1px solid var(--line);color:var(--text);text-align:left;padding:14px 16px;cursor:pointer;font:600 13px Manrope,sans-serif}
+.count:last-child{border-right:0}
+.count b{display:block;font:700 28px/1.2 Sora,sans-serif}
+.count span{color:var(--soft);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.count:hover{background:var(--panel2)}
+.count.on{background:var(--panel2);box-shadow:inset 0 -3px 0 var(--c)}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.search{flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);font:500 14px Manrope,sans-serif;padding:10px 14px}
+.search::placeholder{color:var(--soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:none;border:1px solid var(--line);color:var(--soft);border-radius:999px;font:600 13px Manrope,sans-serif;padding:8px 13px;cursor:pointer}
+.chip.on{background:var(--text);border-color:var(--text);color:#0b1020}
+
+.row{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:4px 12px 12px 4px;margin-bottom:8px;scroll-margin-top:76px}
+.row[open]{background:var(--panel2)}
+.row summary{display:grid;grid-template-columns:minmax(120px,210px) 1fr auto 16px;gap:16px;align-items:center;padding:15px 16px;cursor:pointer;list-style:none}
 .row summary::-webkit-details-marker{display:none}
-.row summary .dot{margin-top:7px}
 .name{font:600 15px Sora,sans-serif;overflow-wrap:anywhere}
-.first{color:var(--soft)}
+.first{color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--soft);white-space:nowrap}
+.chev{width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);transition:transform .18s;justify-self:center}
+.row[open] .chev{transform:rotate(225deg)}
 .row[open] summary .first{visibility:hidden}
-.row[open] summary .more{visibility:hidden}
-.more{color:var(--soft);font-size:13px;white-space:nowrap}
-.detail{padding:0 4px 18px 32px}
-.detail ul{list-style:none;display:grid;gap:9px}
-.detail li{display:flex;gap:10px;align-items:flex-start}
+.detail{padding:2px 16px 18px}
+.detail ul{list-style:none;border-top:1px solid var(--line)}
+.detail li{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
 .detail li .dot{margin-top:7px;width:7px;height:7px}
 .meta{color:var(--soft);font-size:13px;margin-top:12px}
-.detail .btn{display:inline-block;margin-top:12px}
-h2{font:600 18px Sora,sans-serif;margin:42px 0 4px}
+.detail .btn{margin-top:12px}
+.row.flash{animation:flash 1.1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--c)}100%{box-shadow:0 0 0 0 transparent}}
+
+h2{font:600 19px Sora,sans-serif;margin:44px 0 4px}
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--soft);font-weight:600;font-size:13px}
 td:last-child,th:last-child{text-align:right}
 .scroll{overflow-x:auto}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;margin-top:22px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
 .box p{color:var(--soft);margin:8px 0 16px}
-.note{color:var(--soft);font-size:13px;margin-top:34px;max-width:72ch}
+.empty{color:var(--soft);padding:26px 4px}
+.banner{border:1px solid var(--orange);border-radius:12px;padding:11px 16px;margin-bottom:20px;font-size:14px}
+details.how{color:var(--soft);font-size:13px;margin-top:36px;max-width:72ch}
+details.how summary{cursor:pointer;font-weight:600;color:var(--text)}
+details.how p{margin-top:8px}
 .err{color:var(--orange)}
-@media (max-width:640px){.row[open] summary .first{display:none}.row summary{grid-template-columns:14px 1fr auto}.row summary .first{grid-column:2/-1;grid-row:2}.who{display:none}.detail{padding-left:28px}}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;gap:18px}
+  .ring{width:230px;order:-1}
+  .counts{grid-template-columns:repeat(6,1fr)}
+  .count{grid-column:span 2;padding:12px 11px}
+  .count:nth-child(n+4){grid-column:span 3}
+  .count{border-bottom:1px solid var(--line)}
+  .row summary{grid-template-columns:1fr 16px;gap:6px 12px}
+  .row summary .first{grid-column:1/-1;grid-row:2}
+  .row summary .tags{grid-column:1/-1;grid-row:3;justify-content:flex-start}
+  .row summary .chev{grid-column:2;grid-row:1}
+  .row[open] summary .first{display:none}
+  .who,#out{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -84,14 +129,24 @@ td:last-child,th:last-child{text-align:right}
 const CFG = window.DESK_CONFIG || {};
 const API = String(CFG.syncUrl || '').replace(/\/(sync|run)(\?.*)?$/, '').replace(/\/$/, '');
 const root = document.getElementById('root');
-const LABEL = { red: 'Fix now', amber: 'Take a look', ok: 'All good', unchecked: 'Not checked' };
+const LABEL = { red: 'Fix now', amber: 'Take a look', unchecked: 'Not checked', ok: 'All good' };
 const NAMES = { meta: 'Meta', google: 'Google', shopify: 'Shopify' };
-let fb = null, user = null, view = { data: null, tab: 'action', timer: 0, open: new Set(), starting: false };
+const AREAS = { update: 'Not updating', numbers: 'Numbers', tracking: 'Tracking' };
+let fb = null, user = null;
+const view = { seen: '', show: 'action', area: '', q: '', timer: 0, open: new Set() };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 const dayName = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const el = (id) => document.getElementById(id);
+function ago(iso) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 2) return 'just now';
+  if (m < 60) return m + ' minutes ago';
+  if (m < 1440) return plural(Math.round(m / 60), 'hour', 'hours') + ' ago';
+  return plural(Math.round(m / 1440), 'day', 'days') + ' ago';
+}
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); }); }
 async function call(method) {
   if (!user) throw new Error('Sign in first');
@@ -105,7 +160,7 @@ function allowed(email) { const d = CFG.allowedDomains || [], u = CFG.allowedEma
 
 function gate(title, msg, button) {
   root.innerHTML = '<div class="box"><h1>' + esc(title) + '</h1><p>' + esc(msg) + '</p>' + (button ? '<button class="btn primary" id="signin">Sign in with Google</button>' : '') + '</div>';
-  const b = document.getElementById('signin'); if (b) b.onclick = signIn;
+  const b = el('signin'); if (b) b.onclick = signIn;
 }
 async function signIn() {
   const p = new firebase.auth.GoogleAuthProvider();
@@ -119,10 +174,10 @@ async function boot() {
   catch (e) { gate('Could not load sign-in', e.message, false); return; }
   firebase.initializeApp(CFG.firebase); fb = firebase;
   fb.auth().onAuthStateChanged((u) => {
-    const out = document.getElementById('out');
-    if (!u) { user = null; document.getElementById('who').textContent = ''; out.hidden = true; gate('Garuda Health Check', 'Sign in with your Per4mance Guru Google account.', true); return; }
-    if (!allowed(u.email)) { gate('Not on the team list', u.email + ' cannot open this. Sign in with your Per4mance Guru account.', true); fb.auth().signOut(); return; }
-    user = u; document.getElementById('who').textContent = u.email; out.hidden = false; out.onclick = () => fb.auth().signOut();
+    const out = el('out');
+    if (!u) { user = null; view.seen = ''; el('who').textContent = ''; out.hidden = true; gate('Garuda Health Check', 'Sign in with the same Google account you use for Garuda.', true); return; }
+    if (!allowed(u.email)) { gate('Not on the team list', u.email + ' cannot open this. Sign in with your Garuda account.', true); fb.auth().signOut(); return; }
+    user = u; el('who').textContent = u.email; out.hidden = false; out.onclick = () => fb.auth().signOut();
     load();
   });
 }
@@ -131,16 +186,18 @@ async function load() {
   clearTimeout(view.timer);
   try {
     const j = await call('GET');
-    view.data = j; draw(j);
+    const key = JSON.stringify(j);
+    if (key !== view.seen) { view.seen = key; draw(j); }     // do not redraw under someone who is typing
     if (j.running) view.timer = setTimeout(load, 8000);
   } catch (e) {
+    view.seen = '';
     root.innerHTML = '<div class="box"><h1>Could not load the report</h1><p class="err">' + esc(e.message) + '</p><button class="btn primary" id="retry">Try again</button></div>';
-    document.getElementById('retry').onclick = load;
+    el('retry').onclick = load;
   }
 }
 async function runNow() {
-  const b = document.getElementById('run'); b.disabled = true; b.textContent = 'Checking…';
-  try { await call('POST'); view.timer = setTimeout(load, 4000); }
+  const b = el('run'); b.disabled = true; b.textContent = 'Checking…';
+  try { await call('POST'); view.seen = ''; view.timer = setTimeout(load, 1500); }
   catch (e) { b.disabled = false; b.textContent = 'Check now'; alert(e.message); }
 }
 
@@ -150,47 +207,123 @@ function headline(s) {
   if (s.unchecked) return 'No problems found, but ' + plural(s.unchecked, 'client', 'clients') + ' could not be checked';
   return 'All ' + plural(s.clients, 'client is', 'clients are') + ' fine today';
 }
-function row(c) {
-  const first = c.items.length ? c.items[0].text : c.notChecked.length ? 'Could not check: ' + c.notChecked[0] : 'Numbers match and data is up to date.';
-  const extra = c.items.length + c.notChecked.length - 1;
-  const lines = c.items.map((i) => '<li><span class="dot ' + (i.level === 'red' ? 'red' : 'amber') + '"></span><span>' + esc(i.text) + '</span></li>')
-    .concat(c.notChecked.map((n) => '<li><span class="dot unchecked"></span><span>Could not check: ' + esc(n) + '</span></li>'));
-  const checked = c.checked.length ? 'Numbers compared: ' + c.checked.map((p) => NAMES[p] || p).join(', ') + ', ' + dayName(c.since) + ' to ' + dayName(c.until) + '.' : 'No platform numbers were compared.';
-  return '<details class="row" id="c-' + esc(c.id) + '" data-id="' + esc(c.id) + '"' + (view.open.has(c.id) ? ' open' : '') + '><summary><span class="dot ' + c.status + '" title="' + LABEL[c.status] + '"></span>'
-    + '<span class="name">' + esc(c.name) + '</span><span class="first">' + esc(first) + '</span><span class="more">' + (extra > 0 ? '+' + extra + ' more' : '') + '</span></summary>'
-    + '<div class="detail">' + (lines.length ? '<ul>' + lines.join('') + '</ul>' : '') + '<div class="meta">' + esc(checked) + '</div>'
-    + '<a class="btn" href="index.html#c/' + encodeURIComponent(c.id) + '" target="_blank" rel="noopener">Open ' + esc(c.name) + ' in Garuda</a></div></details>';
+const firstLine = (c) => c.items.length ? c.items[0].text : c.notChecked.length ? 'Could not check: ' + c.notChecked[0] : 'Numbers match and data is up to date.';
+
+function arc(a0, a1, r) {
+  const p = (a) => [(100 + r * Math.sin(a)).toFixed(2), (100 - r * Math.cos(a)).toFixed(2)];
+  const s = p(a0), e = p(a1);
+  return 'M' + s[0] + ' ' + s[1] + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + e[0] + ' ' + e[1];
 }
+function ring(r, running) {
+  const list = r ? r.clients : [];
+  const step = (Math.PI * 2) / Math.max(1, list.length), gap = list.length > 1 ? Math.min(0.035, step * 0.25) : 0.001;
+  const arcs = list.map((c, i) => '<path class="' + c.status + '" d="' + arc(i * step + gap / 2, (i + 1) * step - gap / 2, 88) + '" data-go="' + esc(c.id) + '" data-name="' + esc(c.name) + '" data-state="' + LABEL[c.status] + '" tabindex="0" role="button" aria-label="' + esc(c.name + ': ' + LABEL[c.status]) + '"></path>').join('');
+  return '<div class="ring">' + (running ? '<div class="sweep"></div>' : '') + '<svg viewBox="0 0 200 200">' + (arcs || '<circle cx="100" cy="100" r="88" fill="none" stroke="#232f52" stroke-width="17"/>') + '</svg>'
+    + '<div class="centre"><div class="big" id="big"></div><div class="cap" id="cap"></div></div></div>';
+}
+function restRing(r) {
+  if (!el('big')) return;
+  el('big').textContent = r ? r.summary.ok + '/' + r.summary.clients : '…';
+  el('cap').textContent = r ? 'clients all good' : 'first check';
+}
+
 function draw(j) {
   const r = j.report;
   if (!r) {
-    root.innerHTML = '<div class="box"><h1>' + (j.running ? 'Checking every client…' : 'No check has run yet') + '</h1><p>' + (j.running ? 'This takes a few minutes. The page updates by itself.' : 'It runs by itself every morning at 8:35. You can also run it now.') + '</p>'
-      + '<button class="btn primary" id="run"' + (j.running ? ' disabled' : '') + '>' + (j.running ? 'Checking…' : 'Check now') + '</button></div>';
-    document.getElementById('run').onclick = runNow; return;
+    root.innerHTML = '<div class="hero"><div><h1>' + (j.running ? 'Checking every client' : 'No check has run yet') + '</h1><p class="sub">' + (j.running ? 'The first check can take more than 10 minutes. It runs on the server, so you can close this page.' : 'It runs by itself every morning at 8:35. You can also run it now.') + '</p>'
+      + '<div class="actions"><button class="btn primary" id="run"' + (j.running ? ' disabled' : '') + '>' + (j.running ? 'Checking…' : 'Check now') + '</button></div></div>' + ring(null, j.running) + '</div>';
+    el('run').onclick = runNow; restRing(null); return;
   }
   const s = r.summary;
-  const tabs = [['action', 'Needs action', s.red + s.amber + s.unchecked, 'red'], ['ok', 'All good', s.ok, 'ok'], ['all', 'Every client', s.clients, '']];
-  const list = r.clients.filter((c) => view.tab === 'all' || (view.tab === 'ok' ? c.status === 'ok' : c.status !== 'ok'));
-  let h = '<div class="head"><div class="grow"><h1>' + esc(headline(s)) + '</h1><p class="sub">Checked ' + esc(when(r.at)) + '. ' + s.red + ' fix now, ' + s.amber + ' take a look, ' + s.ok + ' all good' + (s.unchecked ? ', ' + s.unchecked + ' not checked' : '') + '.</p></div>'
-    + '<button class="btn primary" id="run"' + (j.running ? ' disabled' : '') + '>' + (j.running ? 'Checking…' : 'Check now') + '</button></div>';
-  h += '<div class="strip">' + r.clients.map((c) => '<button class="' + c.status + '" data-go="' + esc(c.id) + '" title="' + esc(c.name + ': ' + LABEL[c.status]) + '" aria-label="' + esc(c.name + ': ' + LABEL[c.status]) + '"></button>').join('') + '</div>';
-  h += '<div class="tabs">' + tabs.map((t) => '<button class="tab' + (view.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + (t[3] ? '<span class="dot ' + t[3] + '"></span>' : '') + t[1] + ' ' + t[2] + '</button>').join('') + '</div>';
-  h += '<div class="list">' + (list.length ? list.map(row).join('') : '<div class="box">Nothing here.</div>') + '</div>';
+  const stale = Date.now() - new Date(r.at).getTime() > 26 * 3600000;
+  const took = r.tookSec >= 90 ? ' The last check took ' + Math.round(r.tookSec / 60) + ' minutes.' : '';
+  let h = (j.running ? '<div class="banner">A new check is running. You are looking at the last finished one.' + took + '</div>' : stale ? '<div class="banner">This report was made ' + esc(ago(r.at)) + '. Run a new check before acting on it.</div>' : '')
+    + '<div class="hero"><div><h1>' + esc(headline(s)) + '</h1><p class="sub">Checked ' + esc(ago(r.at)) + ', ' + esc(when(r.at)) + '.</p>'
+    + '<div class="actions"><button class="btn primary" id="run"' + (j.running ? ' disabled' : '') + '>' + (j.running ? 'Checking…' : 'Check now') + '</button><button class="btn" id="copy">Copy list for team</button></div></div>'
+    + ring(r, j.running) + '</div>';
+  const counts = [['red', s.red, 'Fix now'], ['amber', s.amber, 'Take a look'], ['unchecked', s.unchecked, 'Not checked'], ['ok', s.ok, 'All good'], ['all', s.clients, 'Every client']];
+  h += '<div class="counts">' + counts.map((t) => '<button class="count ' + t[0] + '" data-show="' + t[0] + '"><b>' + t[1] + '</b><span><i class="dot"></i>' + t[2] + '</span></button>').join('') + '</div>';
+  h += '<div class="tools"><input class="search" id="q" type="search" placeholder="Search a client" aria-label="Search a client" value="' + esc(view.q) + '"><div class="chips">'
+    + [['', 'Any problem'], ...Object.entries(AREAS)].map((a) => '<button class="chip" data-area="' + a[0] + '">' + a[1] + '</button>').join('') + '</div></div>';
+  h += '<div id="list"></div>';
   if (r.unlisted.length || r.unlistedNotChecked.length) {
     h += '<h2>Spending, but not on Garuda</h2><p class="sub">Ad accounts with spend that no client is linked to.</p>';
     if (r.unlisted.length) h += '<div class="scroll"><table><thead><tr><th>Account</th><th>Platform</th><th>Account ID</th><th>Spend</th></tr></thead><tbody>'
       + r.unlisted.map((a) => '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.platform) + '</td><td>' + esc(a.id) + '</td><td>' + esc(a.spend) + '<div class="meta" style="margin:0">' + esc(a.period) + '</div></td></tr>').join('') + '</tbody></table></div>';
     h += r.unlistedNotChecked.map((n) => '<p class="sub">Could not check: ' + esc(n) + '</p>').join('');
   }
-  h += '<p class="note">Spend and order counts that differ by more than 1 show as Fix now. Sales value, purchases and leads show as Take a look, because Meta and Google add late conversions to past days. The check compares what Garuda stored with what the platform answers today, over the last ' + r.days + ' completed days. It changes nothing.</p>';
+  h += '<details class="how"><summary>How this check decides</summary><p>It compares what Garuda stored with what Meta, Google and Shopify answer today, over the last ' + r.days + ' completed days. A difference of more than 1 in spend or Shopify orders shows as Fix now. A difference in sales value, purchases or leads shows as Take a look, because ad platforms add late conversions to past days. It only reads. It changes nothing.</p></details>';
   root.innerHTML = h;
-  document.getElementById('run').onclick = runNow;
-  root.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { view.tab = b.dataset.tab; draw(j); }; });
-  root.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => {
-    const id = b.dataset.go; view.open.add(id); view.tab = 'all'; draw(j);
-    const el = document.getElementById('c-' + id); if (el) el.scrollIntoView({ block: 'start' });
-  }; });
+
+  el('run').onclick = runNow;
+  el('copy').onclick = () => copyList(r);
+  el('q').oninput = (e) => { view.q = e.target.value; drawList(r); };
+  root.querySelectorAll('[data-show]').forEach((b) => { b.onclick = () => { view.show = b.dataset.show; view.area = ''; view.q = ''; el('q').value = ''; drawList(r); }; });
+  root.querySelectorAll('[data-area]').forEach((b) => { b.onclick = () => { view.area = b.dataset.area; view.q = ''; el('q').value = ''; drawList(r); }; });
+  root.querySelectorAll('[data-go]').forEach((p) => {
+    const hover = () => { el('big').textContent = ''; el('cap').textContent = p.dataset.name + ': ' + p.dataset.state; };
+    p.onmouseenter = hover; p.onfocus = hover;
+    p.onmouseleave = p.onblur = () => restRing(r);
+    const go = () => {
+      const id = p.dataset.go; view.open.add(id); view.show = 'all'; view.area = ''; view.q = ''; el('q').value = ''; drawList(r);
+      const row = el('c-' + id); if (row) { row.classList.add('flash'); row.scrollIntoView({ block: 'start' }); }
+    };
+    p.onclick = go; p.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+  restRing(r);
+  drawList(r);
+}
+
+function drawList(r) {
+  const q = view.q.trim().toLowerCase();
+  const list = r.clients.filter((c) => {
+    if (q) return c.name.toLowerCase().includes(q);              // a search looks at every client
+    if (view.area) return c.items.some((i) => i.area === view.area);
+    if (view.show === 'all') return true;
+    if (view.show === 'action') return c.status !== 'ok';
+    return c.status === view.show;
+  });
+  el('list').innerHTML = list.length ? list.map(row).join('') : '<div class="empty">' + (q ? 'No client matches that name.' : view.show === 'action' && !view.area ? 'Nothing needs action.' : 'No client in this group.') + '</div>';
+  root.querySelectorAll('[data-show]').forEach((b) => b.classList.toggle('on', !q && !view.area && b.dataset.show === view.show));
+  root.querySelectorAll('[data-area]').forEach((b) => b.classList.toggle('on', !q && b.dataset.area === view.area));
   root.querySelectorAll('details.row').forEach((d) => { d.ontoggle = () => { view.open[d.open ? 'add' : 'delete'](d.dataset.id); }; });
+}
+function row(c) {
+  const areas = [...new Set(c.items.map((i) => i.area))];
+  const lines = c.items.map((i) => '<li><span class="dot ' + (i.level === 'red' ? 'red' : 'amber') + '"></span><span>' + esc(i.text) + '</span></li>')
+    .concat(c.notChecked.map((n) => '<li><span class="dot unchecked"></span><span>Could not check: ' + esc(n) + '</span></li>'));
+  const checked = c.checked.length ? 'Numbers compared: ' + c.checked.map((p) => NAMES[p] || p).join(', ') + ', ' + dayName(c.since) + ' to ' + dayName(c.until) + '.' : 'No platform numbers were compared.';
+  return '<details class="row ' + c.status + '" id="c-' + esc(c.id) + '" data-id="' + esc(c.id) + '"' + (view.open.has(c.id) ? ' open' : '') + '><summary>'
+    + '<span class="name">' + esc(c.name) + '</span><span class="first">' + esc(firstLine(c)) + '</span>'
+    + '<span class="tags">' + areas.map((a) => '<span class="tag">' + esc(AREAS[a] || a) + '</span>').join('') + '</span><span class="chev" aria-hidden="true"></span></summary>'
+    + '<div class="detail">' + (lines.length ? '<ul>' + lines.join('') + '</ul>' : '') + '<div class="meta">' + esc(checked) + '</div>'
+    + '<a class="btn" href="index.html#c/' + encodeURIComponent(c.id) + '" target="_blank" rel="noopener">Open ' + esc(c.name) + ' in Garuda</a></div></details>';
+}
+
+// Text for the team group. It is only copied; this page never sends anything.
+function listText(r) {
+  let out = 'Garuda Health Check, ' + when(r.at);
+  for (const st of ['red', 'amber', 'unchecked']) {
+    const cs = r.clients.filter((c) => c.status === st);
+    if (!cs.length) continue;
+    out += '\n\n' + LABEL[st] + ':';
+    for (const c of cs) {
+      const extra = c.items.length + c.notChecked.length - 1;
+      out += '\n- ' + c.name + ': ' + firstLine(c) + (extra > 0 ? ' (+' + extra + ' more)' : '');
+    }
+  }
+  return out;
+}
+async function copyList(r) {
+  const b = el('copy'), text = listText(r);
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    ok = document.execCommand('copy'); t.remove();
+  }
+  b.textContent = ok ? 'Copied' : 'Could not copy';
+  setTimeout(() => { b.textContent = 'Copy list for team'; }, 2000);
 }
 boot();
 </script>
