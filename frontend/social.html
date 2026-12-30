@@ -503,7 +503,12 @@ function summary(pf, a, b) {
       linkTaps: sumKey(d.daily, 'linkTaps', a, b), websiteClicks: sumKey(d.daily, 'websiteClicks', a, b), posts: d.posts && d.posts.length ? posts.length : null };
   }
   const s0 = lastVal(d.daily, 'subscribers', addD(a, -1)), s1 = lastVal(d.daily, 'subscribers', b), v0 = lastVal(d.daily, 'totalViews', addD(a, -1)), v1 = lastVal(d.daily, 'totalViews', b);
-  return { followers: d.subscribers, net: s0 != null && s1 != null ? s1 - s0 : null, views: v0 != null && v1 != null ? v1 - v0 : null, uploadViews: posts.reduce((t, p) => t + (p.views || 0), 0),
+  // Channel totals are noted from the day tracking began. When the dates picked start before that,
+  // count from the first note and say so, instead of showing nothing.
+  let from = '', base = v0;
+  if (base == null) { const f = firstDay(d.daily, 'totalViews'); if (f && f >= a && f < b) { from = f; base = d.daily[f].totalViews; } }
+  const views = base != null && v1 != null && v1 >= base ? v1 - base : null;
+  return { followers: d.subscribers, net: s0 != null && s1 != null ? s1 - s0 : null, views, viewsFrom: views == null ? '' : from, uploadViews: posts.reduce((t, p) => t + (p.views || 0), 0),
     interactions: posts.reduce((t, p) => t + p.interactions, 0), posts: posts.length, since: firstDay(d.daily, 'subscribers') };
 }
 const hasData = (d) => !!d && ((d.daily && Object.keys(d.daily).length > 0) || (d.posts && d.posts.length > 0) || typeof d.followers === 'number' || typeof d.subscribers === 'number');
@@ -513,6 +518,7 @@ function covers(daily, key, a, b) { for (let d = a; d <= b; d = addD(d, 1)) if (
 function prevSummary(pf, r) {
   const s = summary(pf, r.pa, r.pb) || {};
   if (pf !== 'yt' && !covers((S.data[pf] || {}).daily, 'views', r.pa, r.pb)) return { posts: s.posts };
+  if (s.viewsFrom) return { ...s, views: null };   // a part of a period is not compared with a whole one
   return s;
 }
 function deltaHtml(cur, prev) { const t = cur === prev ? '' : delta(cur, prev); return t ? `<em class="d ${cur > prev ? 'up' : cur < prev ? 'dn' : ''}">${esc(t)}</em>` : ''; }
@@ -687,7 +693,7 @@ function renderAll(r) {
     const split = pf !== 'yt' && s.organic != null;
     let label, value, change = '', adline = '', points, what;
     if (pf === 'yt') {
-      label = s.views != null ? 'Channel views' : 'Channel views, counting from ' + dShort(s.since || S.today); value = s.views != null ? short(s.views) : '–';
+      label = s.views == null ? 'Channel views, counting from ' + dShort(s.since || S.today) : s.viewsFrom ? 'Channel views since ' + dShort(s.viewsFrom) : 'Channel views'; value = s.views != null ? short(s.views) : '–';
       adline = 'YouTube does not split views from ads';
       points = ytDiff(d.daily, 'totalViews', r.a, r.b); what = 'channel views';
     } else {
@@ -746,7 +752,7 @@ function renderOne(pf, r) {
       + (m ? trend(pf + '-v', `${m.name} by day`, m.about, m.points, m.name) : trend(pf + '-v', 'Views by day', '', pts(d.daily, vKey, r.a, r.b), 'Views'))
       + `<div class="cgrid">${netChart(pf + '-f')}${mixCard()}</div>`;
   } else {
-    tiles = kpi('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'counting from ' + esc(dShort(s.since || S.today)) : 'all videos, these days')
+    tiles = kpi('Channel views', s.views != null ? short(s.views) : '–', s.views == null ? 'counting from ' + esc(dShort(s.since || S.today)) : s.viewsFrom ? 'all videos, since ' + esc(dShort(s.viewsFrom)) + ' when tracking began' : 'all videos, these days')
       + kpi('Uploads', fmt(s.posts), vs(s.posts, p.posts)) + kpi('Views on new uploads', short(s.uploadViews), 'their views so far') + kpi('Likes and comments', short(s.interactions), 'on these uploads');
     const views = ytDiff(d.daily, 'totalViews', r.a, r.b);
     charts = !views.some((x) => x[1] != null) ? `<div class="warn">YouTube does not give past days, so PG Social notes the channel's totals once a day. Day by day views and subscribers appear once two of these days are inside the dates you picked. Tracking started on ${esc(dLong(s.since || S.today))}.</div>`
@@ -913,7 +919,7 @@ function renderReport() {
     ['Followers', (c) => num(c.s.followers)],
     ['Net new followers', (c) => (c.s.net != null ? `<b>${esc(signed(c.s.net))}</b>` : '–')],
     ['Organic views', (c) => (c.pf === 'yt' ? '–' : num(c.s.organic, c.p.organic))],
-    ['All views, ads included', (c) => num(c.s.views, c.p.views)],
+    ['All views, ads included', (c) => (c.s.viewsFrom && c.s.views != null ? `<b>${fmt(c.s.views)}</b> <small>since ${esc(dShort(c.s.viewsFrom))}</small>` : num(c.s.views, c.p.views))],
     ['Reach, ads included', (c) => (c.pf === 'yt' ? '–' : c.rc.raw != null ? `<b>${fmt(c.rc.raw)}</b>` : `<span title="${esc(c.rc.t || '')}">${esc(c.rc.v)}</span>`)],
     ['Organic interactions', (c) => (c.pf === 'ig' ? num(c.s.intOrganic, c.p.intOrganic) : c.pf === 'yt' ? num(c.s.interactions) : '–')],
     ['All interactions, ads included', (c) => (c.pf === 'yt' ? '–' : num(c.s.interactions, c.p.interactions))],
