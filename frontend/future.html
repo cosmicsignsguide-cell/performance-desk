@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Garuda (preview)</title>
+<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#07080A;color:#A7AFBA;font:14px system-ui,sans-serif}</style>
+</head>
+<body>
+<p id="msg">Loading the Garuda preview…</p>
+<script>
+/* Preview of the new look. It loads the live index.html as it is and adds future.css and future.js,
+   so the data and features are the same and index.html itself is not changed. */
+fetch('index.html', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(h){
+  var add = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">'
+          + '<link rel="stylesheet" href="future.css?v=1"><scr' + 'ipt src="future.js?v=1"></scr' + 'ipt>';
+  var i = h.indexOf('</head>');
+  h = h.slice(0, i) + add + h.slice(i);
+  /* A client report link made from here must still open the normal page. */
+  h = h.replace('const u=new URL(location.href); u.search=', 'const u=new URL("index.html",location.href); u.search=');
+  document.open(); document.write(h); document.close();
+}).catch(function(){ document.getElementById('msg').textContent = 'Could not load the preview. Reload the page.'; });
+</script>
+</body>
+</html>
