@@ -210,6 +210,8 @@ table.t tr:last-child td{border-bottom:0}
 .gate h1{font-size:28px}
 .gate p{color:var(--dim)}
 .gate .btn{border:0;background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:10px 18px;font-weight:700}
+.ytbtn{display:inline-block;border:1px solid var(--strong);background:transparent;color:var(--text);border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.ytbtn.main{border-color:var(--brand);background:var(--brand);color:var(--brand-ink)}
 .sk{background:var(--line);border-radius:10px;margin-top:14px}
 
 /* report */
@@ -502,6 +504,15 @@ function summary(pf, a, b) {
       profileViews: sumKey(d.daily, 'profileViews', a, b),
       linkTaps: sumKey(d.daily, 'linkTaps', a, b), websiteClicks: sumKey(d.daily, 'websiteClicks', a, b), posts: d.posts && d.posts.length ? posts.length : null };
   }
+  // Connected channel: real past days from YouTube Analytics, which runs a few days behind.
+  const an = d.analytics && d.analytics.upTo;
+  if (an) {
+    const to = b < an ? b : an, ok = a <= to, split = ok && splitCover(d.daily, a, to);
+    const f = ok ? sumKey(d.daily, 'follows', a, to) : null, u = ok ? sumKey(d.daily, 'unfollows', a, to) : null;
+    return { followers: d.subscribers, net: f != null && u != null ? f - u : null, follows: f, unfollows: u, views: ok ? sumKey(d.daily, 'views', a, to) : null, viewsFrom: '', upTo: an,
+      organic: split ? sumKey(d.daily, 'viewsOrganic', a, to) : null, ads: split ? sumKey(d.daily, 'viewsAds', a, to) : null, uploadViews: posts.reduce((t, p) => t + (p.views || 0), 0),
+      interactions: posts.reduce((t, p) => t + p.interactions, 0), posts: posts.length, since: firstDay(d.daily, 'subscribers') };
+  }
   const s0 = lastVal(d.daily, 'subscribers', addD(a, -1)), s1 = lastVal(d.daily, 'subscribers', b), v0 = lastVal(d.daily, 'totalViews', addD(a, -1)), v1 = lastVal(d.daily, 'totalViews', b);
   // Channel totals are noted from the day tracking began. When the dates picked start before that,
   // count from the first note and say so, instead of showing nothing.
@@ -517,6 +528,14 @@ const enabled = () => ['ig', 'fb', 'yt'].filter((pf) => S.data && hasData(S.data
 function covers(daily, key, a, b) { for (let d = a; d <= b; d = addD(d, 1)) if (!(daily && daily[d] && typeof daily[d][key] === 'number')) return false; return true; }
 function prevSummary(pf, r) {
   const s = summary(pf, r.pa, r.pb) || {};
+  const yd = pf === 'yt' ? S.data.yt || {} : {};
+  if (yd.analytics && yd.analytics.upTo) {
+    // YouTube is a few days behind, so views are compared over the same number of days.
+    const end = r.b < yd.analytics.upTo ? r.b : yd.analytics.upTo;
+    let pb = r.pa; for (let x = r.a; x < end && pb < r.pb; x = addD(x, 1)) pb = addD(pb, 1);
+    const same = end >= r.a && covers(yd.daily, 'views', r.pa, pb) ? summary('yt', r.pa, pb) : {};
+    return { ...s, views: same.views ?? null, organic: same.organic ?? null, ads: same.ads ?? null, net: same.net ?? null };
+  }
   if (pf !== 'yt' && !covers((S.data[pf] || {}).daily, 'views', r.pa, r.pb)) return { posts: s.posts };
   if (s.viewsFrom) return { ...s, views: null };   // a part of a period is not compared with a whole one
   return s;
@@ -654,7 +673,7 @@ function render() {
   h += S.platform === 'all' ? renderAll(r) : renderOne(S.platform, r);
   h += renderBest(r) + renderContent(r);
   if ((S.platform === 'all' || S.platform === 'ig') && S.data.ig && S.data.ig.audience) h += renderAudience(S.data.ig.audience);
-  h += `<p class="note" style="margin-top:30px;max-width:820px">Facebook and Instagram numbers follow Meta's reporting day. Reach and viewers for a date range come straight from Meta, because one person seen on several days counts once. ${enabled().includes('yt') ? 'YouTube channel numbers are read once a day, so its daily changes start from ' + esc(dLong(summary('yt', r.a, r.b)?.since || S.today)) + '.' : ''} Updated ${esc(whenTxt(S.data.updatedAt))}.</p>`;
+  h += `<p class="note" style="margin-top:30px;max-width:820px">Facebook and Instagram numbers follow Meta's reporting day. Reach and viewers for a date range come straight from Meta, because one person seen on several days counts once. ${!enabled().includes('yt') ? '' : S.data.yt.analytics && S.data.yt.analytics.upTo ? 'YouTube views and subscribers come from YouTube Analytics, which runs a few days behind.' : 'YouTube channel numbers are read once a day, so its daily changes start from ' + esc(dLong(summary('yt', r.a, r.b)?.since || S.today)) + '.'} Updated ${esc(whenTxt(S.data.updatedAt))}.</p>`;
   root.innerHTML = h;
   wire();
 }
@@ -690,15 +709,16 @@ function renderAll(r) {
   }
   const cards = enabled().map((pf) => {
     const d = S.data[pf], s = summary(pf, r.a, r.b) || {}, p = prevSummary(pf, r);
-    const split = pf !== 'yt' && s.organic != null;
+    const split = s.organic != null;
     let label, value, change = '', adline = '', points, what;
-    if (pf === 'yt') {
+    if (pf === 'yt' && !s.upTo) {
       label = s.views == null ? 'Channel views, counting from ' + dShort(s.since || S.today) : s.viewsFrom ? 'Channel views since ' + dShort(s.viewsFrom) : 'Channel views'; value = s.views != null ? short(s.views) : '–';
       adline = 'YouTube does not split views from ads';
       points = ytDiff(d.daily, 'totalViews', r.a, r.b); what = 'channel views';
     } else {
       label = split ? 'Organic views' : 'Views'; value = short(split ? s.organic : s.views); change = split ? deltaHtml(s.organic, p.organic) : deltaHtml(s.views, p.views);
       adline = split ? `Ads added ${short(s.ads)} more views` : 'Includes views from ads';
+      if (s.upTo && r.b > s.upTo) adline += `, ready up to ${dShort(s.upTo)}`;
       points = pts(d.daily, split ? 'viewsOrganic' : 'views', r.a, r.b); what = split ? 'organic views' : 'views';
     }
     return `<button class="pcard" data-go="${pf}" style="--pc:${COLOR[pf]}" aria-label="Open ${esc(PF[pf])}">
@@ -714,6 +734,15 @@ function renderAll(r) {
 }
 
 function postDays(pf, r) { const out = {}; for (const p of inRange(postsOf(pf), r.a, r.b)) if (p.type !== 'Story') out[p.day] = (out[p.day] || 0) + 1; return out; }
+function ytConnectCard() {
+  const c = S.mode === 'team' && S.ytConnect; if (!c) return '';
+  const a = (S.data.yt && S.data.yt.analytics) || null;
+  const state = !c.connectedAt ? 'The channel owner approves once with Google and past days appear, with views from ads shown apart. It is read only and no password is shared with us.'
+    : a && a.error ? `Connected on ${esc(dLong(c.connectedAt.slice(0, 10)))}, but the last pull failed: ${esc(a.error)}`
+    : a && a.upTo ? `Connected. Past days come from YouTube Analytics, ready up to ${esc(dLong(a.upTo))}.` : 'Connected. The first pull takes a few minutes.';
+  return `<div class="card chart"><h3>${c.connectedAt ? 'YouTube connection' : 'Connect YouTube'}</h3><p>${state}</p>
+    <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="ytbtn main" id="ytcopy">Copy link for the channel owner</button><a class="ytbtn" href="${esc(/^https?:\/\//.test(c.link) ? c.link : '')}" target="_blank" rel="noopener">${c.connectedAt ? 'Connect again' : 'I own the channel'}</a></p></div>`;
+}
 function renderOne(pf, r) {
   const d = S.data[pf], s = summary(pf, r.a, r.b) || {}, p = prevSummary(pf, r);
   const rc = reachCell(pf, r.a, r.b), wide = colW(1000, 1, 34), link = safeLink(d.link), color = COLOR[pf];
@@ -728,13 +757,25 @@ function renderOne(pf, r) {
   };
   const vs = (a, b, other) => { const x = deltaHtml(a, b); return x ? `${x} vs ${r.n} days before` : esc(other || ''); };
   const marks = postDays(pf, r);
-  const netChart = (id) => `<div class="card chart"><h3>Followers gained and lost</h3><p>Follows minus unfollows, by day. Green days gained, red days lost.${s.follows != null ? ` ${esc(fmt(s.follows))} followed and ${esc(fmt(s.unfollows))} left in these days.` : ''}</p>${chart(id, [{ name: 'Net followers', color: 'var(--up)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, diverge: true, neg: 'var(--down)', label: PF[pf] + ' net followers per day', fmt: (v) => signed(v) })}</div>`;
-  const mixCard = () => (s.organic == null || !s.views ? '' : `<div class="card chart"><h3>Where the views came from</h3><p>Ads are counted apart, the way Meta Business Suite shows them.</p>
+  const netChart = (id) => `<div class="card chart"><h3>${pf === 'yt' ? 'Subscribers' : 'Followers'} gained and lost</h3><p>Follows minus unfollows, by day. Green days gained, red days lost.${s.follows != null ? ` ${esc(fmt(s.follows))} followed and ${esc(fmt(s.unfollows))} left in these days.` : ''}</p>${chart(id, [{ name: 'Net followers', color: 'var(--up)', points: pts(d.daily, '', r.a, r.b, (x) => (typeof x.follows === 'number' && typeof x.unfollows === 'number' ? x.follows - x.unfollows : null)) }], { bars: true, diverge: true, neg: 'var(--down)', label: PF[pf] + ' net followers per day', fmt: (v) => signed(v) })}</div>`;
+  const mixCard = () => (s.organic == null || !s.views ? '' : `<div class="card chart"><h3>Where the views came from</h3><p>${pf === 'yt' ? 'Ads are counted apart from the rest.' : 'Ads are counted apart, the way Meta Business Suite shows them.'}</p>
     <div class="mix"><div><b>${short(s.organic)}</b><span><i style="background:${color}"></i>Organic, ${pctTxt(s.organic / s.views)}</span></div><div><b>${short(s.ads)}</b><span><i style="background:var(--strong)"></i>From ads, ${pctTxt(s.ads / s.views)}</span></div></div>
     <div class="mixbar" role="img" aria-label="${esc(pctTxt(s.organic / s.views))} organic"><i style="width:${((s.organic / s.views) * 100).toFixed(2)}%;background:${color}"></i><i style="flex:1;background:var(--strong)"></i></div></div>`);
   const trend = (id, title, text, points, name, empty) => `<div class="card chart"><h3>${esc(title)}</h3><p>${esc(text)}${Object.keys(marks).length ? ' Dots mark the days something was posted.' : ''}</p>${chart(id, [{ name, color, points }], { area: true, marks, w: wide, h: 250, label: PF[pf] + ' ' + name.toLowerCase() + ' per day', empty })}</div>`;
   let tiles = '', charts = '';
-  if (pf === 'fb' || pf === 'ig') {
+  if (pf === 'yt' && s.upTo) {
+    const org = s.organic != null, vKey = org ? 'viewsOrganic' : 'views';
+    tiles = (org ? kpi('Organic views', short(s.organic), vs(s.organic, p.organic, 'not from ads'), '', vKey, 'Views that did not come from ads.') + kpi('Views from ads', short(s.ads), vs(s.ads, p.ads), '', 'viewsAds', 'Views that ads brought.')
+      : kpi('Views', short(s.views), vs(s.views, p.views), '', vKey, 'All views, ads included.'))
+      + kpi('Subscribers gained', short(s.follows), 'before the ones lost', '', 'follows', 'New subscribers each day.')
+      + kpi('Uploads', fmt(s.posts), vs(s.posts, p.posts)) + kpi('Views on new uploads', short(s.uploadViews), 'their views so far') + kpi('Likes and comments', short(s.interactions), 'on these uploads');
+    const picked = metrics[S.metric[pf]] ? S.metric[pf] : metrics[vKey] ? vKey : Object.keys(metrics)[0];
+    const m = metrics[picked];
+    tiles = tiles.replace(`data-metric="${picked}" data-of="${pf}"`, `data-metric="${picked}" data-of="${pf}" data-on`).replace(/(data-on[^>]*?)aria-pressed="false"/, '$1aria-pressed="true"');
+    charts = (r.b > s.upTo ? `<div class="warn">YouTube numbers are ready up to ${esc(dLong(s.upTo))}. Changes compare the same number of days.</div>` : '')
+      + (m ? trend(pf + '-v', `${m.name} by day`, m.about, m.points, m.name) : trend(pf + '-v', 'Views by day', '', pts(d.daily, vKey, r.a, r.b), 'Views'))
+      + `<div class="cgrid">${netChart(pf + '-f')}${mixCard()}</div>`;
+  } else if (pf === 'fb' || pf === 'ig') {
     const org = s.organic != null;
     const vKey = org ? 'viewsOrganic' : 'views';
     tiles = (org ? kpi('Organic views', short(s.organic), vs(s.organic, p.organic, 'not from ads'), '', vKey, 'Views that did not come from ads.') + kpi('Views from ads', short(s.ads), vs(s.ads, p.ads), '', 'viewsAds', 'Views that ads brought.')
@@ -761,7 +802,7 @@ function renderOne(pf, r) {
   }
   return `<div class="phero">${avatar(pf)}<div><h1>${esc(PF[pf])}</h1>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(nameOf(pf))}</a>` : `<span class="h">${esc(nameOf(pf))}</span>`}</div>
     <div class="pfol"><b>${fmt(s.followers)}</b><span>${pf === 'yt' ? 'subscribers' : 'followers'}${s.net != null ? `, ${esc(signed(s.net))} in these days` : ''}</span></div></div>
-    ${Object.keys(metrics).length ? '<p class="khint">Pick a number to see it day by day.</p>' : ''}<div class="card kpis">${tiles}</div>${charts}`;
+    ${Object.keys(metrics).length ? '<p class="khint">Pick a number to see it day by day.</p>' : ''}<div class="card kpis">${tiles}</div>${charts}${pf === 'yt' ? ytConnectCard() : ''}`;
 }
 
 const SORTS = [['views', 'Most views'], ['reach', 'Most reach'], ['er', 'Engagement rate'], ['interactions', 'Most interactions'], ['shares', 'Most shares'], ['saves', 'Most saves'], ['comments', 'Most comments'], ['recent', 'Newest']];
@@ -868,6 +909,7 @@ function wire() {
   root.querySelectorAll('[data-metric]').forEach((b) => (b.onclick = () => { const y = window.scrollY; S.metric[b.dataset.of] = b.dataset.metric; render(); window.scrollTo(0, y); }));
   wireCharts();
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => openPlatform(b.dataset.go)));
+  const yc = root.querySelector('#ytcopy'); if (yc) yc.onclick = async () => { try { await navigator.clipboard.writeText(S.ytConnect.link); yc.textContent = 'Link copied'; } catch { prompt('Send this link to the channel owner', S.ytConnect.link); } };
   const pff = root.querySelector('#pff'); if (pff) pff.onchange = () => { S.pfFilter = pff.value; S.type = ''; render(); };
   const ty = root.querySelector('#ty'); if (ty) ty.onchange = () => { S.type = ty.value; render(); };
   const so = root.querySelector('#so'); if (so) so.onchange = () => { S.sort = so.value; if (so.value !== 'recent') S.tsort = so.value; render(); };
@@ -913,12 +955,12 @@ function renderReport() {
   const partial = b < addD(addD(S.month + '-01', 32).slice(0, 7) + '-01', -1);
   if (!S.reach[a + '|' + b]) loadReach(a, b).then(() => { if (S.view === 'report') render(); });
   const pfs = enabled();
-  const cols = pfs.map((pf) => ({ pf, s: summary(pf, a, b) || {}, p: prevSummary(pf, { pa: pr.a, pb: pr.b }), rc: reachCell(pf, a, b) }));
+  const cols = pfs.map((pf) => ({ pf, s: summary(pf, a, b) || {}, p: prevSummary(pf, { a, b, pa: pr.a, pb: pr.b }), rc: reachCell(pf, a, b) }));
   const num = (v, before) => (v == null ? '–' : `<b>${fmt(v)}</b> ${deltaHtml(v, before)}`);
   const glance = [
     ['Followers', (c) => num(c.s.followers)],
     ['Net new followers', (c) => (c.s.net != null ? `<b>${esc(signed(c.s.net))}</b>` : '–')],
-    ['Organic views', (c) => (c.pf === 'yt' ? '–' : num(c.s.organic, c.p.organic))],
+    ['Organic views', (c) => num(c.s.organic, c.p.organic)],
     ['All views, ads included', (c) => (c.s.viewsFrom && c.s.views != null ? `<b>${fmt(c.s.views)}</b> <small>since ${esc(dShort(c.s.viewsFrom))}</small>` : num(c.s.views, c.p.views))],
     ['Reach, ads included', (c) => (c.pf === 'yt' ? '–' : c.rc.raw != null ? `<b>${fmt(c.rc.raw)}</b>` : `<span title="${esc(c.rc.t || '')}">${esc(c.rc.v)}</span>`)],
     ['Organic interactions', (c) => (c.pf === 'ig' ? num(c.s.intOrganic, c.p.intOrganic) : c.pf === 'yt' ? num(c.s.interactions) : '–')],
@@ -951,7 +993,7 @@ async function loadBrand() {
   root.innerHTML = '<div role="status" aria-label="Loading"><div class="sk" style="height:74px;margin-top:30px;max-width:720px"></div><div class="sk" style="height:260px"></div><div class="sk" style="height:190px"></div></div>';
   try {
     const j = await get(S.mode === 'client' ? '/g' : '/social?client=' + encodeURIComponent(S.brand));
-    S.name = (j.brand && j.brand.name) || ''; S.today = j.today || new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); S.link = j.link || ''; S.reach = {};
+    S.name = (j.brand && j.brand.name) || ''; S.today = j.today || new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); S.link = j.link || ''; S.ytConnect = j.ytConnect || null; S.reach = {};
     document.title = 'PG Social: ' + S.name;
     if (!j.data) { toolbar.hidden = true; root.innerHTML = `<div class="card gate"><h1>${esc(S.name)}</h1><p>The first pull of numbers has not run yet.${S.mode === 'team' ? ' Use Refresh numbers, or wait for the next scheduled pull.' : ' Please check back a little later.'}</p>${S.mode === 'team' ? '<button class="btn primary" id="firstsync">Pull numbers now</button>' : ''}</div>`; const f = document.getElementById('firstsync'); if (f) f.onclick = refreshNow; return; }
     S.data = j.data;

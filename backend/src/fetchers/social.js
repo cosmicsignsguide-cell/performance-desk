@@ -16,6 +16,7 @@
 
 import { config } from '../config.js';
 import { addDays, todayStr, nowIso, log } from '../util.js';
+import { ytAnalytics } from '../ytConnect.js';
 
 const BASE = () => `https://graph.facebook.com/${config.meta.apiVersion}`;
 export const socialToken = () => config.meta.socialToken || config.meta.token;
@@ -343,14 +344,14 @@ async function yget(path, params) {
 }
 const isoSecs = (d) => { const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(d || '')); return m ? ((+m[1] || 0) * 86400) + ((+m[2] || 0) * 3600) + ((+m[3] || 0) * 60) + (+m[4] || 0) : 0; };
 
-async function ytChannel(ref, knownId) {
+export async function ytChannel(ref, knownId) {
   const part = 'snippet,statistics,contentDetails';
   const tries = knownId ? [{ id: knownId }] : /^UC[\w-]{22}$/.test(ref) ? [{ id: ref }] : ref.startsWith('@') ? [{ forHandle: ref }] : [{ forUsername: ref }, { forHandle: '@' + ref }];
   for (const t of tries) { const b = await yget('channels', { part, ...t }); if (b.items?.length) return b.items[0]; }
   throw new Error(`YouTube: no channel found for "${ref}"`);
 }
 
-async function syncYt(ref, prev) {
+async function syncYt(ref, prev, { store, clientId, full }) {
   const ch = await ytChannel(ref, prev?.id);
   const st = ch.statistics || {};
   const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
@@ -379,9 +380,25 @@ async function syncYt(ref, prev) {
   const daily = { ...(prev?.daily || {}) };
   const d = todayStr();
   daily[d] = { subscribers: n0(st.subscriberCount), totalViews: n0(st.viewCount), videos: n0(st.videoCount) };
+  // Past days and the ads split, when the channel owner has connected it. The first good pull goes
+  // back as far as PG Social keeps days; later ones re-read the last weeks, which YouTube still adjusts.
+  let analytics = null;
+  try {
+    const got = await ytAnalytics(store, clientId, full || !prev?.analytics?.upTo ? DAILY_DAYS : REFRESH_POST_DAYS);
+    if (got) {
+      for (const [day, v] of Object.entries(got)) daily[day] = { ...(daily[day] || {}), ...v };
+      const upTo = Object.keys(got).sort().pop() || prev?.analytics?.upTo || '';
+      analytics = { upTo, updatedAt: nowIso() };
+    }
+  } catch (e) {
+    const m = String(e.message || e).slice(0, 200);
+    log(`${clientId}/social: youtube analytics FAILED ${m}`);
+    analytics = { ...(prev?.analytics || {}), error: m, errorAt: nowIso() };
+  }
   const cut = addDays(d, -DAILY_DAYS);
   for (const k of Object.keys(daily)) if (k < cut) delete daily[k];
   return {
+    analytics,
     id: ch.id, title: ch.snippet?.title || '', handle: ch.snippet?.customUrl || '', link: `https://www.youtube.com/channel/${ch.id}`,
     picture: ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || '',
     subscribers: n0(st.subscriberCount), hiddenSubscribers: !!st.hiddenSubscriberCount, totalViews: n0(st.viewCount), videoCount: n0(st.videoCount),
@@ -403,7 +420,7 @@ export async function syncSocial(store, client, { full = false } = {}) {
   };
   if (cfg.fb) await run('fb', 'facebook', () => syncFb(cfg.fb, prev.fb, full));
   if (cfg.ig) await run('ig', 'instagram', () => syncIg(cfg.ig, prev.ig, full, cfg.fb));
-  if (cfg.yt) await run('yt', 'youtube', () => syncYt(cfg.yt, prev.yt));
+  if (cfg.yt) await run('yt', 'youtube', () => syncYt(cfg.yt, prev.yt, { store, clientId: client.id, full }));
   await store.set('social', client.id, out);
   log(`${client.id}/social: ${said.join(', ')}`);
   const count = (p) => (p && !p.error ? `${Object.keys(p.daily || {}).length} days, ${(p.posts || []).length} posts` : p?.error ? 'error' : 'off');

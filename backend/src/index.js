@@ -33,6 +33,7 @@ import { packedKb } from './entpack.js';
 import { buildLeadgen } from './leadgen.js';
 import { buildSourceFeed } from './orderSources.js';
 import { handleShopifyInstall, loadShopTokens } from './shopifyInstall.js';
+import { handleYouTubeConnect, ytEnabled, TOKENS as YT_TOKENS } from './ytConnect.js';
 import { saveTarget, remind as remindTargets, withMonthTargets } from './targets.js';
 import { saveWeekNote } from './weeknotes.js';
 import { catDiag } from './catdiag.js';
@@ -988,6 +989,14 @@ async function main() {
       // signature and our own signed state are what protect it, not the sync key.
       if (await handleShopifyInstall(store, req, res, url, (process.env.RENDER_EXTERNAL_URL || `https://${req.headers.host}`).replace(/\/$/, ''))) return;
 
+      // Connect YouTube (see ytConnect.js). Public by design: only a Google sign-in that owns the
+      // brand's own channel is accepted, and the state is signed by this server.
+      if (await handleYouTubeConnect({ store, res, url, loadClients,
+        publicBase: (process.env.RENDER_EXTERNAL_URL || `https://${req.headers.host}`).replace(/\/$/, ''),
+        channelIdOf: async (c) => (await store.get('social', c.id).catch(() => null))?.yt?.id || (await social.ytChannel(c.social.yt)).id,
+        onConnected: (c) => { social.syncSocial(store, c).catch((e) => log(`${c.id}/social: FAILED ${String(e.message || e).slice(0, 200)}`)); },
+      })) return;
+
       // GET /r/<token> — the client report feed. Public by design: the token is the credential.
       // A bad, unknown or revoked token gets the same flat 404 as a missing route, so the
       // endpoint cannot be used to find out which tokens exist.
@@ -1261,7 +1270,8 @@ async function main() {
         }
         const doc = await store.get('social', c.id).catch(() => null);
         const tokRow = (await store.list('reports', [['clientId', '==', c.id]]).catch(() => [])).find((r) => r.enabled !== false);
-        sendJsonZ(req, res, { brand: { id: c.id, name: c.social.name || c.name }, today: todayStr(), data: doc || null, link: tokRow ? `${reportBase(req)}/social.html#${tokRow.id}` : '' });
+        const ytRow = c.social.yt ? await store.get(YT_TOKENS, c.id).catch(() => null) : null;
+        sendJsonZ(req, res, { brand: { id: c.id, name: c.social.name || c.name }, today: todayStr(), data: doc || null, ytConnect: c.social.yt && ytEnabled() ? { connectedAt: ytRow?.connectedAt || '', link: `${(process.env.RENDER_EXTERNAL_URL || `https://${req.headers.host}`).replace(/\/$/, '')}/youtube/connect?client=${encodeURIComponent(c.id)}` } : null, link: tokRow ? `${reportBase(req)}/social.html#${tokRow.id}` : '' });
         return;
       }
       if (url.pathname === '/fresh') {
