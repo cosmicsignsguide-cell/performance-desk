@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Health check run (encrypted)
+      - name: Cross check flags (encrypted)
         env:
           DESK_SYNC_KEY: ${{ secrets.DESK_SYNC_KEY }}
           API: https://desk-api-si2w.onrender.com
@@ -27,10 +27,11 @@ jobs:
           -----END PUBLIC KEY-----
           PEM
           curl -sS --max-time 90 "$API/health" >/dev/null || true
-          for i in $(seq 1 45); do
-            curl -sS --compressed --max-time 60 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/checkup" -o out.json || true
-            if grep -q '"running":false' out.json; then echo "finished after poll $i"; break; fi
-            sleep 12
+          : > out.json
+          for q in firvt:2026-12-29:2026-12-29 firvt:2026-12-30:2026-12-30 tankhapay:2026-12-29:2026-12-29 tankhapay:2026-12-30:2026-12-30 marblelotus:2026-12-30:2026-12-30 berkowits:2026-12-28:2026-12-28 berkowits:2026-12-23:2026-12-29 berkowits-services:2026-12-24:2026-12-24 berkowits-services:2026-12-23:2026-12-29 hokipo:2026-12-29:2026-12-29 astrochaitanya:2026-12-29:2026-12-29; do
+            echo "### $q" >> out.json
+            curl -sS --max-time 90 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/sync?mode=access&q=metamtd:$q" >> out.json || echo fail >> out.json
+            echo >> out.json
           done
           echo "done at $(TZ=Asia/Kolkata date +%H:%M)"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
