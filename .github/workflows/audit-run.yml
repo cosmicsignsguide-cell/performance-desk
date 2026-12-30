@@ -27,11 +27,10 @@ jobs:
           -----END PUBLIC KEY-----
           PEM
           curl -sS --max-time 90 "$API/health" >/dev/null || true
-          curl -sS --max-time 120 -X POST -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/checkup" -o start.json -w "start HTTP %{http_code}\\n"
           for i in $(seq 1 45); do
-            sleep 12
-            curl -sS --compressed --max-time 60 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/checkup" -o out.json || continue
+            curl -sS --compressed --max-time 60 -H "Authorization: Bearer $DESK_SYNC_KEY" "$API/checkup" -o out.json || true
             if grep -q '"running":false' out.json; then echo "finished after poll $i"; break; fi
+            sleep 12
           done
           echo "done at $(TZ=Asia/Kolkata date +%H:%M)"
           K=$(openssl rand -hex 32); V=$(openssl rand -hex 16)
