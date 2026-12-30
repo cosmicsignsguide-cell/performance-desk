@@ -13,7 +13,7 @@
    so the data and features are the same and index.html itself is not changed. */
 fetch('index.html', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(h){
   var add = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">'
-          + '<link rel="stylesheet" href="future.css?v=3"><scr' + 'ipt src="future.js?v=3"></scr' + 'ipt>';
+          + '<link rel="stylesheet" href="future.css?v=4"><scr' + 'ipt src="forecast.js?v=4"></scr' + 'ipt><scr' + 'ipt src="future.js?v=4"></scr' + 'ipt>';
   var i = h.indexOf('</head>');
   h = h.slice(0, i) + add + h.slice(i);
   /* A client report link made from here must still open the normal page. */

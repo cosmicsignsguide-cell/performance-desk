@@ -1,6 +1,6 @@
 /* Garuda, new look (preview). Loaded only by future.html. It only adds to what the app has already
    drawn: forces the dark theme here (the saved choice for the normal page is left alone), puts the PG
-   logo in the top bar, draws a client radar, the health score and priority list, and a Tools menu. */
+   logo in the top bar, draws a client radar, the health score and priority list, the month end forecast and a Tools menu. */
 (function(){
   var html = document.documentElement;
   html.classList.add('fx');
@@ -224,6 +224,129 @@
     head.insertAdjacentElement('afterend', card);
   }
 
+  /* ---- Month end forecast (maths in forecast.js) ------------------------------------------- */
+  var fcAll = false;
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function num(n){ return Math.round(n).toLocaleString('en-IN'); }
+  function show(L, c, v, money){ return money ? L.fmtMoney(v, c) : num(v); }
+  function kpiTxt(L, c, v){ return v === null || !isFinite(v) ? '-' : L.kpiFmt(c, v); }
+  function monthName(f){ return MONTHS[+f.month.slice(5,7) - 1]; }
+  function daysLeft(f){ return f.left === 1 ? 'today is the last day' : f.left + ' days left, today included'; }
+  function forecastOf(x, L){
+    if(!window.__forecast || !x.hasData) return null;
+    var f = window.__forecast(x.c, x.rows, L.todayFor(x.c));
+    if(!f.spend.soFar && f.stopped) return null;
+    f.broken = Object.keys(x.sync || {}).some(function(k){ var v = x.sync[k]; return v && typeof v === 'object' && v.ok === false && v.mode === 'error'; });
+    return f;
+  }
+
+  function verdicts(L, c, f){
+    var out = [], sp = f.spend, r = f.result, k = f.kpi;
+    var money = function(v){ return L.fmtMoney(v, c); };
+    if(f.broken) return [['warn','Some numbers are not updating, so this forecast can be wrong. Fix the connection first.']];
+    if(f.stopped) out.push(['warn','Nothing spent in the last 7 full days, so the month is shown as it stands.']);
+    if(sp.goal){
+      var pc = Math.round(100 * sp.end / sp.goal);
+      var tail = sp.done >= sp.goal ? ' The budget is already used up.' : f.stopped ? '' : ' Spend ' + money(sp.need) + ' a day to land on budget, the last 7 days averaged ' + money(sp.rate) + '.';
+      out.push([f.tone.spend, 'Spend is heading to ' + pc + '% of the ' + money(sp.goal) + ' budget.' + (f.tone.spend === 'good' ? '' : tail)]);
+    } else out.push(['info','No budget set, so spend cannot be judged.']);
+    if(r.goal){
+      var gp = Math.round(100 * r.end / r.goal), what = r.label.toLowerCase();
+      out.push([f.tone.result, r.label + ' heading to ' + gp + '% of the target.' + (f.tone.result === 'good' || r.done >= r.goal ? '' : ' Reaching it needs ' + show(L, c, r.need, r.money) + ' of ' + what + ' a day, the last 7 days averaged ' + show(L, c, r.rate, r.money) + '.')]);
+    }
+    if(k.goal && f.tone.kpi) out.push([f.tone.kpi, f.kpiLabel + ' is heading to ' + kpiTxt(L, c, k.end) + ' against a ' + L.kpiFmt(c, k.goal) + ' target.']);
+    if(!f.filled) out.push(['info', monthName(f) + ' targets are not filled in Monthly targets yet.']);
+    return out;
+  }
+
+  function forecastCard(){
+    var head = document.querySelector('.main-client .page-head'); if(!head) return;
+    var h = window.__desk; if(!h || !h.lib) return;
+    var L = h.lib(); if(L.SHARE) return;
+    var x = h.S[h.state.clientId]; if(!x) return;
+    var f; try{ f = forecastOf(x, L); }catch(e){ console.warn('forecast', e.message); return; }
+    var old = document.querySelector('.main-client .fx-fc');
+    if(!f){ if(old) old.remove(); return; }
+    var c = x.c, sp = f.spend, r = f.result, k = f.kpi;
+    var lines = c.noAdvice ? [] : verdicts(L, c, f);
+    var after = document.querySelector('.main-client .fx-health') || head;
+    var key = [c.id, f.month, f.dom, Math.round(sp.end), Math.round(r.end), sp.goal, r.goal, k.goal, f.broken, lines.length].join('|');
+    if(old && old.getAttribute('data-key') === key && old.previousElementSibling === after){ sameNumbers(L, c, f); return; }
+    if(old) old.remove();
+
+    var card = el('div','fx-fc'); card.setAttribute('data-key', key);
+    var top = el('div','fx-todo-head');
+    top.appendChild(text('h2','', monthName(f) + ' forecast'));
+    top.appendChild(text('p','', 'At the speed of the last 7 full days. ' + daysLeft(f).replace(/^t/,'T') + '.'));
+    card.appendChild(top);
+    var wrap = el('div','fx-fc-scroll'), table = el('table');
+    function tr(cells, tag){ var row = el('tr'); cells.forEach(function(v, i){ var cell = el(i === 0 ? 'th' : tag || 'td'); if(Array.isArray(v)){ cell.textContent = v[0]; cell.className = v[1] || ''; } else cell.textContent = v; row.appendChild(cell); }); table.appendChild(row); }
+    tr(['', 'So far', 'Month end', 'Target'], 'th');
+    tr(['Spend', show(L, c, sp.soFar, true), [show(L, c, sp.end, true), c.noAdvice ? '' : f.tone.spend], sp.goal ? show(L, c, sp.goal, true) : '-']);
+    tr([r.label, show(L, c, r.soFar, r.money), [show(L, c, r.end, r.money), c.noAdvice ? '' : f.tone.result], r.goal ? show(L, c, r.goal, r.money) : '-']);
+    tr([f.kpiLabel, kpiTxt(L, c, k.soFar), [kpiTxt(L, c, k.end), c.noAdvice ? '' : f.tone.kpi], k.goal ? L.kpiFmt(c, k.goal) : '-']);
+    wrap.appendChild(table); card.appendChild(wrap);
+    if(lines.length){ var ul = el('ul','fx-acts'); lines.forEach(function(a){ ul.appendChild(text('li', a[0] || 'info', a[1])); }); card.appendChild(ul); }
+    after.insertAdjacentElement('afterend', card);
+    sameNumbers(L, c, f);
+  }
+
+  /* The app's own panel projects in a simpler way. On the preview it shows the same forecast, so one
+     page never carries two different month end figures. */
+  function sameNumbers(L, c, f){
+    Array.prototype.forEach.call(document.querySelectorAll('.main-client .pacelist .k'), function(k){
+      var v = k.nextElementSibling; if(!v) return;
+      var t = k.textContent, val = null;
+      if(t === 'Projected month end') val = L.fmtMoney(f.spend.end, c);
+      else if(t === 'Sales so far \u00b7 projected' && f.result.label === 'Net sales') val = L.fmtMoney(f.result.soFar, c) + ' \u00b7 ' + L.fmtMoney(f.result.end, c);
+      else if(t === 'Leads target \u00b7 so far \u00b7 projected' && f.result.label === 'Leads') val = num(f.result.goal) + ' \u00b7 ' + num(f.result.soFar) + ' \u00b7 ' + num(f.result.end);
+      if(val !== null && v.textContent !== val) v.textContent = val;
+    });
+  }
+
+  function forecastList(){
+    var brief = document.querySelector('.main-wall .brief'); if(!brief) return;
+    var h = window.__desk; if(!h || !h.lib) return;
+    var L = h.lib(); if(L.SHARE) return;
+    var S = h.S, list = [];
+    Object.keys(S || {}).forEach(function(id){ try{ var f = forecastOf(S[id], L); if(f) list.push({ x:S[id], f:f, tone: S[id].c.noAdvice || f.broken ? 'none' : f.overall }); }catch(e){ console.warn('forecast', id, e.message); } });
+    var old = document.querySelector('.main-wall .fx-fcl');
+    if(!list.length){ if(old) old.remove(); return; }
+    var rank = { bad:0, warn:1, none:2, good:3 };
+    list.sort(function(a, b){ return rank[a.tone] - rank[b.tone] || (b.x.c.budget || 0) - (a.x.c.budget || 0) || b.f.spend.end - a.f.spend.end; });
+    var after = document.querySelector('.main-wall .fx-todo') || brief;
+    var key = fcAll + '|' + list.map(function(j){ return j.x.c.id + j.tone + Math.round(j.f.spend.end) + ',' + Math.round(j.f.result.end) + ',' + j.f.filled; }).join('|');
+    if(old && old.getAttribute('data-key') === key && old.previousElementSibling === after) return;
+    if(old) old.remove();
+
+    var f0 = list[0].f;
+    var sec = el('section','fx-todo fx-fcl'); sec.setAttribute('data-key', key);
+    var head = el('div','fx-todo-head');
+    head.appendChild(text('h2','', monthName(f0) + ' forecast'));
+    head.appendChild(text('p','', 'Where each client lands at the speed of the last 7 full days. Off track on top.'));
+    sec.appendChild(head);
+    list.slice(0, fcAll ? list.length : 8).forEach(function(j){
+      var c = j.x.c, f = j.f, sp = f.spend, r = f.result;
+      var row = el('button','fx-frow ' + j.tone); row.type = 'button';
+      var who = el('span','fx-who'); who.appendChild(text('b','', c.name.replace(' (sample)',''))); who.appendChild(text('i','', f.broken ? 'numbers not updating' : L.typeLabel(c) + (c.am ? ', ' + c.am : ''))); row.appendChild(who);
+      function col(label, value, note, tone){ var s = el('span','fx-col ' + (c.noAdvice || f.broken ? '' : tone || '')); s.appendChild(text('i','', label)); s.appendChild(text('b','', value)); s.appendChild(text('em','', note)); row.appendChild(s); }
+      col('Spend', show(L, c, sp.end, true), sp.goal ? Math.round(100 * sp.end / sp.goal) + '% of budget' : 'no budget set', f.tone.spend);
+      col(r.label, show(L, c, r.end, r.money), r.goal ? Math.round(100 * r.end / r.goal) + '% of target' : 'no target set', f.tone.result);
+      col(f.kpiLabel, kpiTxt(L, c, f.kpi.end), f.kpi.goal ? 'target ' + L.kpiFmt(c, f.kpi.goal) : 'no target set', f.tone.kpi);
+      row.addEventListener('click', function(){ location.hash = '#c/' + c.id; });
+      sec.appendChild(row);
+    });
+    if(list.length > 8){
+      var more = text('button','fx-more', fcAll ? 'Show fewer' : 'Show all ' + list.length); more.type = 'button';
+      more.addEventListener('click', function(){ fcAll = !fcAll; queue(); });
+      sec.appendChild(more);
+    }
+    var empty = list.filter(function(j){ return !j.f.filled; }).length;
+    var foot = daysLeft(f0).replace(/^t/,'T') + '.' + (empty ? ' ' + monthName(f0) + ' targets are not filled for ' + empty + (empty === 1 ? ' client.' : ' clients.') : '');
+    sec.appendChild(text('p','fx-todo-foot', foot));
+    after.insertAdjacentElement('afterend', sec);
+  }
+
   /* ---- Tools menu: every agency tool, one click from Garuda ---------------------------------- */
   var TOOLS = [['health.html','Health Check','Are the numbers right and updating'],['social.html','PG Social','Instagram, Facebook and YouTube'],
     ['scout.html','PG Scout','Competitor ads'],['tasks.html','Hokipo tasks','Daily Meta optimisation'],['creator-admin.html','Creators','Creator portal']];
@@ -243,7 +366,7 @@
   }
 
   var queued = false;
-  function paint(){ queued = false; dark(); logo(); tools(); radar(); todo(); scoreCard(); }
+  function paint(){ queued = false; dark(); logo(); tools(); radar(); todo(); scoreCard(); forecastList(); forecastCard(); }
   function queue(){ if(!queued){ queued = true; setTimeout(paint, 30); } }
   dark();
   new MutationObserver(queue).observe(html, { childList:true, subtree:true, attributes:true, attributeFilter:['data-theme'] });

@@ -132,6 +132,32 @@ html.fx .fx-todo{grid-column:1/-1;width:100%;min-width:0;margin:26px 0 8px;borde
 .fx-menu b{font-size:13.5px}
 .fx-menu i{font-style:normal;font-size:12px;color:#8A93A0}
 
+.fx-fc{margin:0 0 18px;border:1px solid var(--border);border-radius:10px;background:rgba(14,17,22,.92);overflow:hidden}
+.fx-fc-scroll{overflow-x:auto;padding:6px 20px}
+.fx-fc table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fx-fc th,.fx-fc td{padding:10px 0 10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.fx-fc tr:last-child>*{border-bottom:0}
+.fx-fc tr>th:first-child{text-align:left;padding-left:0;font-weight:700}
+.fx-fc tr:first-child th{font-size:12px;font-weight:500;color:var(--faint)}
+.fx-fc td{font-size:14px}
+.fx-fc td:nth-child(3){font-family:"Chakra Petch",sans-serif;font-size:18px;font-weight:600}
+.fx-fc .fx-acts{padding:12px 20px 16px;margin:0;border-left:0;border-top:1px solid var(--line)}
+.fx-frow{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:18px;align-items:center;width:100%;padding:12px 20px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:inherit}
+.fx-frow:hover,.fx-frow:focus-visible{background:rgba(255,255,255,.04);box-shadow:inset 3px 0 0 #FF6A1F;outline:0}
+.fx-frow i,.fx-frow em{font-style:normal;font-size:12px;color:var(--faint)}
+.fx-frow .fx-who,.fx-frow .fx-col{display:flex;flex-direction:column;min-width:0}
+.fx-frow .fx-col b{font-family:"Chakra Petch",sans-serif;font-size:16px;font-weight:600}
+.fx-fc td.good,.fx-frow .fx-col.good b{color:#2FE0A0}
+.fx-fc td.warn,.fx-frow .fx-col.warn b{color:#FFB020}
+.fx-fc td.bad,.fx-frow .fx-col.bad b{color:#FF4D5E}
+@media (max-width:760px){
+  .fx-frow{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 14px}
+  .fx-frow .fx-who{grid-column:1/-1}
+  .fx-frow .fx-col b{font-size:14px}
+  .fx-fc-scroll{padding:4px 14px}
+  .fx-fc th,.fx-fc td{padding-left:8px;font-size:12.5px}
+  .fx-fc td:nth-child(3){font-size:14px}
+}
 @media (max-width:980px){
   .fx-health{grid-template-columns:1fr}
   .fx-acts{border-left:0;padding-left:0}
