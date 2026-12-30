@@ -8,7 +8,7 @@
 // named pixel event included). That proves "stored = platform today"; it cannot prove that the
 // counting rule itself is the column a media buyer looks at in Ads Manager.
 import { dailyIdRange } from './db.js';
-import { shopifyTokenFor } from './config.js';
+import { config, shopifyTokenFor } from './config.js';
 import * as metaApi from './fetchers/meta.js';
 import * as googleApi from './fetchers/google.js';
 import * as shopifyApi from './fetchers/shopify.js';
@@ -88,9 +88,26 @@ export function syncItems(client, sync, now = Date.now()) {
   return out;
 }
 
-export function signalItems(doc, now = Date.now()) {
+const localDay = (at, tz) => new Date(at).toLocaleDateString('en-CA', { timeZone: tz });
+const localHour = (at, tz) => Number(new Date(at).toLocaleString('en-US', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }));
+
+// The last day that was already over, by a few hours, when this source was last read. An account on
+// US time is still spending on "yesterday" until the afternoon here, so a sync from the morning
+// holds only part of that day and must not be compared with the finished number.
+const SETTLE_HOURS = 3;
+export const settledDay = (syncAt, tz) => addDays(localDay(new Date(syncAt).getTime() - SETTLE_HOURS * 3600000, tz), -1);
+
+// "No spend today" only means something once the ad account's own day is well under way and is the
+// same date as the desk's. Otherwise it is just an account whose day has not started yet.
+const dayUnderWay = (at, tz) => localDay(at, tz) === localDay(at, config.tz) && localHour(at, tz) >= 10;
+
+export function signalItems(doc, now = Date.now(), { tz = config.tz, sync = {} } = {}) {
   if (!doc || !doc.computedAt || now - new Date(doc.computedAt).getTime() > STALE_HOURS * 3600000) return [];
+  // With an ad source not updating, orders look unattributed. That is the sync, not the pixel.
+  const adsBroken = sync.meta?.ok === false || sync.google?.ok === false;
   return (doc.items || []).filter((i) => BROKEN.has(i.type))
+    .filter((i) => !(i.type === 'no-spend' && !dayUnderWay(doc.computedAt, tz)))
+    .filter((i) => !(i.type === 'tracking-drop' && adsBroken))
     .map((i) => ({ level: i.severity === 'critical' ? 'red' : 'amber', area: 'tracking', text: i.message }));
 }
 
@@ -100,43 +117,62 @@ export function rank(items, notChecked) {
   return notChecked.length ? 'unchecked' : 'ok';
 }
 
+async function accountTz(store, c) {
+  if (c.tz) return c.tz;
+  try { const tz = (await store.get('entities', c.id))?.account?.timezone; if (tz) { localDay(Date.now(), tz); return tz; } }
+  catch { /* unknown or unreadable: use the desk's */ }
+  return config.tz;
+}
+
 async function checkClient(store, c, deps) {
   const { meta, google, shopify } = deps;
   const items = [], notChecked = [], checked = [];
+  const tz = await accountTz(store, c);
+  let sync = {};
   try {
-    items.push(...syncItems(c, await store.get('syncs', c.id)));
-    items.push(...signalItems(await store.get('signals', c.id)));
+    sync = (await store.get('syncs', c.id)) || {};
+    items.push(...syncItems(c, sync));
+    items.push(...signalItems(await store.get('signals', c.id), Date.now(), { tz, sync }));
   } catch (e) { notChecked.push(`Sync status (${short(e)})`); }
 
-  const untilAll = addDays(todayStr(), -1);
-  const until = await doneUntil(store, c, untilAll);
-  const since = addDays(until, -(CHECK_DAYS - 1));
+  const ended = await doneUntil(store, c, addDays(todayStr(), -1));
+  // Each source is compared only up to the last day its own latest sync could have read in full.
+  const lastDay = (src) => { const at = sync[src]?.at; if (!at) return ended; const d = settledDay(at, tz); return d < ended ? d : ended; };
+  const range = (src) => { const until = lastDay(src); return { since: addDays(until, -(CHECK_DAYS - 1)), until }; };
   const side = c.segment && ['seg', 'other'].includes(c.segment.only) ? c.segment.only : '';
   const sources = [];
-  if (c.accounts?.meta) sources.push(['meta', () => meta.fetchDailyLight(c, since, until)]);
-  if (c.accounts?.google) sources.push(['google', () => google.fetchDaily(c, since, until)]);
+  if (c.accounts?.meta) sources.push(['meta', (r) => meta.fetchDailyLight(c, r.since, r.until)]);
+  if (c.accounts?.google) sources.push(['google', (r) => google.fetchDaily(c, r.since, r.until)]);
   if (c.accounts?.shopify?.shop && shopifyTokenFor(c)) {
-    sources.push(['shopify', async () => {
-      const truth = await shopify.salesByDay(c, since, until);
+    sources.push(['shopify', async (r) => {
+      const truth = await shopify.salesByDay(c, r.since, r.until);
       return truth ? Object.entries(truth).map(([date, v]) => ({ date, ...v })) : null;
     }]);
   }
-  if (!sources.length) return { items, notChecked, checked, since, until };
+  const done = (extra = {}) => ({ items, notChecked, checked, tz, since: '', until: ended, ...extra });
+  if (!sources.length) return done({ since: addDays(ended, -(CHECK_DAYS - 1)) });
+  const ranges = Object.fromEntries(sources.map(([src]) => [src, range(src)]));
+  const all = Object.values(ranges);
+  const since = all.map((r) => r.since).sort()[0];
+  const until = all.map((r) => r.until).sort().at(-1);
   let rows = [];
   try { rows = (await store.list('daily', dailyIdRange(c.id, since, until))).filter((r) => r.clientId === c.id); }
-  catch (e) { notChecked.push(`Stored numbers (${short(e)})`); return { items, notChecked, checked, since, until }; }
+  catch (e) { notChecked.push(`Stored numbers (${short(e)})`); return done({ since, until }); }
   for (const [platform, fetchLive] of sources) {
+    const r = ranges[platform];
     try {
-      const live = await fetchLive();
+      const live = await fetchLive(r);
       if (!live) { notChecked.push(`${SOURCE[platform]} (reports not available for this store)`); continue; }
-      items.push(...compareDays(platform, rows.filter((r) => r.platform === platform), live, { since, until, currency: c.currency, side: platform === 'shopify' ? '' : side }));
+      items.push(...compareDays(platform, rows.filter((x) => x.platform === platform), live, { ...r, currency: c.currency, side: platform === 'shopify' ? '' : side }));
       checked.push(platform);
     } catch (e) {
       notChecked.push(`${SOURCE[platform]} (${short(e)})`);
       log(`checkup ${c.id}/${platform}: could not check (${short(e)})`);
     }
   }
-  return { items, notChecked, checked, since, until };
+  // The dates shown are the ones every compared source covers.
+  const used = (checked.length ? checked : Object.keys(ranges)).map((p) => ranges[p]);
+  return done({ since: used.map((x) => x.since).sort().at(-1), until: used.map((x) => x.until).sort()[0] });
 }
 
 // Accounts that are spending but belong to no client on Garuda, so a new or forgotten brand shows up.
@@ -173,7 +209,7 @@ export async function runCheckup(store, clients, deps = { meta: metaApi, google:
     try { r = await checkClient(store, c, deps); }
     catch (e) { r = { items: [], notChecked: [`Whole client (${short(e)})`], checked: [] }; }
     r.items.sort((a, b) => ORDER[a.level] - ORDER[b.level]);
-    rows.push({ id: c.id, name: c.name, status: rank(r.items, r.notChecked), items: r.items.slice(0, 12), notChecked: r.notChecked, checked: r.checked, since: r.since || '', until: r.until || '' });
+    rows.push({ id: c.id, name: c.name, status: rank(r.items, r.notChecked), items: r.items.slice(0, 12), notChecked: r.notChecked, checked: r.checked, since: r.since || '', until: r.until || '', tz: r.tz || '' });
   }
   rows.sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.items.filter((i) => i.level === 'red').length - a.items.filter((i) => i.level === 'red').length || a.name.localeCompare(b.name));
   const unlisted = await unlistedAccounts(clients, deps);
